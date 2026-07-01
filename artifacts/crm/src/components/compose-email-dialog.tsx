@@ -1,9 +1,11 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   useSendEmail,
   useGetEmailConnectionStatus,
+  useGetPolicy,
   getListEmailsQueryKey,
   getGetEmailConnectionStatusQueryKey,
+  getGetPolicyQueryKey,
 } from "@workspace/api-client-react";
 import type { RecipientType } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -129,28 +131,58 @@ export function ComposeEmailDialog(props: Props) {
     });
   const sendEmail = useSendEmail();
 
+  const { data: policy, isFetching: policyFetching } = useGetPolicy(
+    ctx.policyId ?? 0,
+    {
+      query: {
+        enabled: open && !!ctx.policyId,
+        queryKey: getGetPolicyQueryKey(ctx.policyId ?? 0),
+      },
+    },
+  );
+
+  // Merge caller-provided context with the fetched policy so recipient/subject
+  // prefill is reliable even when the caller lacks carrier/agent details
+  // (e.g. suspenses and renewals rows).
+  const effectiveCtx: ComposeEmailContext = {
+    ...ctx,
+    clientName: ctx.clientName ?? policy?.clientName ?? undefined,
+    policyNumber: ctx.policyNumber ?? policy?.policyNumber ?? undefined,
+    carrierName: ctx.carrierName ?? policy?.carrier ?? undefined,
+    carrierEmail: ctx.carrierEmail ?? policy?.underwriterEmail ?? undefined,
+    agentName: ctx.agentName ?? policy?.agent ?? undefined,
+    expirationDate: ctx.expirationDate ?? policy?.expirationDate ?? undefined,
+  };
+
   const [recipientType, setRecipientType] = useState<RecipientType>("insured");
   const [recipient, setRecipient] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
 
+  const initializedRef = useRef(false);
+
   useEffect(() => {
-    if (open) {
-      const d = buildDefaults(ctx);
-      setRecipientType(d.recipientType);
-      setRecipient(d.recipient);
-      setSubject(d.subject);
-      setBody(d.body);
+    if (!open) {
+      initializedRef.current = false;
+      return;
     }
+    if (policyFetching || initializedRef.current) return;
+    initializedRef.current = true;
+    const d = buildDefaults(effectiveCtx);
+    setRecipientType(d.recipientType);
+    setRecipient(d.recipient);
+    setSubject(d.subject);
+    setBody(d.body);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, policyFetching]);
 
   const onRecipientTypeChange = (value: string) => {
     const next = value as RecipientType;
     setRecipientType(next);
-    if (next === "carrier" && ctx.carrierEmail) setRecipient(ctx.carrierEmail);
-    else if (next === "insured" && ctx.insuredEmail)
-      setRecipient(ctx.insuredEmail);
+    if (next === "carrier" && effectiveCtx.carrierEmail)
+      setRecipient(effectiveCtx.carrierEmail);
+    else if (next === "insured" && effectiveCtx.insuredEmail)
+      setRecipient(effectiveCtx.insuredEmail);
   };
 
   const connected = status?.connected === true;
@@ -171,7 +203,7 @@ export function ComposeEmailDialog(props: Props) {
           recipientType,
           subject: subject.trim(),
           body,
-          sentBy: ctx.agentName ?? undefined,
+          sentBy: effectiveCtx.agentName ?? undefined,
         },
       },
       {
