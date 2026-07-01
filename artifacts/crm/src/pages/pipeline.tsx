@@ -2,7 +2,7 @@ import { useGetPipelineSummary, useListLeads } from "@workspace/api-client-react
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { PIPELINE_STAGE_LABELS } from "@/lib/constants";
+import { PIPELINE_STAGE_LABELS, CHANNEL_LABELS } from "@/lib/constants";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
 import { Link } from "wouter";
@@ -54,8 +54,9 @@ export default function Pipeline() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Channels</SelectItem>
-              <SelectItem value="broker">Broker</SelectItem>
-              <SelectItem value="retail">Retail</SelectItem>
+              {Object.entries(CHANNEL_LABELS).map(([val, label]) => (
+                <SelectItem key={val} value={val}>{label}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
           <Select value={clientType} onValueChange={setClientType}>

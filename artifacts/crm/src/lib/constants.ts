@@ -1,6 +1,7 @@
 export const CHANNEL_LABELS: Record<string, string> = {
-  broker: "Broker",
-  retail: "Retail",
+  broker: "Broker Sales Funnel",
+  retail: "Retail AAA",
+  last_mile_embedded: "Last Mile Logistics (Embedded)",
 };
 
 export const CLIENT_TYPE_LABELS: Record<string, string> = {

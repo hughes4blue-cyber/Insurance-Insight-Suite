@@ -454,7 +454,7 @@ components:
 
     Channel:
       type: string
-      enum: [broker, retail]
+      enum: [broker, retail, last_mile_embedded]
 
     ClientType:
       type: string

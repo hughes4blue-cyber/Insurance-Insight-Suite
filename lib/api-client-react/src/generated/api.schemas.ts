@@ -19,6 +19,7 @@ export type Channel = typeof Channel[keyof typeof Channel];
 export const Channel = {
   broker: 'broker',
   retail: 'retail',
+  last_mile_embedded: 'last_mile_embedded',
 } as const;
 
 export type ClientType = typeof ClientType[keyof typeof ClientType];

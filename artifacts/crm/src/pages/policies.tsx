@@ -20,7 +20,7 @@ const formSchema = z.object({
   policyNumber: z.string().min(1, "Required"),
   clientName: z.string().min(1, "Required"),
   type: z.string().min(1, "Required"),
-  channel: z.enum(["broker", "retail"]),
+  channel: z.enum(["broker", "retail", "last_mile_embedded"]),
   clientType: z.enum(["transportation", "traditional_commercial"]),
 });
 
@@ -124,8 +124,9 @@ export default function PoliciesList() {
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                           <SelectContent>
-                            <SelectItem value="broker">Broker</SelectItem>
-                            <SelectItem value="retail">Retail</SelectItem>
+                            {Object.entries(CHANNEL_LABELS).map(([val, label]) => (
+                              <SelectItem key={val} value={val}>{label}</SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -178,8 +179,9 @@ export default function PoliciesList() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Channels</SelectItem>
-            <SelectItem value="broker">Broker</SelectItem>
-            <SelectItem value="retail">Retail</SelectItem>
+            {Object.entries(CHANNEL_LABELS).map(([val, label]) => (
+              <SelectItem key={val} value={val}>{label}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <Select value={clientType} onValueChange={setClientType}>

@@ -21,7 +21,7 @@ export const HealthCheckResponse = zod.object({
  * @summary List leads
  */
 export const ListLeadsQueryParams = zod.object({
-  "channel": zod.enum(['broker', 'retail']).optional(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
   "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
   "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']).optional(),
   "search": zod.coerce.string().optional()
@@ -34,7 +34,7 @@ export const ListLeadsResponseItem = zod.object({
   "phone": zod.string().nullish(),
   "email": zod.string().nullish(),
   "address": zod.string().nullish(),
-  "channel": zod.enum(['broker', 'retail']),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']),
   "insuranceTypes": zod.array(zod.string()).optional(),
@@ -79,7 +79,7 @@ export const CreateLeadBody = zod.object({
   "phone": zod.string().optional(),
   "email": zod.string().optional(),
   "address": zod.string().optional(),
-  "channel": zod.enum(['broker', 'retail']),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']).optional(),
   "insuranceTypes": zod.array(zod.string()).optional(),
@@ -116,7 +116,7 @@ export const CreateLeadResponse = zod.object({
   "phone": zod.string().nullish(),
   "email": zod.string().nullish(),
   "address": zod.string().nullish(),
-  "channel": zod.enum(['broker', 'retail']),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']),
   "insuranceTypes": zod.array(zod.string()).optional(),
@@ -162,7 +162,7 @@ export const GetLeadResponse = zod.object({
   "phone": zod.string().nullish(),
   "email": zod.string().nullish(),
   "address": zod.string().nullish(),
-  "channel": zod.enum(['broker', 'retail']),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']),
   "insuranceTypes": zod.array(zod.string()).optional(),
@@ -210,7 +210,7 @@ export const UpdateLeadBody = zod.object({
   "phone": zod.string().optional(),
   "email": zod.string().optional(),
   "address": zod.string().optional(),
-  "channel": zod.enum(['broker', 'retail']).optional(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
   "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
   "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']).optional(),
   "insuranceTypes": zod.array(zod.string()).optional(),
@@ -247,7 +247,7 @@ export const UpdateLeadResponse = zod.object({
   "phone": zod.string().nullish(),
   "email": zod.string().nullish(),
   "address": zod.string().nullish(),
-  "channel": zod.enum(['broker', 'retail']),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']),
   "insuranceTypes": zod.array(zod.string()).optional(),
@@ -293,7 +293,7 @@ export const DeleteLeadResponse = zod.void()
  * @summary List policies
  */
 export const ListPoliciesQueryParams = zod.object({
-  "channel": zod.enum(['broker', 'retail']).optional(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
   "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
   "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']).optional(),
   "renewalStatus": zod.enum(['pending', 'marketing', 'renewed', 'lost']).optional(),
@@ -306,7 +306,7 @@ export const ListPoliciesResponseItem = zod.object({
   "type": zod.string(),
   "clientName": zod.string(),
   "leadId": zod.number().nullish(),
-  "channel": zod.enum(['broker', 'retail']),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']),
   "effectiveDate": zod.string().nullish(),
@@ -356,7 +356,7 @@ export const CreatePolicyBody = zod.object({
   "type": zod.string().min(1),
   "clientName": zod.string().min(1),
   "leadId": zod.number().optional(),
-  "channel": zod.enum(['broker', 'retail']),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']).optional(),
   "effectiveDate": zod.string().optional(),
@@ -396,7 +396,7 @@ export const CreatePolicyResponse = zod.object({
   "type": zod.string(),
   "clientName": zod.string(),
   "leadId": zod.number().nullish(),
-  "channel": zod.enum(['broker', 'retail']),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']),
   "effectiveDate": zod.string().nullish(),
@@ -445,7 +445,7 @@ export const GetPolicyResponse = zod.object({
   "type": zod.string(),
   "clientName": zod.string(),
   "leadId": zod.number().nullish(),
-  "channel": zod.enum(['broker', 'retail']),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']),
   "effectiveDate": zod.string().nullish(),
@@ -498,7 +498,7 @@ export const UpdatePolicyBody = zod.object({
   "type": zod.string().min(1).optional(),
   "clientName": zod.string().min(1).optional(),
   "leadId": zod.number().optional(),
-  "channel": zod.enum(['broker', 'retail']).optional(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
   "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
   "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']).optional(),
   "effectiveDate": zod.string().optional(),
@@ -538,7 +538,7 @@ export const UpdatePolicyResponse = zod.object({
   "type": zod.string(),
   "clientName": zod.string(),
   "leadId": zod.number().nullish(),
-  "channel": zod.enum(['broker', 'retail']),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']),
   "effectiveDate": zod.string().nullish(),
@@ -692,7 +692,7 @@ export const GetExecutiveDashboardResponse = zod.object({
   "newBusinessPremium": zod.number().optional(),
   "renewalRate": zod.number().optional(),
   "segments": zod.array(zod.object({
-  "channel": zod.enum(['broker', 'retail']),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "activePolicies": zod.number(),
   "premium": zod.number(),
@@ -725,7 +725,7 @@ export const GetEmployeeDashboardResponse = zod.object({
   "phone": zod.string().nullish(),
   "email": zod.string().nullish(),
   "address": zod.string().nullish(),
-  "channel": zod.enum(['broker', 'retail']),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']),
   "insuranceTypes": zod.array(zod.string()).optional(),
@@ -769,7 +769,7 @@ export const GetEmployeeDashboardResponse = zod.object({
  * @summary Sales pipeline funnel summary
  */
 export const GetPipelineSummaryQueryParams = zod.object({
-  "channel": zod.enum(['broker', 'retail']).optional(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
   "clientType": zod.enum(['transportation', 'traditional_commercial']).optional()
 })
 
@@ -800,7 +800,7 @@ export const GetRenewalsSummaryResponse = zod.object({
   "clientName": zod.string(),
   "type": zod.string().nullish(),
   "carrier": zod.string().nullish(),
-  "channel": zod.enum(['broker', 'retail']).optional(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
   "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
   "expirationDate": zod.string(),
   "renewalStatus": zod.enum(['pending', 'marketing', 'renewed', 'lost']),

@@ -12,7 +12,7 @@ import {
 
 const router: IRouter = Router();
 
-const CHANNELS = ["broker", "retail"] as const;
+const CHANNELS = ["broker", "retail", "last_mile_embedded"] as const;
 const CLIENT_TYPES = ["transportation", "traditional_commercial"] as const;
 const PIPELINE_STAGES = [
   "new_lead",

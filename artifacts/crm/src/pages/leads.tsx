@@ -18,7 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
   companyName: z.string().min(1, "Company Name is required"),
-  channel: z.enum(["broker", "retail"]),
+  channel: z.enum(["broker", "retail", "last_mile_embedded"]),
   clientType: z.enum(["transportation", "traditional_commercial"]),
   contactName: z.string().optional(),
   email: z.string().optional(),
@@ -110,8 +110,9 @@ export default function LeadsList() {
                             <SelectTrigger><SelectValue /></SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="broker">Broker</SelectItem>
-                            <SelectItem value="retail">Retail</SelectItem>
+                            {Object.entries(CHANNEL_LABELS).map(([val, label]) => (
+                              <SelectItem key={val} value={val}>{label}</SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -166,8 +167,9 @@ export default function LeadsList() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Channels</SelectItem>
-            <SelectItem value="broker">Broker</SelectItem>
-            <SelectItem value="retail">Retail</SelectItem>
+            {Object.entries(CHANNEL_LABELS).map(([val, label]) => (
+              <SelectItem key={val} value={val}>{label}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <Select value={clientType} onValueChange={setClientType}>
