@@ -9,5 +9,6 @@
 export interface RegenerateSuspensesResult {
   created: number;
   updated: number;
+  removed: number;
   total: number;
 }

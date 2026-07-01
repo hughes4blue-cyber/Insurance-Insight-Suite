@@ -1450,11 +1450,14 @@ components:
       required:
         - created
         - updated
+        - removed
         - total
       properties:
         created:
           type: integer
         updated:
+          type: integer
+        removed:
           type: integer
         total:
           type: integer

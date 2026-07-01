@@ -9,25 +9,12 @@ import {
   UpdateSuspenseBody,
   UpdateSuspenseResponse,
 } from "@workspace/api-zod";
+import { syncAllSuspenses } from "../lib/suspense-sync";
 
 const router: IRouter = Router();
 
 type SuspenseRow = typeof suspensesTable.$inferSelect;
 type PolicyRow = typeof policiesTable.$inferSelect;
-
-const MILESTONES = [
-  { milestone: "info_90", offsetDays: 90, title: "Work on information" },
-  { milestone: "carrier_60", offsetDays: 60, title: "Information to carrier" },
-  { milestone: "quote_30", offsetDays: 30, title: "Where is my quote" },
-] as const;
-
-const INELIGIBLE_STATUSES = new Set(["cancelled", "expired", "non_renewal"]);
-
-const addDays = (dateStr: string, days: number): string => {
-  const d = new Date(`${dateStr.slice(0, 10)}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
 
 const serialize = (s: SuspenseRow, p?: PolicyRow) => ({
   id: s.id,
@@ -79,53 +66,14 @@ router.get("/suspenses", async (req, res): Promise<void> => {
 });
 
 router.post("/suspenses/regenerate", async (_req, res): Promise<void> => {
-  const policies = await db.select().from(policiesTable);
-  const existing = await db.select().from(suspensesTable);
-
-  const existingByKey = new Map(
-    existing.map((s) => [`${s.policyId}:${s.milestone}`, s]),
-  );
-
-  let created = 0;
-  let updated = 0;
-
-  for (const policy of policies) {
-    if (!policy.expirationDate) continue;
-    if (INELIGIBLE_STATUSES.has(policy.status)) continue;
-
-    for (const { milestone, offsetDays, title } of MILESTONES) {
-      const dueDate = addDays(policy.expirationDate, -offsetDays);
-      const key = `${policy.id}:${milestone}`;
-      const found = existingByKey.get(key);
-
-      if (found) {
-        if (found.dueDate !== dueDate || found.agentName !== policy.agent) {
-          await db
-            .update(suspensesTable)
-            .set({ dueDate, agentName: policy.agent })
-            .where(eq(suspensesTable.id, found.id));
-          updated += 1;
-        }
-      } else {
-        await db.insert(suspensesTable).values({
-          policyId: policy.id,
-          agentName: policy.agent,
-          milestone,
-          title,
-          dueDate,
-          status: "open",
-        });
-        created += 1;
-      }
-    }
-  }
-
+  const { created, updated, removed } = await syncAllSuspenses();
   const total = await db.select().from(suspensesTable);
 
   res.json(
     RegenerateSuspensesResponse.parse({
       created,
       updated,
+      removed,
       total: total.length,
     }),
   );

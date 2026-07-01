@@ -13,6 +13,7 @@ import {
   UpdatePolicyResponse,
   DeletePolicyParams,
 } from "@workspace/api-zod";
+import { syncPolicySuspenses } from "../lib/suspense-sync";
 
 const router: IRouter = Router();
 
@@ -66,6 +67,7 @@ router.post("/policies", async (req, res): Promise<void> => {
     .insert(policiesTable)
     .values(parsed.data)
     .returning();
+  await syncPolicySuspenses(policy.id);
   res.status(201).json(CreatePolicyResponse.parse(serialize(policy)));
 });
 
@@ -113,6 +115,7 @@ router.patch("/policies/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  await syncPolicySuspenses(policy.id);
   res.json(UpdatePolicyResponse.parse(serialize(policy)));
 });
 

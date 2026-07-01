@@ -342,7 +342,8 @@ export default function PolicyDetail() {
         <div className="bg-card rounded-md border">
           {!suspenses || suspenses.length === 0 ? (
             <div className="p-4 text-center text-sm text-muted-foreground">
-              No renewal suspenses. Generate them from the Suspenses screen.
+              No renewal suspenses yet. They are generated automatically once the
+              policy is active with an expiration date.
             </div>
           ) : (
             <div className="divide-y">

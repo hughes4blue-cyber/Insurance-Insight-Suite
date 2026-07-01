@@ -83,7 +83,7 @@ export default function Suspenses() {
         invalidate();
         toast({
           title: "Suspenses regenerated",
-          description: `${res.created} created, ${res.updated} updated (${res.total} total).`,
+          description: `${res.created} created, ${res.updated} updated, ${res.removed} removed (${res.total} total).`,
         });
       },
       onError: () =>

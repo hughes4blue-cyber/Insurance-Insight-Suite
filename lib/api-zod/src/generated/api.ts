@@ -907,6 +907,7 @@ export const ListSuspensesResponse = zod.array(ListSuspensesResponseItem)
 export const RegenerateSuspensesResponse = zod.object({
   "created": zod.number(),
   "updated": zod.number(),
+  "removed": zod.number(),
   "total": zod.number()
 })
 
