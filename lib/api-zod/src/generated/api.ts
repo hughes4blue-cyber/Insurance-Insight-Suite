@@ -972,3 +972,68 @@ export const UpdateColorSettingsResponse = zod.object({
 })
 
 
+/**
+ * @summary List sent emails
+ */
+export const ListEmailsQueryParams = zod.object({
+  "policyId": zod.coerce.number().optional(),
+  "suspenseId": zod.coerce.number().optional()
+})
+
+export const ListEmailsResponseItem = zod.object({
+  "id": zod.number(),
+  "policyId": zod.number().nullish(),
+  "suspenseId": zod.number().nullish(),
+  "recipient": zod.string(),
+  "recipientType": zod.enum(['insured', 'carrier', 'other']),
+  "subject": zod.string(),
+  "body": zod.string(),
+  "sentBy": zod.string().nullish(),
+  "messageId": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListEmailsResponse = zod.array(ListEmailsResponseItem)
+
+
+/**
+ * @summary Send an email via the connected Microsoft account and log it
+ */
+
+
+
+
+
+export const SendEmailBody = zod.object({
+  "policyId": zod.number().optional(),
+  "suspenseId": zod.number().optional(),
+  "recipient": zod.string().email().min(1),
+  "recipientType": zod.enum(['insured', 'carrier', 'other']).optional(),
+  "subject": zod.string().min(1),
+  "body": zod.string().min(1),
+  "sentBy": zod.string().optional()
+})
+
+export const SendEmailResponse = zod.object({
+  "id": zod.number(),
+  "policyId": zod.number().nullish(),
+  "suspenseId": zod.number().nullish(),
+  "recipient": zod.string(),
+  "recipientType": zod.enum(['insured', 'carrier', 'other']),
+  "subject": zod.string(),
+  "body": zod.string(),
+  "sentBy": zod.string().nullish(),
+  "messageId": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Whether a Microsoft account is connected for sending email
+ */
+export const GetEmailConnectionStatusResponse = zod.object({
+  "connected": zod.boolean(),
+  "email": zod.string().nullish(),
+  "name": zod.string().nullish()
+})
+
+

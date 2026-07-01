@@ -25,7 +25,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Loader2, RefreshCcw, Check, Undo2, StickyNote } from "lucide-react";
+import { Loader2, RefreshCcw, Check, Undo2, StickyNote, Mail } from "lucide-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
@@ -34,6 +34,7 @@ import {
   SUSPENSE_STATUS_LABELS,
 } from "@/lib/constants";
 import { suspenseTone, TONE_STYLES, dueLabel } from "@/lib/suspense";
+import { ComposeEmailDialog } from "@/components/compose-email-dialog";
 
 function Legend() {
   return (
@@ -240,6 +241,24 @@ export default function Suspenses() {
                     )}
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    <ComposeEmailDialog
+                      policyId={s.policyId}
+                      suspenseId={s.id}
+                      milestone={s.milestone}
+                      policyNumber={s.policyNumber}
+                      clientName={s.clientName}
+                      agentName={s.agentName ?? undefined}
+                      expirationDate={s.expirationDate ?? undefined}
+                      trigger={
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Compose email"
+                        >
+                          <Mail className="w-4 h-4" />
+                        </Button>
+                      }
+                    />
                     <Button
                       variant="ghost"
                       size="icon"

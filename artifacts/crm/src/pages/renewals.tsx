@@ -1,9 +1,11 @@
 import { useGetRenewalsSummary } from "@workspace/api-client-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { formatCurrency, formatPercent } from "@/lib/utils";
-import { Loader2 } from "lucide-react";
+import { Loader2, Mail } from "lucide-react";
 import { RENEWAL_STATUS_LABELS } from "@/lib/constants";
+import { ComposeEmailDialog } from "@/components/compose-email-dialog";
 import { Link } from "wouter";
 import { format } from "date-fns";
 
@@ -61,6 +63,7 @@ export default function Renewals() {
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Expiring Prem</TableHead>
                 <TableHead className="text-right">% Increase</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -80,6 +83,20 @@ export default function Renewals() {
                   </TableCell>
                   <TableCell className="text-right">{formatCurrency(item.expiringPremium)}</TableCell>
                   <TableCell className="text-right">{item.renewalIncreasePercent != null ? formatPercent(item.renewalIncreasePercent) : '-'}</TableCell>
+                  <TableCell className="text-right">
+                    <ComposeEmailDialog
+                      policyId={item.id}
+                      policyNumber={item.policyNumber}
+                      clientName={item.clientName}
+                      carrierName={item.carrier ?? undefined}
+                      expirationDate={item.expirationDate}
+                      trigger={
+                        <Button variant="ghost" size="icon" title="Compose email">
+                          <Mail className="w-4 h-4" />
+                        </Button>
+                      }
+                    />
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

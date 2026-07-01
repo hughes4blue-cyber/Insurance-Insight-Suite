@@ -9,14 +9,17 @@ import {
   useListSuspenses,
   useGetColorSettings,
   useUpdateSuspense,
+  useListEmails,
   getGetPolicyQueryKey, 
   getListPoliciesQueryKey,
   getListPolicyDocumentsQueryKey,
-  getListSuspensesQueryKey
+  getListSuspensesQueryKey,
+  getListEmailsQueryKey
 } from "@workspace/api-client-react";
-import { SUSPENSE_MILESTONE_LABELS } from "@/lib/constants";
+import { SUSPENSE_MILESTONE_LABELS, RECIPIENT_TYPE_LABELS } from "@/lib/constants";
 import { suspenseTone, TONE_STYLES, dueLabel } from "@/lib/suspense";
-import { Check, Undo2 } from "lucide-react";
+import { ComposeEmailDialog } from "@/components/compose-email-dialog";
+import { Check, Undo2, Mail } from "lucide-react";
 import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -64,6 +67,10 @@ export default function PolicyDetail() {
 
   const { data: colorSettings } = useGetColorSettings();
   const { data: suspenses } = useListSuspenses({ policyId: id });
+  const { data: emails } = useListEmails(
+    { policyId: id },
+    { query: { enabled: !!id, queryKey: getListEmailsQueryKey({ policyId: id }) } },
+  );
 
   const toggleSuspense = (suspenseId: number, status: string) => {
     const next = status === "complete" ? "open" : "complete";
@@ -164,6 +171,20 @@ export default function PolicyDetail() {
           <h1 className="text-3xl font-bold tracking-tight">{policy.policyNumber}</h1>
           <p className="text-muted-foreground">{policy.clientName} • {policy.type}</p>
         </div>
+        <ComposeEmailDialog
+          policyId={policy.id}
+          policyNumber={policy.policyNumber}
+          clientName={policy.clientName}
+          carrierName={policy.carrier ?? undefined}
+          carrierEmail={policy.underwriterEmail ?? undefined}
+          agentName={policy.agent ?? undefined}
+          expirationDate={policy.expirationDate ?? undefined}
+          trigger={
+            <Button variant="outline">
+              <Mail className="w-4 h-4 mr-2" /> Compose Email
+            </Button>
+          }
+        />
         <Button variant="destructive" size="icon" onClick={handleDelete} disabled={deletePolicy.isPending}>
           {deletePolicy.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
         </Button>
@@ -379,25 +400,77 @@ export default function PolicyDetail() {
                         </p>
                       )}
                     </div>
-                    <Button
-                      variant={s.status === "complete" ? "ghost" : "default"}
-                      size="sm"
-                      onClick={() => toggleSuspense(s.id, s.status)}
-                      disabled={updateSuspense.isPending}
-                    >
-                      {s.status === "complete" ? (
-                        <>
-                          <Undo2 className="w-4 h-4 mr-1" /> Reopen
-                        </>
-                      ) : (
-                        <>
-                          <Check className="w-4 h-4 mr-1" /> Complete
-                        </>
-                      )}
-                    </Button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <ComposeEmailDialog
+                        policyId={policy.id}
+                        suspenseId={s.id}
+                        milestone={s.milestone}
+                        policyNumber={policy.policyNumber}
+                        clientName={policy.clientName}
+                        carrierName={policy.carrier ?? undefined}
+                        carrierEmail={policy.underwriterEmail ?? undefined}
+                        agentName={s.agentName ?? policy.agent ?? undefined}
+                        expirationDate={policy.expirationDate ?? undefined}
+                        trigger={
+                          <Button variant="ghost" size="icon" title="Compose email">
+                            <Mail className="w-4 h-4" />
+                          </Button>
+                        }
+                      />
+                      <Button
+                        variant={s.status === "complete" ? "ghost" : "default"}
+                        size="sm"
+                        onClick={() => toggleSuspense(s.id, s.status)}
+                        disabled={updateSuspense.isPending}
+                      >
+                        {s.status === "complete" ? (
+                          <>
+                            <Undo2 className="w-4 h-4 mr-1" /> Reopen
+                          </>
+                        ) : (
+                          <>
+                            <Check className="w-4 h-4 mr-1" /> Complete
+                          </>
+                        )}
+                      </Button>
+                    </div>
                   </div>
                 );
               })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div>
+        <h2 className="text-lg font-semibold mb-4">Sent Emails</h2>
+        <div className="bg-card rounded-md border">
+          {!emails || emails.length === 0 ? (
+            <div className="p-4 text-center text-sm text-muted-foreground">
+              No emails sent for this policy yet.
+            </div>
+          ) : (
+            <div className="divide-y">
+              {emails.map((e) => (
+                <div key={e.id} className="p-4">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="font-medium">{e.subject}</div>
+                    <span className="text-xs text-muted-foreground">
+                      {format(new Date(e.createdAt), "MMM d, yyyy h:mm a")}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground flex-wrap">
+                    <span>To {e.recipient}</span>
+                    <span className="inline-flex items-center rounded-full px-2 py-0.5 font-medium bg-secondary text-secondary-foreground">
+                      {RECIPIENT_TYPE_LABELS[e.recipientType] ?? e.recipientType}
+                    </span>
+                    {e.sentBy && <span>Sent by {e.sentBy}</span>}
+                  </div>
+                  <p className="mt-2 text-sm text-foreground/80 whitespace-pre-wrap line-clamp-4">
+                    {e.body}
+                  </p>
+                </div>
+              ))}
             </div>
           )}
         </div>

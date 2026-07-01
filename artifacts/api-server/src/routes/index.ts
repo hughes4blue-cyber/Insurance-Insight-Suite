@@ -7,6 +7,7 @@ import carriersRouter from "./carriers";
 import dashboardRouter from "./dashboard";
 import suspensesRouter from "./suspenses";
 import settingsRouter from "./settings";
+import emailsRouter from "./emails";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(carriersRouter);
 router.use(dashboardRouter);
 router.use(suspensesRouter);
 router.use(settingsRouter);
+router.use(emailsRouter);
 
 export default router;

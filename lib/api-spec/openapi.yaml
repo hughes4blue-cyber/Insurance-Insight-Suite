@@ -24,6 +24,8 @@ tags:
     description: Renewal suspense (action item) operations
   - name: settings
     description: Agency settings operations
+  - name: emails
+    description: Outbound email (Microsoft Outlook) operations
 paths:
   /healthz:
     get:
@@ -558,6 +560,80 @@ paths:
               schema:
                 $ref: "#/components/schemas/ColorSettings"
 
+  /emails:
+    get:
+      operationId: listEmails
+      tags: [emails]
+      summary: List sent emails
+      parameters:
+        - name: policyId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: suspenseId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A list of sent emails
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Email"
+    post:
+      operationId: sendEmail
+      tags: [emails]
+      summary: Send an email via the connected Microsoft account and log it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendEmailInput"
+      responses:
+        "201":
+          description: Sent and logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Email"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: Sending failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Microsoft account not connected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /emails/connection-status:
+    get:
+      operationId: getEmailConnectionStatus
+      tags: [emails]
+      summary: Whether a Microsoft account is connected for sending email
+      responses:
+        "200":
+          description: Connection status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailConnectionStatus"
+
 components:
   schemas:
     HealthStatus:
@@ -627,6 +703,79 @@ components:
     SuspenseStatus:
       type: string
       enum: [open, complete]
+
+    RecipientType:
+      type: string
+      enum: [insured, carrier, other]
+
+    Email:
+      type: object
+      required:
+        - id
+        - recipient
+        - recipientType
+        - subject
+        - body
+        - createdAt
+      properties:
+        id:
+          type: integer
+        policyId:
+          type: ["integer", "null"]
+        suspenseId:
+          type: ["integer", "null"]
+        recipient:
+          type: string
+        recipientType:
+          $ref: "#/components/schemas/RecipientType"
+        subject:
+          type: string
+        body:
+          type: string
+        sentBy:
+          type: ["string", "null"]
+        messageId:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    SendEmailInput:
+      type: object
+      required:
+        - recipient
+        - subject
+        - body
+      properties:
+        policyId:
+          type: integer
+        suspenseId:
+          type: integer
+        recipient:
+          type: string
+          format: email
+          minLength: 1
+        recipientType:
+          $ref: "#/components/schemas/RecipientType"
+        subject:
+          type: string
+          minLength: 1
+        body:
+          type: string
+          minLength: 1
+        sentBy:
+          type: string
+
+    EmailConnectionStatus:
+      type: object
+      required:
+        - connected
+      properties:
+        connected:
+          type: boolean
+        email:
+          type: ["string", "null"]
+        name:
+          type: ["string", "null"]
 
     Lead:
       type: object

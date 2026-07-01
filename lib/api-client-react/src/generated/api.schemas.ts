@@ -101,6 +101,53 @@ export const SuspenseStatus = {
   complete: 'complete',
 } as const;
 
+export type RecipientType = typeof RecipientType[keyof typeof RecipientType];
+
+
+export const RecipientType = {
+  insured: 'insured',
+  carrier: 'carrier',
+  other: 'other',
+} as const;
+
+export interface Email {
+  id: number;
+  /** @nullable */
+  policyId?: number | null;
+  /** @nullable */
+  suspenseId?: number | null;
+  recipient: string;
+  recipientType: RecipientType;
+  subject: string;
+  body: string;
+  /** @nullable */
+  sentBy?: string | null;
+  /** @nullable */
+  messageId?: string | null;
+  createdAt: string;
+}
+
+export interface SendEmailInput {
+  policyId?: number;
+  suspenseId?: number;
+  /** @minLength 1 */
+  recipient: string;
+  recipientType?: RecipientType;
+  /** @minLength 1 */
+  subject: string;
+  /** @minLength 1 */
+  body: string;
+  sentBy?: string;
+}
+
+export interface EmailConnectionStatus {
+  connected: boolean;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  name?: string | null;
+}
+
 export interface Lead {
   id: number;
   companyName: string;
@@ -621,5 +668,10 @@ agentName?: string;
 status?: SuspenseStatus;
 milestone?: SuspenseMilestone;
 policyId?: number;
+};
+
+export type ListEmailsParams = {
+policyId?: number;
+suspenseId?: number;
 };
 

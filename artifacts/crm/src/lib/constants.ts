@@ -64,3 +64,9 @@ export const SUSPENSE_STATUS_LABELS: Record<string, string> = {
   open: "Open",
   complete: "Complete",
 };
+
+export const RECIPIENT_TYPE_LABELS: Record<string, string> = {
+  insured: "Insured",
+  carrier: "Carrier",
+  other: "Other",
+};
