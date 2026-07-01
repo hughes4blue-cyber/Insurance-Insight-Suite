@@ -165,6 +165,8 @@ export interface Lead {
   insuranceTypes?: string[];
   businessType?: BusinessType;
   /** @nullable */
+  classCode?: string | null;
+  /** @nullable */
   currentCarrier?: string | null;
   /** @nullable */
   currentPremium?: number | null;
@@ -225,6 +227,8 @@ export interface LeadInput {
   stage?: PipelineStage;
   insuranceTypes?: string[];
   businessType?: BusinessType;
+  /** @nullable */
+  classCode?: string | null;
   currentCarrier?: string;
   currentPremium?: number;
   renewalDate?: string;
@@ -262,6 +266,8 @@ export interface LeadUpdate {
   stage?: PipelineStage;
   insuranceTypes?: string[];
   businessType?: BusinessType;
+  /** @nullable */
+  classCode?: string | null;
   currentCarrier?: string;
   currentPremium?: number;
   renewalDate?: string;
@@ -296,6 +302,8 @@ export interface Policy {
   leadId?: number | null;
   channel: Channel;
   clientType: ClientType;
+  /** @nullable */
+  classCode?: string | null;
   status: PolicyStatus;
   /** @nullable */
   effectiveDate?: string | null;
@@ -365,6 +373,8 @@ export interface PolicyInput {
   leadId?: number;
   channel: Channel;
   clientType: ClientType;
+  /** @nullable */
+  classCode?: string | null;
   status?: PolicyStatus;
   effectiveDate?: string;
   expirationDate?: string;
@@ -407,6 +417,8 @@ export interface PolicyUpdate {
   leadId?: number;
   channel?: Channel;
   clientType?: ClientType;
+  /** @nullable */
+  classCode?: string | null;
   status?: PolicyStatus;
   effectiveDate?: string;
   expirationDate?: string;

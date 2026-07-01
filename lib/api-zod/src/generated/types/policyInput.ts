@@ -21,6 +21,8 @@ export interface PolicyInput {
   leadId?: number;
   channel: Channel;
   clientType: ClientType;
+  /** @nullable */
+  classCode?: string | null;
   status?: PolicyStatus;
   effectiveDate?: string;
   expirationDate?: string;

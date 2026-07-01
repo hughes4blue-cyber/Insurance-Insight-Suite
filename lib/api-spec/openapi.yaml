@@ -811,6 +811,8 @@ components:
             type: string
         businessType:
           $ref: "#/components/schemas/BusinessType"
+        classCode:
+          type: ["string", "null"]
         currentCarrier:
           type: ["string", "null"]
         currentPremium:
@@ -890,6 +892,8 @@ components:
             type: string
         businessType:
           $ref: "#/components/schemas/BusinessType"
+        classCode:
+          type: ["string", "null"]
         currentCarrier:
           type: string
         currentPremium:
@@ -963,6 +967,8 @@ components:
             type: string
         businessType:
           $ref: "#/components/schemas/BusinessType"
+        classCode:
+          type: ["string", "null"]
         currentCarrier:
           type: string
         currentPremium:
@@ -1036,6 +1042,8 @@ components:
           $ref: "#/components/schemas/Channel"
         clientType:
           $ref: "#/components/schemas/ClientType"
+        classCode:
+          type: ["string", "null"]
         status:
           $ref: "#/components/schemas/PolicyStatus"
         effectiveDate:
@@ -1123,6 +1131,8 @@ components:
           $ref: "#/components/schemas/Channel"
         clientType:
           $ref: "#/components/schemas/ClientType"
+        classCode:
+          type: ["string", "null"]
         status:
           $ref: "#/components/schemas/PolicyStatus"
         effectiveDate:
@@ -1202,6 +1212,8 @@ components:
           $ref: "#/components/schemas/Channel"
         clientType:
           $ref: "#/components/schemas/ClientType"
+        classCode:
+          type: ["string", "null"]
         status:
           $ref: "#/components/schemas/PolicyStatus"
         effectiveDate:

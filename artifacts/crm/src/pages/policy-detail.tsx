@@ -19,6 +19,7 @@ import {
 import { SUSPENSE_MILESTONE_LABELS, RECIPIENT_TYPE_LABELS } from "@/lib/constants";
 import { suspenseTone, TONE_STYLES, dueLabel } from "@/lib/suspense";
 import { ComposeEmailDialog } from "@/components/compose-email-dialog";
+import { ClassCodePicker } from "@/components/class-code-picker";
 import { Check, Undo2, Mail } from "lucide-react";
 import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
@@ -98,6 +99,7 @@ export default function PolicyDetail() {
         clientName: policy.clientName,
         policyNumber: policy.policyNumber,
         status: policy.status,
+        classCode: policy.classCode || undefined,
         annualPremium: policy.annualPremium || undefined,
         carrier: policy.carrier || undefined,
         underwriter: policy.underwriter || undefined,
@@ -239,6 +241,13 @@ export default function PolicyDetail() {
                 type="number"
                 value={formData.annualPremium || ""} 
                 onChange={e => setFormData(f => ({ ...f, annualPremium: parseFloat(e.target.value) || undefined }))}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Workers Comp Class Code</label>
+              <ClassCodePicker
+                value={formData.classCode}
+                onChange={v => setFormData(f => ({ ...f, classCode: v }))}
               />
             </div>
           </div>

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Loader2, ArrowLeft, Trash2, Save } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CHANNEL_LABELS, CLIENT_TYPE_LABELS, PIPELINE_STAGE_LABELS } from "@/lib/constants";
+import { ClassCodePicker } from "@/components/class-code-picker";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import type { LeadUpdate } from "@workspace/api-client-react";
@@ -35,6 +36,7 @@ export default function LeadDetail() {
         phone: lead.phone || "",
         email: lead.email || "",
         stage: lead.stage,
+        classCode: lead.classCode || undefined,
         estimatedPremium: lead.estimatedPremium || undefined,
         notes: lead.notes || "",
         closeProbability: lead.closeProbability || undefined,
@@ -150,6 +152,13 @@ export default function LeadDetail() {
               max="100"
               value={formData.closeProbability || ""} 
               onChange={e => setFormData(f => ({ ...f, closeProbability: parseInt(e.target.value, 10) || undefined }))}
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium">Workers Comp Class Code</label>
+            <ClassCodePicker
+              value={formData.classCode}
+              onChange={v => setFormData(f => ({ ...f, classCode: v }))}
             />
           </div>
         </div>

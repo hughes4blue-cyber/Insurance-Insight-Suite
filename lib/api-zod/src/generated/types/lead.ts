@@ -27,6 +27,8 @@ export interface Lead {
   insuranceTypes?: string[];
   businessType?: BusinessType;
   /** @nullable */
+  classCode?: string | null;
+  /** @nullable */
   currentCarrier?: string | null;
   /** @nullable */
   currentPremium?: number | null;

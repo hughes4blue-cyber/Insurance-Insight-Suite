@@ -20,6 +20,8 @@ export interface Policy {
   leadId?: number | null;
   channel: Channel;
   clientType: ClientType;
+  /** @nullable */
+  classCode?: string | null;
   status: PolicyStatus;
   /** @nullable */
   effectiveDate?: string | null;

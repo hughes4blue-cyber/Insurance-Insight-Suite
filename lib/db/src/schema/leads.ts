@@ -19,6 +19,7 @@ export const leadsTable = pgTable("leads", {
   stage: text("stage").notNull().default("new_lead"),
   insuranceTypes: text("insurance_types").array().notNull().default([]),
   businessType: text("business_type"),
+  classCode: text("class_code"),
   currentCarrier: text("current_carrier"),
   currentPremium: doublePrecision("current_premium"),
   renewalDate: text("renewal_date"),

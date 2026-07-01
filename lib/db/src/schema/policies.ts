@@ -19,6 +19,7 @@ export const policiesTable = pgTable("policies", {
   }),
   channel: text("channel").notNull(),
   clientType: text("client_type").notNull(),
+  classCode: text("class_code"),
   status: text("status").notNull().default("active"),
   effectiveDate: text("effective_date"),
   expirationDate: text("expiration_date"),

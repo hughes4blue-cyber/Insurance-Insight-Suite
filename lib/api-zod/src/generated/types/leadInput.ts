@@ -22,6 +22,8 @@ export interface LeadInput {
   stage?: PipelineStage;
   insuranceTypes?: string[];
   businessType?: BusinessType;
+  /** @nullable */
+  classCode?: string | null;
   currentCarrier?: string;
   currentPremium?: number;
   renewalDate?: string;
