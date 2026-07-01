@@ -25,7 +25,7 @@ export function Sidebar() {
     { href: "/workspace", label: "Workspace", icon: Briefcase },
     { href: "/pipeline", label: "Pipeline", icon: KanbanSquare },
     { href: "/leads", label: "Leads", icon: Users },
-    { href: "/policies", label: "Policies", icon: FileText },
+    { href: "/insureds", label: "Insureds", icon: FileText },
     { href: "/renewals", label: "Renewals", icon: RefreshCcw },
     { href: "/suspenses", label: "Suspenses", icon: ListTodo },
     { href: "/calendar", label: "Calendar", icon: CalendarDays },

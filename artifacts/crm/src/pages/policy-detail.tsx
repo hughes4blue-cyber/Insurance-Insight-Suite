@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, ArrowLeft, Trash2, Save, File, Plus } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { POLICY_STATUS_LABELS } from "@/lib/constants";
+import { POLICY_STATUS_LABELS, COVERAGE_LINE_LABELS, DOCUMENT_TYPE_LABELS, coverageLineLabel, documentTypeLabel } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import type { PolicyUpdate } from "@workspace/api-client-react";
@@ -98,6 +98,7 @@ export default function PolicyDetail() {
       setFormData({
         clientName: policy.clientName,
         policyNumber: policy.policyNumber,
+        type: policy.type || undefined,
         status: policy.status,
         classCode: policy.classCode || undefined,
         annualPremium: policy.annualPremium || undefined,
@@ -111,7 +112,7 @@ export default function PolicyDetail() {
 
   const docForm = useForm<z.infer<typeof docFormSchema>>({
     resolver: zodResolver(docFormSchema),
-    defaultValues: { name: "", type: "DEC", description: "" },
+    defaultValues: { name: "", type: "dec_page", description: "" },
   });
 
   const handleSave = () => {
@@ -131,7 +132,7 @@ export default function PolicyDetail() {
       onSuccess: () => {
         toast({ title: "Policy deleted" });
         queryClient.invalidateQueries({ queryKey: getListPoliciesQueryKey() });
-        setLocation("/policies");
+        setLocation("/insureds");
       },
       onError: () => toast({ title: "Failed to delete policy", variant: "destructive" })
     });
@@ -166,12 +167,12 @@ export default function PolicyDetail() {
   return (
     <div className="flex-1 p-8 max-w-5xl mx-auto w-full bg-background overflow-auto space-y-12">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => setLocation("/policies")}>
+        <Button variant="ghost" size="icon" onClick={() => setLocation("/insureds")}>
           <ArrowLeft className="w-4 h-4" />
         </Button>
         <div className="flex-1">
           <h1 className="text-3xl font-bold tracking-tight">{policy.policyNumber}</h1>
-          <p className="text-muted-foreground">{policy.clientName} • {policy.type}</p>
+          <p className="text-muted-foreground">{policy.clientName} • {coverageLineLabel(policy.type)}</p>
         </div>
         <ComposeEmailDialog
           policyId={policy.id}
@@ -220,6 +221,20 @@ export default function PolicyDetail() {
                 value={formData.carrier || ""} 
                 onChange={e => setFormData(f => ({ ...f, carrier: e.target.value }))}
               />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Coverage Line</label>
+              <Select
+                value={formData.type ?? ""}
+                onValueChange={v => setFormData(f => ({ ...f, type: v }))}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(COVERAGE_LINE_LABELS).map(([val, label]) => (
+                    <SelectItem key={val} value={val}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <label className="text-sm font-medium">Status</label>
@@ -307,7 +322,25 @@ export default function PolicyDetail() {
                         name="type"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Type (DEC, COI, etc.)</FormLabel>
+                            <FormLabel>Type</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                              <SelectContent>
+                                {Object.entries(DOCUMENT_TYPE_LABELS).map(([val, label]) => (
+                                  <SelectItem key={val} value={val}>{label}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={docForm.control}
+                        name="description"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Description (optional)</FormLabel>
                             <FormControl><Input {...field} /></FormControl>
                             <FormMessage />
                           </FormItem>
@@ -334,6 +367,8 @@ export default function PolicyDetail() {
                     <TableRow>
                       <TableHead>Name</TableHead>
                       <TableHead>Type</TableHead>
+                      <TableHead>Description</TableHead>
+                      <TableHead>Date Added</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -344,7 +379,9 @@ export default function PolicyDetail() {
                           <File className="w-4 h-4 text-muted-foreground" />
                           {doc.name}
                         </TableCell>
-                        <TableCell className="text-muted-foreground">{doc.type}</TableCell>
+                        <TableCell className="text-muted-foreground">{documentTypeLabel(doc.type)}</TableCell>
+                        <TableCell className="text-muted-foreground">{doc.description || "—"}</TableCell>
+                        <TableCell className="text-muted-foreground">{format(new Date(doc.createdAt), "MMM d, yyyy")}</TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="icon" onClick={() => onRemoveDoc(doc.id)} className="h-8 w-8 text-destructive hover:text-destructive">
                             <Trash2 className="w-4 h-4" />

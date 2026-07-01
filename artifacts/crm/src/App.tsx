@@ -8,7 +8,8 @@ import EmployeeDashboard from "@/pages/employee-dashboard";
 import Pipeline from "@/pages/pipeline";
 import LeadsList from "@/pages/leads";
 import LeadDetail from "@/pages/lead-detail";
-import PoliciesList from "@/pages/policies";
+import InsuredsList from "@/pages/insureds";
+import InsuredDetail from "@/pages/insured-detail";
 import PolicyDetail from "@/pages/policy-detail";
 import Renewals from "@/pages/renewals";
 import Suspenses from "@/pages/suspenses";
@@ -29,7 +30,9 @@ function Router() {
         <Route path="/pipeline" component={Pipeline} />
         <Route path="/leads" component={LeadsList} />
         <Route path="/leads/:id" component={LeadDetail} />
-        <Route path="/policies" component={PoliciesList} />
+        <Route path="/insureds" component={InsuredsList} />
+        <Route path="/insureds/:name" component={InsuredDetail} />
+        <Route path="/policies" component={InsuredsList} />
         <Route path="/policies/:id" component={PolicyDetail} />
         <Route path="/renewals" component={Renewals} />
         <Route path="/suspenses" component={Suspenses} />

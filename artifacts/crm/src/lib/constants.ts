@@ -70,3 +70,35 @@ export const RECIPIENT_TYPE_LABELS: Record<string, string> = {
   carrier: "Carrier",
   other: "Other",
 };
+
+export const COVERAGE_LINE_LABELS: Record<string, string> = {
+  workers_compensation: "Workers Compensation",
+  general_liability: "General Liability",
+  commercial_auto: "Commercial Auto",
+  commercial_property: "Commercial Property",
+  umbrella_excess: "Umbrella/Excess",
+  professional_liability: "Professional Liability",
+  cyber: "Cyber",
+  bop: "BOP",
+  inland_marine: "Inland Marine",
+  occupational_accident: "Occupational Accident",
+  non_trucking_liability: "Non-Trucking Liability",
+  other: "Other",
+};
+
+export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
+  quote: "Quote",
+  dec_page: "Dec Page",
+  certificate_of_insurance: "Certificate of Insurance",
+  policy: "Policy",
+  endorsement: "Endorsement",
+  application: "Application",
+  loss_runs: "Loss Runs",
+  other: "Other",
+};
+
+export const coverageLineLabel = (value?: string | null): string =>
+  (value && COVERAGE_LINE_LABELS[value]) || value || "—";
+
+export const documentTypeLabel = (value?: string | null): string =>
+  (value && DOCUMENT_TYPE_LABELS[value]) || value || "—";

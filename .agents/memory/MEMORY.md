@@ -1,3 +1,4 @@
 - [Renewal suspense engine](renewal-suspenses.md) — how 90/60/30 suspenses are generated, deduped, and color-coded across CRM screens.
 - [Outlook email sending](outlook-email.md) — Graph send via Replit connector; outlook.ts is best-effort and must be swapped for the official snippet once a Microsoft account connects.
 - [Workers Comp class codes](class-codes.md) — class codes on leads/policies; clearable optional fields must be nullable in the *input* schema and send null, or Drizzle .set() silently ignores the clear.
+- [Insured-centric policies](insured-centric-policies.md) — Policies tab is an Insureds view grouped by clientName (no insureds table); coverage-line/doc-type are canonical-key vocabularies with label-helper fallback.
