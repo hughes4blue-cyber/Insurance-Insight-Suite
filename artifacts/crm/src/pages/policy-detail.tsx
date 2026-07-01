@@ -6,10 +6,18 @@ import {
   useListPolicyDocuments, 
   useCreatePolicyDocument, 
   useDeleteDocument,
+  useListSuspenses,
+  useGetColorSettings,
+  useUpdateSuspense,
   getGetPolicyQueryKey, 
   getListPoliciesQueryKey,
-  getListPolicyDocumentsQueryKey
+  getListPolicyDocumentsQueryKey,
+  getListSuspensesQueryKey
 } from "@workspace/api-client-react";
+import { SUSPENSE_MILESTONE_LABELS } from "@/lib/constants";
+import { suspenseTone, TONE_STYLES, dueLabel } from "@/lib/suspense";
+import { Check, Undo2 } from "lucide-react";
+import { format } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -52,6 +60,27 @@ export default function PolicyDetail() {
   const deletePolicy = useDeletePolicy();
   const createDocument = useCreatePolicyDocument();
   const deleteDocument = useDeleteDocument();
+  const updateSuspense = useUpdateSuspense();
+
+  const { data: colorSettings } = useGetColorSettings();
+  const { data: suspenses } = useListSuspenses({ policyId: id });
+
+  const toggleSuspense = (suspenseId: number, status: string) => {
+    const next = status === "complete" ? "open" : "complete";
+    updateSuspense.mutate(
+      { id: suspenseId, data: { status: next } },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey: getListSuspensesQueryKey(),
+          });
+          toast({ title: next === "complete" ? "Marked complete" : "Reopened" });
+        },
+        onError: () =>
+          toast({ title: "Update failed", variant: "destructive" }),
+      },
+    );
+  };
 
   const [formData, setFormData] = useState<PolicyUpdate>({});
   const [isDocDialogOpen, setIsDocDialogOpen] = useState(false);
@@ -298,6 +327,78 @@ export default function PolicyDetail() {
               )}
             </div>
           </div>
+        </div>
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold">Renewal Timeline</h2>
+          {policy.expirationDate && (
+            <span className="text-sm text-muted-foreground">
+              Expires {format(new Date(policy.expirationDate), "MMM d, yyyy")}
+            </span>
+          )}
+        </div>
+        <div className="bg-card rounded-md border">
+          {!suspenses || suspenses.length === 0 ? (
+            <div className="p-4 text-center text-sm text-muted-foreground">
+              No renewal suspenses. Generate them from the Suspenses screen.
+            </div>
+          ) : (
+            <div className="divide-y">
+              {suspenses.map((s) => {
+                const tone = suspenseTone(s.dueDate, s.status, colorSettings);
+                const styles = TONE_STYLES[tone];
+                return (
+                  <div
+                    key={s.id}
+                    className={`flex items-center gap-4 p-4 ${styles.row}`}
+                  >
+                    <span
+                      className={`h-3 w-3 rounded-full shrink-0 ${styles.dot}`}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium">
+                        {SUSPENSE_MILESTONE_LABELS[s.milestone]}
+                      </div>
+                      <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground flex-wrap">
+                        <span>
+                          Due {format(new Date(s.dueDate), "MMM d, yyyy")}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 font-medium ${styles.badge}`}
+                        >
+                          {dueLabel(s.dueDate, s.status)}
+                        </span>
+                        <span>{s.agentName ?? "Unassigned"}</span>
+                      </div>
+                      {s.note && (
+                        <p className="mt-2 text-sm text-foreground/80 bg-muted/50 rounded px-2 py-1">
+                          {s.note}
+                        </p>
+                      )}
+                    </div>
+                    <Button
+                      variant={s.status === "complete" ? "ghost" : "default"}
+                      size="sm"
+                      onClick={() => toggleSuspense(s.id, s.status)}
+                      disabled={updateSuspense.isPending}
+                    >
+                      {s.status === "complete" ? (
+                        <>
+                          <Undo2 className="w-4 h-4 mr-1" /> Reopen
+                        </>
+                      ) : (
+                        <>
+                          <Check className="w-4 h-4 mr-1" /> Complete
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>

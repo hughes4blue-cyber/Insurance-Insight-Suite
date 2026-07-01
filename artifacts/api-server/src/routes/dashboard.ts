@@ -1,6 +1,12 @@
 import { Router, type IRouter } from "express";
-import { and, eq, desc, type SQL } from "drizzle-orm";
-import { db, leadsTable, policiesTable } from "@workspace/db";
+import { and, eq, asc, desc, type SQL } from "drizzle-orm";
+import {
+  db,
+  leadsTable,
+  policiesTable,
+  suspensesTable,
+  settingsTable,
+} from "@workspace/db";
 import {
   GetExecutiveDashboardResponse,
   GetEmployeeDashboardQueryParams,
@@ -8,6 +14,7 @@ import {
   GetPipelineSummaryQueryParams,
   GetPipelineSummaryResponse,
   GetRenewalsSummaryResponse,
+  GetRenewalReportResponse,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -301,6 +308,110 @@ router.get("/dashboard/renewals", async (_req, res): Promise<void> => {
       renewedCount,
       marketingCount,
       items,
+    }),
+  );
+});
+
+const SUSPENSE_MILESTONES = ["info_90", "carrier_60", "quote_30"] as const;
+
+router.get("/dashboard/renewal-report", async (_req, res): Promise<void> => {
+  const suspenses = await db
+    .select()
+    .from(suspensesTable)
+    .orderBy(asc(suspensesTable.dueDate));
+  const policies = await db.select().from(policiesTable);
+  const policyMap = new Map(policies.map((p) => [p.id, p]));
+
+  const [settingsRow] = await db
+    .select()
+    .from(settingsTable)
+    .orderBy(asc(settingsTable.id))
+    .limit(1);
+  const yellowDays = settingsRow?.yellowDays ?? 10;
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const soonDate = new Date();
+  soonDate.setUTCDate(soonDate.getUTCDate() + yellowDays);
+  const soonStr = soonDate.toISOString().slice(0, 10);
+
+  const serialize = (s: (typeof suspenses)[number]) => {
+    const p = policyMap.get(s.policyId);
+    return {
+      id: s.id,
+      policyId: s.policyId,
+      policyNumber: p?.policyNumber ?? "",
+      clientName: p?.clientName ?? "",
+      channel: p?.channel,
+      clientType: p?.clientType,
+      expirationDate: p?.expirationDate ?? null,
+      agentName: s.agentName,
+      milestone: s.milestone,
+      title: s.title,
+      dueDate: s.dueDate.slice(0, 10),
+      status: s.status,
+      note: s.note,
+      completedAt: s.completedAt ? s.completedAt.toISOString() : null,
+      createdAt: s.createdAt.toISOString(),
+    };
+  };
+
+  const open = suspenses.filter((s) => s.status === "open");
+  const complete = suspenses.filter((s) => s.status === "complete");
+  const isOverdue = (s: (typeof suspenses)[number]) =>
+    s.status === "open" && s.dueDate.slice(0, 10) < todayStr;
+  const isDueSoon = (s: (typeof suspenses)[number]) =>
+    s.status === "open" &&
+    s.dueDate.slice(0, 10) >= todayStr &&
+    s.dueDate.slice(0, 10) <= soonStr;
+
+  const overdue = open.filter(isOverdue);
+  const dueSoon = open.filter(isDueSoon);
+
+  const agentNames = Array.from(
+    new Set(suspenses.map((s) => s.agentName ?? "Unassigned")),
+  ).sort();
+  const byAgent = agentNames.map((agentName) => {
+    const name = agentName === "Unassigned" ? null : agentName;
+    const forAgent = suspenses.filter((s) => (s.agentName ?? null) === name);
+    const agentOpen = forAgent.filter((s) => s.status === "open");
+    return {
+      agentName,
+      open: agentOpen.length,
+      overdue: agentOpen.filter(isOverdue).length,
+      dueSoon: agentOpen.filter(isDueSoon).length,
+      upcoming: agentOpen.filter(
+        (s) => !isOverdue(s) && !isDueSoon(s),
+      ).length,
+      complete: forAgent.filter((s) => s.status === "complete").length,
+    };
+  });
+
+  const byMilestone = SUSPENSE_MILESTONES.map((milestone) => {
+    const forMilestone = suspenses.filter((s) => s.milestone === milestone);
+    return {
+      milestone,
+      open: forMilestone.filter((s) => s.status === "open").length,
+      overdue: forMilestone.filter(isOverdue).length,
+      complete: forMilestone.filter((s) => s.status === "complete").length,
+    };
+  });
+
+  const atRiskPolicies = policies.filter((p) => p.atRisk).length;
+
+  res.json(
+    GetRenewalReportResponse.parse({
+      totalOpen: open.length,
+      totalOverdue: overdue.length,
+      totalDueSoon: dueSoon.length,
+      totalComplete: complete.length,
+      atRiskPolicies,
+      byAgent,
+      byMilestone,
+      overdueItems: overdue.map(serialize),
+      upcomingItems: open
+        .filter((s) => !isOverdue(s))
+        .slice(0, 25)
+        .map(serialize),
     }),
   );
 });

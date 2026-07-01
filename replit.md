@@ -23,8 +23,9 @@ A CRM for insurance agencies (a refined alternative to Nowcerts): manages the fu
 ## Where things live
 
 - API contract (source of truth): `lib/api-spec/openapi.yaml` — regenerate hooks/schemas after editing.
-- DB schema (source of truth): `lib/db/src/schema/` — `leads.ts`, `policies.ts`, `documents.ts`, `carriers.ts`, re-exported from `index.ts`.
-- API routes: `artifacts/api-server/src/routes/` — `leads.ts`, `policies.ts`, `documents.ts`, `carriers.ts`, `dashboard.ts`, registered in `index.ts`. Mounted at `/api`.
+- DB schema (source of truth): `lib/db/src/schema/` — `leads.ts`, `policies.ts`, `documents.ts`, `carriers.ts`, `suspenses.ts`, `settings.ts`, re-exported from `index.ts`.
+- API routes: `artifacts/api-server/src/routes/` — `leads.ts`, `policies.ts`, `documents.ts`, `carriers.ts`, `suspenses.ts`, `settings.ts`, `dashboard.ts`, registered in `index.ts`. Mounted at `/api`.
+- Suspense color logic (frontend): `artifacts/crm/src/lib/suspense.ts` — `suspenseTone`/`TONE_STYLES`/`daysUntil`/`dueLabel`; thresholds come from GET /settings/colors.
 - Frontend: `artifacts/crm/` — React + Vite web app at previewPath `/`.
 - Generated client hooks + Zod schemas: `lib/api-zod/` (imported by both server and client).
 
@@ -44,6 +45,10 @@ A CRM for insurance agencies (a refined alternative to Nowcerts): manages the fu
 - Leads: searchable/filterable list + editable detail.
 - Policies: list + editable detail with financials, carrier/underwriting, renewal data, and document attachments.
 - Renewals: policies expiring within 3 months with renewal metrics.
+- Suspenses: renewal action items auto-generated at 90/60/30-day marks before each policy's expiration (info_90 "Work on information", carrier_60 "Information to carrier", quote_30 "Where is my quote"), assigned to the policy's agent. Regenerate is idempotent (dedupes by policyId:milestone, preserving status/note). Filter by agent/status; mark complete/reopen; per-item notes.
+- Calendar: month grid plotting suspenses on their due dates, color-coded by urgency.
+- Reports (Renewal Report): rollup cards (open/overdue/due-soon/complete/at-risk), by-agent and by-milestone breakdowns, overdue/upcoming lists.
+- Settings: editable color thresholds (redDays/yellowDays) that drive suspense urgency coloring across list, calendar, reports, and policy timeline.
 - Carriers: carrier contact/underwriter directory.
 
 ## User preferences

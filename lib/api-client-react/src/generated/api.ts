@@ -22,6 +22,8 @@ import type {
 import type {
   Carrier,
   CarrierInput,
+  ColorSettings,
+  ColorSettingsInput,
   Document,
   DocumentInput,
   EmployeeDashboard,
@@ -35,11 +37,16 @@ import type {
   LeadUpdate,
   ListLeadsParams,
   ListPoliciesParams,
+  ListSuspensesParams,
   PipelineSummary,
   Policy,
   PolicyInput,
   PolicyUpdate,
-  RenewalsSummary
+  RegenerateSuspensesResult,
+  RenewalReport,
+  RenewalsSummary,
+  Suspense,
+  SuspenseUpdate
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1577,4 +1584,453 @@ export function useGetRenewalsSummary<TData = Awaited<ReturnType<typeof getRenew
 
 
 
+
+export const getGetRenewalReportUrl = () => {
+
+
+
+
+  return `/api/dashboard/renewal-report`
+}
+
+/**
+ * @summary Renewal suspense status report by milestone and agent
+ */
+export const getRenewalReport = async ( options?: RequestInit): Promise<RenewalReport> => {
+
+  return customFetch<RenewalReport>(getGetRenewalReportUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRenewalReportQueryKey = () => {
+    return [
+    `/api/dashboard/renewal-report`
+    ] as const;
+    }
+
+
+export const getGetRenewalReportQueryOptions = <TData = Awaited<ReturnType<typeof getRenewalReport>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRenewalReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRenewalReportQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRenewalReport>>> = ({ signal }) => getRenewalReport({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRenewalReport>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetRenewalReportQueryResult = NonNullable<Awaited<ReturnType<typeof getRenewalReport>>>
+export type GetRenewalReportQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Renewal suspense status report by milestone and agent
+ */
+
+export function useGetRenewalReport<TData = Awaited<ReturnType<typeof getRenewalReport>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRenewalReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetRenewalReportQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListSuspensesUrl = (params?: ListSuspensesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/suspenses?${stringifiedParams}` : `/api/suspenses`
+}
+
+/**
+ * @summary List renewal suspenses
+ */
+export const listSuspenses = async (params?: ListSuspensesParams, options?: RequestInit): Promise<Suspense[]> => {
+
+  return customFetch<Suspense[]>(getListSuspensesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSuspensesQueryKey = (params?: ListSuspensesParams,) => {
+    return [
+    `/api/suspenses`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSuspensesQueryOptions = <TData = Awaited<ReturnType<typeof listSuspenses>>, TError = ErrorType<unknown>>(params?: ListSuspensesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSuspenses>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSuspensesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSuspenses>>> = ({ signal }) => listSuspenses(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSuspenses>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSuspensesQueryResult = NonNullable<Awaited<ReturnType<typeof listSuspenses>>>
+export type ListSuspensesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List renewal suspenses
+ */
+
+export function useListSuspenses<TData = Awaited<ReturnType<typeof listSuspenses>>, TError = ErrorType<unknown>>(
+ params?: ListSuspensesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSuspenses>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSuspensesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRegenerateSuspensesUrl = () => {
+
+
+
+
+  return `/api/suspenses/regenerate`
+}
+
+/**
+ * @summary Regenerate 90/60/30-day suspenses from policy expiration dates
+ */
+export const regenerateSuspenses = async ( options?: RequestInit): Promise<RegenerateSuspensesResult> => {
+
+  return customFetch<RegenerateSuspensesResult>(getRegenerateSuspensesUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getRegenerateSuspensesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof regenerateSuspenses>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof regenerateSuspenses>>, TError,void, TContext> => {
+
+const mutationKey = ['regenerateSuspenses'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof regenerateSuspenses>>, void> = () => {
+
+
+          return  regenerateSuspenses(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegenerateSuspensesMutationResult = NonNullable<Awaited<ReturnType<typeof regenerateSuspenses>>>
+
+    export type RegenerateSuspensesMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Regenerate 90/60/30-day suspenses from policy expiration dates
+ */
+export const useRegenerateSuspenses = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof regenerateSuspenses>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof regenerateSuspenses>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRegenerateSuspensesMutationOptions(options));
+    }
+
+export const getUpdateSuspenseUrl = (id: number,) => {
+
+
+
+
+  return `/api/suspenses/${id}`
+}
+
+/**
+ * @summary Update a suspense (mark complete, edit note)
+ */
+export const updateSuspense = async (id: number,
+    suspenseUpdate: SuspenseUpdate, options?: RequestInit): Promise<Suspense> => {
+
+  return customFetch<Suspense>(getUpdateSuspenseUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(suspenseUpdate)
+  }
+);}
+
+
+
+
+export const getUpdateSuspenseMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSuspense>>, TError,{id: number;data: BodyType<SuspenseUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSuspense>>, TError,{id: number;data: BodyType<SuspenseUpdate>}, TContext> => {
+
+const mutationKey = ['updateSuspense'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSuspense>>, {id: number;data: BodyType<SuspenseUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSuspense(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSuspenseMutationResult = NonNullable<Awaited<ReturnType<typeof updateSuspense>>>
+    export type UpdateSuspenseMutationBody = BodyType<SuspenseUpdate>
+    export type UpdateSuspenseMutationError = ErrorType<Error>
+
+    /**
+ * @summary Update a suspense (mark complete, edit note)
+ */
+export const useUpdateSuspense = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSuspense>>, TError,{id: number;data: BodyType<SuspenseUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSuspense>>,
+        TError,
+        {id: number;data: BodyType<SuspenseUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateSuspenseMutationOptions(options));
+    }
+
+export const getGetColorSettingsUrl = () => {
+
+
+
+
+  return `/api/settings/colors`
+}
+
+/**
+ * @summary Get color-code day thresholds
+ */
+export const getColorSettings = async ( options?: RequestInit): Promise<ColorSettings> => {
+
+  return customFetch<ColorSettings>(getGetColorSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetColorSettingsQueryKey = () => {
+    return [
+    `/api/settings/colors`
+    ] as const;
+    }
+
+
+export const getGetColorSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getColorSettings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getColorSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetColorSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getColorSettings>>> = ({ signal }) => getColorSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getColorSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetColorSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getColorSettings>>>
+export type GetColorSettingsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get color-code day thresholds
+ */
+
+export function useGetColorSettings<TData = Awaited<ReturnType<typeof getColorSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getColorSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetColorSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateColorSettingsUrl = () => {
+
+
+
+
+  return `/api/settings/colors`
+}
+
+/**
+ * @summary Update color-code day thresholds
+ */
+export const updateColorSettings = async (colorSettingsInput: ColorSettingsInput, options?: RequestInit): Promise<ColorSettings> => {
+
+  return customFetch<ColorSettings>(getUpdateColorSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(colorSettingsInput)
+  }
+);}
+
+
+
+
+export const getUpdateColorSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateColorSettings>>, TError,{data: BodyType<ColorSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateColorSettings>>, TError,{data: BodyType<ColorSettingsInput>}, TContext> => {
+
+const mutationKey = ['updateColorSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateColorSettings>>, {data: BodyType<ColorSettingsInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateColorSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateColorSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateColorSettings>>>
+    export type UpdateColorSettingsMutationBody = BodyType<ColorSettingsInput>
+    export type UpdateColorSettingsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update color-code day thresholds
+ */
+export const useUpdateColorSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateColorSettings>>, TError,{data: BodyType<ColorSettingsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateColorSettings>>,
+        TError,
+        {data: BodyType<ColorSettingsInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateColorSettingsMutationOptions(options));
+    }
 

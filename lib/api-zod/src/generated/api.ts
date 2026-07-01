@@ -811,3 +811,163 @@ export const GetRenewalsSummaryResponse = zod.object({
 })
 
 
+/**
+ * @summary Renewal suspense status report by milestone and agent
+ */
+export const GetRenewalReportResponse = zod.object({
+  "totalOpen": zod.number(),
+  "totalOverdue": zod.number(),
+  "totalDueSoon": zod.number(),
+  "totalComplete": zod.number(),
+  "atRiskPolicies": zod.number(),
+  "byAgent": zod.array(zod.object({
+  "agentName": zod.string(),
+  "open": zod.number(),
+  "overdue": zod.number(),
+  "dueSoon": zod.number(),
+  "upcoming": zod.number(),
+  "complete": zod.number()
+})),
+  "byMilestone": zod.array(zod.object({
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
+  "open": zod.number(),
+  "overdue": zod.number(),
+  "complete": zod.number()
+})),
+  "overdueItems": zod.array(zod.object({
+  "id": zod.number(),
+  "policyId": zod.number(),
+  "policyNumber": zod.string(),
+  "clientName": zod.string(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
+  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
+  "expirationDate": zod.string().nullish(),
+  "agentName": zod.string().nullish(),
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
+  "title": zod.string(),
+  "dueDate": zod.string(),
+  "status": zod.enum(['open', 'complete']),
+  "note": zod.string().nullish(),
+  "completedAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})),
+  "upcomingItems": zod.array(zod.object({
+  "id": zod.number(),
+  "policyId": zod.number(),
+  "policyNumber": zod.string(),
+  "clientName": zod.string(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
+  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
+  "expirationDate": zod.string().nullish(),
+  "agentName": zod.string().nullish(),
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
+  "title": zod.string(),
+  "dueDate": zod.string(),
+  "status": zod.enum(['open', 'complete']),
+  "note": zod.string().nullish(),
+  "completedAt": zod.string().nullish(),
+  "createdAt": zod.string()
+}))
+})
+
+
+/**
+ * @summary List renewal suspenses
+ */
+export const ListSuspensesQueryParams = zod.object({
+  "agentName": zod.coerce.string().optional(),
+  "status": zod.enum(['open', 'complete']).optional(),
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']).optional(),
+  "policyId": zod.coerce.number().optional()
+})
+
+export const ListSuspensesResponseItem = zod.object({
+  "id": zod.number(),
+  "policyId": zod.number(),
+  "policyNumber": zod.string(),
+  "clientName": zod.string(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
+  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
+  "expirationDate": zod.string().nullish(),
+  "agentName": zod.string().nullish(),
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
+  "title": zod.string(),
+  "dueDate": zod.string(),
+  "status": zod.enum(['open', 'complete']),
+  "note": zod.string().nullish(),
+  "completedAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListSuspensesResponse = zod.array(ListSuspensesResponseItem)
+
+
+/**
+ * @summary Regenerate 90/60/30-day suspenses from policy expiration dates
+ */
+export const RegenerateSuspensesResponse = zod.object({
+  "created": zod.number(),
+  "updated": zod.number(),
+  "total": zod.number()
+})
+
+
+/**
+ * @summary Update a suspense (mark complete, edit note)
+ */
+export const UpdateSuspenseParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateSuspenseBody = zod.object({
+  "status": zod.enum(['open', 'complete']).optional(),
+  "note": zod.string().optional()
+})
+
+export const UpdateSuspenseResponse = zod.object({
+  "id": zod.number(),
+  "policyId": zod.number(),
+  "policyNumber": zod.string(),
+  "clientName": zod.string(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
+  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
+  "expirationDate": zod.string().nullish(),
+  "agentName": zod.string().nullish(),
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
+  "title": zod.string(),
+  "dueDate": zod.string(),
+  "status": zod.enum(['open', 'complete']),
+  "note": zod.string().nullish(),
+  "completedAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Get color-code day thresholds
+ */
+export const GetColorSettingsResponse = zod.object({
+  "redDays": zod.number(),
+  "yellowDays": zod.number()
+})
+
+
+/**
+ * @summary Update color-code day thresholds
+ */
+export const updateColorSettingsBodyRedDaysMin = 0;
+
+export const updateColorSettingsBodyYellowDaysMin = 0;
+
+
+
+export const UpdateColorSettingsBody = zod.object({
+  "redDays": zod.number().min(updateColorSettingsBodyRedDaysMin),
+  "yellowDays": zod.number().min(updateColorSettingsBodyYellowDaysMin)
+})
+
+export const UpdateColorSettingsResponse = zod.object({
+  "redDays": zod.number(),
+  "yellowDays": zod.number()
+})
+
+

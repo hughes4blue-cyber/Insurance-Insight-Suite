@@ -47,3 +47,20 @@ export const PAYMENT_PLAN_LABELS: Record<string, string> = {
   paid_in_full: "Paid In Full",
   installments: "Installments",
 };
+
+export const SUSPENSE_MILESTONE_LABELS: Record<string, string> = {
+  info_90: "Work on information",
+  carrier_60: "Information to carrier",
+  quote_30: "Where is my quote",
+};
+
+export const SUSPENSE_MILESTONE_DAYS: Record<string, number> = {
+  info_90: 90,
+  carrier_60: 60,
+  quote_30: 30,
+};
+
+export const SUSPENSE_STATUS_LABELS: Record<string, string> = {
+  open: "Open",
+  complete: "Complete",
+};

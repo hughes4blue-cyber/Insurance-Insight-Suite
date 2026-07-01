@@ -11,6 +11,10 @@ import LeadDetail from "@/pages/lead-detail";
 import PoliciesList from "@/pages/policies";
 import PolicyDetail from "@/pages/policy-detail";
 import Renewals from "@/pages/renewals";
+import Suspenses from "@/pages/suspenses";
+import CalendarPage from "@/pages/calendar";
+import Reports from "@/pages/reports";
+import Settings from "@/pages/settings";
 import Carriers from "@/pages/carriers";
 import NotFound from "@/pages/not-found";
 
@@ -28,7 +32,11 @@ function Router() {
         <Route path="/policies" component={PoliciesList} />
         <Route path="/policies/:id" component={PolicyDetail} />
         <Route path="/renewals" component={Renewals} />
+        <Route path="/suspenses" component={Suspenses} />
+        <Route path="/calendar" component={CalendarPage} />
+        <Route path="/reports" component={Reports} />
         <Route path="/carriers" component={Carriers} />
+        <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

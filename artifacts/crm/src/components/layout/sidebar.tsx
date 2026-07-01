@@ -7,7 +7,11 @@ import {
   FileText, 
   RefreshCcw, 
   Building2,
-  Activity
+  Activity,
+  ListTodo,
+  CalendarDays,
+  BarChart3,
+  Settings
 } from "lucide-react";
 import { useHealthCheck } from "@workspace/api-client-react";
 import affinityLogo from "@/assets/affinity-logo.png";
@@ -23,7 +27,11 @@ export function Sidebar() {
     { href: "/leads", label: "Leads", icon: Users },
     { href: "/policies", label: "Policies", icon: FileText },
     { href: "/renewals", label: "Renewals", icon: RefreshCcw },
+    { href: "/suspenses", label: "Suspenses", icon: ListTodo },
+    { href: "/calendar", label: "Calendar", icon: CalendarDays },
+    { href: "/reports", label: "Reports", icon: BarChart3 },
     { href: "/carriers", label: "Carriers", icon: Building2 },
+    { href: "/settings", label: "Settings", icon: Settings },
   ];
 
   return (

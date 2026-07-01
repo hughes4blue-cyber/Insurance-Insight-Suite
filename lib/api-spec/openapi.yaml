@@ -20,6 +20,10 @@ tags:
     description: Carrier operations
   - name: dashboard
     description: Dashboard and analytics operations
+  - name: suspenses
+    description: Renewal suspense (action item) operations
+  - name: settings
+    description: Agency settings operations
 paths:
   /healthz:
     get:
@@ -433,6 +437,126 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RenewalsSummary"
+  /dashboard/renewal-report:
+    get:
+      operationId: getRenewalReport
+      tags: [dashboard]
+      summary: Renewal suspense status report by milestone and agent
+      responses:
+        "200":
+          description: Renewal report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RenewalReport"
+
+  /suspenses:
+    get:
+      operationId: listSuspenses
+      tags: [suspenses]
+      summary: List renewal suspenses
+      parameters:
+        - name: agentName
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/SuspenseStatus"
+        - name: milestone
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/SuspenseMilestone"
+        - name: policyId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A list of suspenses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Suspense"
+  /suspenses/regenerate:
+    post:
+      operationId: regenerateSuspenses
+      tags: [suspenses]
+      summary: Regenerate 90/60/30-day suspenses from policy expiration dates
+      responses:
+        "200":
+          description: Regeneration result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegenerateSuspensesResult"
+  /suspenses/{id}:
+    patch:
+      operationId: updateSuspense
+      tags: [suspenses]
+      summary: Update a suspense (mark complete, edit note)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuspenseUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Suspense"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /settings/colors:
+    get:
+      operationId: getColorSettings
+      tags: [settings]
+      summary: Get color-code day thresholds
+      responses:
+        "200":
+          description: Color settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColorSettings"
+    put:
+      operationId: updateColorSettings
+      tags: [settings]
+      summary: Update color-code day thresholds
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ColorSettingsInput"
+      responses:
+        "200":
+          description: Updated color settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ColorSettings"
 
 components:
   schemas:
@@ -495,6 +619,14 @@ components:
     RenewalStatus:
       type: string
       enum: [pending, marketing, renewed, lost]
+
+    SuspenseMilestone:
+      type: string
+      enum: [info_90, carrier_60, quote_30]
+
+    SuspenseStatus:
+      type: string
+      enum: [open, complete]
 
     Lead:
       type: object
@@ -1260,3 +1392,173 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RenewalItem"
+
+    Suspense:
+      type: object
+      required:
+        - id
+        - policyId
+        - policyNumber
+        - clientName
+        - milestone
+        - title
+        - dueDate
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+        policyId:
+          type: integer
+        policyNumber:
+          type: string
+        clientName:
+          type: string
+        channel:
+          $ref: "#/components/schemas/Channel"
+        clientType:
+          $ref: "#/components/schemas/ClientType"
+        expirationDate:
+          type: ["string", "null"]
+        agentName:
+          type: ["string", "null"]
+        milestone:
+          $ref: "#/components/schemas/SuspenseMilestone"
+        title:
+          type: string
+        dueDate:
+          type: string
+        status:
+          $ref: "#/components/schemas/SuspenseStatus"
+        note:
+          type: ["string", "null"]
+        completedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    SuspenseUpdate:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/SuspenseStatus"
+        note:
+          type: string
+
+    RegenerateSuspensesResult:
+      type: object
+      required:
+        - created
+        - updated
+        - total
+      properties:
+        created:
+          type: integer
+        updated:
+          type: integer
+        total:
+          type: integer
+
+    ColorSettings:
+      type: object
+      required:
+        - redDays
+        - yellowDays
+      properties:
+        redDays:
+          type: integer
+        yellowDays:
+          type: integer
+
+    ColorSettingsInput:
+      type: object
+      required:
+        - redDays
+        - yellowDays
+      properties:
+        redDays:
+          type: integer
+          minimum: 0
+        yellowDays:
+          type: integer
+          minimum: 0
+
+    RenewalReportAgent:
+      type: object
+      required:
+        - agentName
+        - open
+        - overdue
+        - dueSoon
+        - upcoming
+        - complete
+      properties:
+        agentName:
+          type: string
+        open:
+          type: integer
+        overdue:
+          type: integer
+        dueSoon:
+          type: integer
+        upcoming:
+          type: integer
+        complete:
+          type: integer
+
+    RenewalReportMilestone:
+      type: object
+      required:
+        - milestone
+        - open
+        - overdue
+        - complete
+      properties:
+        milestone:
+          $ref: "#/components/schemas/SuspenseMilestone"
+        open:
+          type: integer
+        overdue:
+          type: integer
+        complete:
+          type: integer
+
+    RenewalReport:
+      type: object
+      required:
+        - totalOpen
+        - totalOverdue
+        - totalDueSoon
+        - totalComplete
+        - atRiskPolicies
+        - byAgent
+        - byMilestone
+        - overdueItems
+        - upcomingItems
+      properties:
+        totalOpen:
+          type: integer
+        totalOverdue:
+          type: integer
+        totalDueSoon:
+          type: integer
+        totalComplete:
+          type: integer
+        atRiskPolicies:
+          type: integer
+        byAgent:
+          type: array
+          items:
+            $ref: "#/components/schemas/RenewalReportAgent"
+        byMilestone:
+          type: array
+          items:
+            $ref: "#/components/schemas/RenewalReportMilestone"
+        overdueItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/Suspense"
+        upcomingItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/Suspense"

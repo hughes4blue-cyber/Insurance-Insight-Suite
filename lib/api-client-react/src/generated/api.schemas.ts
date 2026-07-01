@@ -84,6 +84,23 @@ export const RenewalStatus = {
   lost: 'lost',
 } as const;
 
+export type SuspenseMilestone = typeof SuspenseMilestone[keyof typeof SuspenseMilestone];
+
+
+export const SuspenseMilestone = {
+  info_90: 'info_90',
+  carrier_60: 'carrier_60',
+  quote_30: 'quote_30',
+} as const;
+
+export type SuspenseStatus = typeof SuspenseStatus[keyof typeof SuspenseStatus];
+
+
+export const SuspenseStatus = {
+  open: 'open',
+  complete: 'complete',
+} as const;
+
 export interface Lead {
   id: number;
   companyName: string;
@@ -501,6 +518,79 @@ export interface RenewalsSummary {
   items: RenewalItem[];
 }
 
+export interface Suspense {
+  id: number;
+  policyId: number;
+  policyNumber: string;
+  clientName: string;
+  channel?: Channel;
+  clientType?: ClientType;
+  /** @nullable */
+  expirationDate?: string | null;
+  /** @nullable */
+  agentName?: string | null;
+  milestone: SuspenseMilestone;
+  title: string;
+  dueDate: string;
+  status: SuspenseStatus;
+  /** @nullable */
+  note?: string | null;
+  /** @nullable */
+  completedAt?: string | null;
+  createdAt: string;
+}
+
+export interface SuspenseUpdate {
+  status?: SuspenseStatus;
+  note?: string;
+}
+
+export interface RegenerateSuspensesResult {
+  created: number;
+  updated: number;
+  total: number;
+}
+
+export interface ColorSettings {
+  redDays: number;
+  yellowDays: number;
+}
+
+export interface ColorSettingsInput {
+  /** @minimum 0 */
+  redDays: number;
+  /** @minimum 0 */
+  yellowDays: number;
+}
+
+export interface RenewalReportAgent {
+  agentName: string;
+  open: number;
+  overdue: number;
+  dueSoon: number;
+  upcoming: number;
+  complete: number;
+}
+
+export interface RenewalReportMilestone {
+  milestone: SuspenseMilestone;
+  open: number;
+  overdue: number;
+  complete: number;
+}
+
+export interface RenewalReport {
+  totalOpen: number;
+  totalOverdue: number;
+  totalDueSoon: number;
+  totalComplete: number;
+  atRiskPolicies: number;
+  byAgent: RenewalReportAgent[];
+  byMilestone: RenewalReportMilestone[];
+  overdueItems: Suspense[];
+  upcomingItems: Suspense[];
+}
+
 export type ListLeadsParams = {
 channel?: Channel;
 clientType?: ClientType;
@@ -523,5 +613,12 @@ agentName?: string;
 export type GetPipelineSummaryParams = {
 channel?: Channel;
 clientType?: ClientType;
+};
+
+export type ListSuspensesParams = {
+agentName?: string;
+status?: SuspenseStatus;
+milestone?: SuspenseMilestone;
+policyId?: number;
 };
 
