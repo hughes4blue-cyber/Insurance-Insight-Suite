@@ -10,6 +10,7 @@ import {
   Activity
 } from "lucide-react";
 import { useHealthCheck } from "@workspace/api-client-react";
+import affinityLogo from "@/assets/affinity-logo.png";
 
 export function Sidebar() {
   const [location] = useLocation();
@@ -28,7 +29,7 @@ export function Sidebar() {
   return (
     <div className="w-64 bg-sidebar text-sidebar-foreground flex flex-col h-screen border-r border-sidebar-border shrink-0 sticky top-0">
       <div className="p-4 border-b border-sidebar-border h-14 flex items-center shrink-0">
-        <h1 className="font-bold text-lg text-sidebar-primary-foreground tracking-tight">AgencyCRM</h1>
+        <img src={affinityLogo} alt="Affinity Risk" className="h-7 w-auto object-contain" />
       </div>
       
       <div className="flex-1 overflow-y-auto py-4">
