@@ -3,13 +3,23 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Insurance CRM API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: leads
+    description: Lead and sales pipeline operations
+  - name: policies
+    description: Policy management operations
+  - name: documents
+    description: Policy document operations
+  - name: carriers
+    description: Carrier operations
+  - name: dashboard
+    description: Dashboard and analytics operations
 paths:
   /healthz:
     get:
@@ -24,6 +34,406 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /leads:
+    get:
+      operationId: listLeads
+      tags: [leads]
+      summary: List leads
+      parameters:
+        - name: channel
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/Channel"
+        - name: clientType
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ClientType"
+        - name: stage
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/PipelineStage"
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: A list of leads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Lead"
+    post:
+      operationId: createLead
+      tags: [leads]
+      summary: Create a lead
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+  /leads/{id}:
+    get:
+      operationId: getLead
+      tags: [leads]
+      summary: Get a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A lead
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updateLead
+      tags: [leads]
+      summary: Update a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lead"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: deleteLead
+      tags: [leads]
+      summary: Delete a lead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /policies:
+    get:
+      operationId: listPolicies
+      tags: [policies]
+      summary: List policies
+      parameters:
+        - name: channel
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/Channel"
+        - name: clientType
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ClientType"
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/PolicyStatus"
+        - name: renewalStatus
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/RenewalStatus"
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: A list of policies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Policy"
+    post:
+      operationId: createPolicy
+      tags: [policies]
+      summary: Create a policy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PolicyInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+  /policies/{id}:
+    get:
+      operationId: getPolicy
+      tags: [policies]
+      summary: Get a policy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A policy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: updatePolicy
+      tags: [policies]
+      summary: Update a policy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PolicyUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: deletePolicy
+      tags: [policies]
+      summary: Delete a policy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /policies/{id}/documents:
+    get:
+      operationId: listPolicyDocuments
+      tags: [documents]
+      summary: List documents for a policy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: A list of documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Document"
+    post:
+      operationId: createPolicyDocument
+      tags: [documents]
+      summary: Add a document to a policy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+  /documents/{id}:
+    delete:
+      operationId: deleteDocument
+      tags: [documents]
+      summary: Delete a document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /carriers:
+    get:
+      operationId: listCarriers
+      tags: [carriers]
+      summary: List carriers
+      responses:
+        "200":
+          description: A list of carriers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Carrier"
+    post:
+      operationId: createCarrier
+      tags: [carriers]
+      summary: Create a carrier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CarrierInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Carrier"
+
+  /dashboard/executive:
+    get:
+      operationId: getExecutiveDashboard
+      tags: [dashboard]
+      summary: Executive dashboard rollups segmented by channel and client type
+      responses:
+        "200":
+          description: Executive dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExecutiveDashboard"
+  /dashboard/employee:
+    get:
+      operationId: getEmployeeDashboard
+      tags: [dashboard]
+      summary: Employee operational dashboard
+      parameters:
+        - name: agentName
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Employee dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeeDashboard"
+  /dashboard/pipeline:
+    get:
+      operationId: getPipelineSummary
+      tags: [dashboard]
+      summary: Sales pipeline funnel summary
+      parameters:
+        - name: channel
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/Channel"
+        - name: clientType
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ClientType"
+      responses:
+        "200":
+          description: Pipeline summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PipelineSummary"
+  /dashboard/renewals:
+    get:
+      operationId: getRenewalsSummary
+      tags: [dashboard]
+      summary: Policies expiring in the next 3 months
+      responses:
+        "200":
+          description: Renewals summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RenewalsSummary"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +444,819 @@ components:
       required:
         - status
 
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Channel:
+      type: string
+      enum: [broker, retail]
+
+    ClientType:
+      type: string
+      enum: [transportation, traditional_commercial]
+
+    PipelineStage:
+      type: string
+      enum:
+        - new_lead
+        - contact_attempted
+        - qualified
+        - data_gathered
+        - quote
+        - proposal
+        - negotiation
+        - bound
+        - lost
+
+    BusinessType:
+      type: string
+      enum: [new, renewal]
+
+    PaymentPlan:
+      type: string
+      enum: [paid_in_full, installments]
+
+    PolicyStatus:
+      type: string
+      enum:
+        - active
+        - cancelled
+        - reinstated
+        - expired
+        - rewrite
+        - renewed
+        - non_renewal
+
+    RenewalStatus:
+      type: string
+      enum: [pending, marketing, renewed, lost]
+
+    Lead:
+      type: object
+      required:
+        - id
+        - companyName
+        - channel
+        - clientType
+        - stage
+        - createdAt
+      properties:
+        id:
+          type: integer
+        companyName:
+          type: string
+        contactName:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        channel:
+          $ref: "#/components/schemas/Channel"
+        clientType:
+          $ref: "#/components/schemas/ClientType"
+        stage:
+          $ref: "#/components/schemas/PipelineStage"
+        insuranceTypes:
+          type: array
+          items:
+            type: string
+        businessType:
+          $ref: "#/components/schemas/BusinessType"
+        currentCarrier:
+          type: ["string", "null"]
+        currentPremium:
+          type: ["number", "null"]
+        renewalDate:
+          type: ["string", "null"]
+        industry:
+          type: ["string", "null"]
+        yearsInBusiness:
+          type: ["integer", "null"]
+        annualRevenue:
+          type: ["number", "null"]
+        numberOfEmployees:
+          type: ["integer", "null"]
+        annualPayroll:
+          type: ["number", "null"]
+        claimsHistory:
+          type: ["string", "null"]
+        fleetSize:
+          type: ["integer", "null"]
+        subcontractors:
+          type: ["string", "null"]
+        leadSource:
+          type: ["string", "null"]
+        agentName:
+          type: ["string", "null"]
+        estimatedPremium:
+          type: ["number", "null"]
+        closeProbability:
+          type: ["integer", "null"]
+        crossSellOpportunities:
+          type: ["string", "null"]
+        followUpDate:
+          type: ["string", "null"]
+        concerns:
+          type: ["string", "null"]
+        quoteDate:
+          type: ["string", "null"]
+        bindingDate:
+          type: ["string", "null"]
+        lossDate:
+          type: ["string", "null"]
+        lossReason:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    LeadInput:
+      type: object
+      required:
+        - companyName
+        - channel
+        - clientType
+      properties:
+        companyName:
+          type: string
+          minLength: 1
+        contactName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        channel:
+          $ref: "#/components/schemas/Channel"
+        clientType:
+          $ref: "#/components/schemas/ClientType"
+        stage:
+          $ref: "#/components/schemas/PipelineStage"
+        insuranceTypes:
+          type: array
+          items:
+            type: string
+        businessType:
+          $ref: "#/components/schemas/BusinessType"
+        currentCarrier:
+          type: string
+        currentPremium:
+          type: number
+        renewalDate:
+          type: string
+        industry:
+          type: string
+        yearsInBusiness:
+          type: integer
+        annualRevenue:
+          type: number
+        numberOfEmployees:
+          type: integer
+        annualPayroll:
+          type: number
+        claimsHistory:
+          type: string
+        fleetSize:
+          type: integer
+        subcontractors:
+          type: string
+        leadSource:
+          type: string
+        agentName:
+          type: string
+        estimatedPremium:
+          type: number
+        closeProbability:
+          type: integer
+        crossSellOpportunities:
+          type: string
+        followUpDate:
+          type: string
+        concerns:
+          type: string
+        quoteDate:
+          type: string
+        bindingDate:
+          type: string
+        lossDate:
+          type: string
+        lossReason:
+          type: string
+        notes:
+          type: string
+
+    LeadUpdate:
+      type: object
+      properties:
+        companyName:
+          type: string
+          minLength: 1
+        contactName:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        channel:
+          $ref: "#/components/schemas/Channel"
+        clientType:
+          $ref: "#/components/schemas/ClientType"
+        stage:
+          $ref: "#/components/schemas/PipelineStage"
+        insuranceTypes:
+          type: array
+          items:
+            type: string
+        businessType:
+          $ref: "#/components/schemas/BusinessType"
+        currentCarrier:
+          type: string
+        currentPremium:
+          type: number
+        renewalDate:
+          type: string
+        industry:
+          type: string
+        yearsInBusiness:
+          type: integer
+        annualRevenue:
+          type: number
+        numberOfEmployees:
+          type: integer
+        annualPayroll:
+          type: number
+        claimsHistory:
+          type: string
+        fleetSize:
+          type: integer
+        subcontractors:
+          type: string
+        leadSource:
+          type: string
+        agentName:
+          type: string
+        estimatedPremium:
+          type: number
+        closeProbability:
+          type: integer
+        crossSellOpportunities:
+          type: string
+        followUpDate:
+          type: string
+        concerns:
+          type: string
+        quoteDate:
+          type: string
+        bindingDate:
+          type: string
+        lossDate:
+          type: string
+        lossReason:
+          type: string
+        notes:
+          type: string
+
+    Policy:
+      type: object
+      required:
+        - id
+        - policyNumber
+        - type
+        - clientName
+        - channel
+        - clientType
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+        policyNumber:
+          type: string
+        type:
+          type: string
+        clientName:
+          type: string
+        leadId:
+          type: ["integer", "null"]
+        channel:
+          $ref: "#/components/schemas/Channel"
+        clientType:
+          $ref: "#/components/schemas/ClientType"
+        status:
+          $ref: "#/components/schemas/PolicyStatus"
+        effectiveDate:
+          type: ["string", "null"]
+        expirationDate:
+          type: ["string", "null"]
+        carrier:
+          type: ["string", "null"]
+        agent:
+          type: ["string", "null"]
+        annualPremium:
+          type: ["number", "null"]
+        taxes:
+          type: ["number", "null"]
+        fees:
+          type: ["number", "null"]
+        surcharges:
+          type: ["number", "null"]
+        paymentPlan:
+          $ref: "#/components/schemas/PaymentPlan"
+        agencyCommissionAmount:
+          type: ["number", "null"]
+        agencyCommissionPercent:
+          type: ["number", "null"]
+        premiumCollected:
+          type: ["number", "null"]
+        balance:
+          type: ["number", "null"]
+        pastDueBalance:
+          type: ["number", "null"]
+        limits:
+          type: ["string", "null"]
+        deductibles:
+          type: ["string", "null"]
+        endorsements:
+          type: ["string", "null"]
+        additionalInsureds:
+          type: ["string", "null"]
+        underwriter:
+          type: ["string", "null"]
+        underwriterEmail:
+          type: ["string", "null"]
+        carrierContact:
+          type: ["string", "null"]
+        agencyCode:
+          type: ["string", "null"]
+        renewalStatus:
+          $ref: "#/components/schemas/RenewalStatus"
+        renewalPremium:
+          type: ["number", "null"]
+        expiringPremium:
+          type: ["number", "null"]
+        renewalIncreasePercent:
+          type: ["number", "null"]
+        renewalNotes:
+          type: ["string", "null"]
+        atRisk:
+          type: boolean
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    PolicyInput:
+      type: object
+      required:
+        - policyNumber
+        - type
+        - clientName
+        - channel
+        - clientType
+      properties:
+        policyNumber:
+          type: string
+          minLength: 1
+        type:
+          type: string
+          minLength: 1
+        clientName:
+          type: string
+          minLength: 1
+        leadId:
+          type: integer
+        channel:
+          $ref: "#/components/schemas/Channel"
+        clientType:
+          $ref: "#/components/schemas/ClientType"
+        status:
+          $ref: "#/components/schemas/PolicyStatus"
+        effectiveDate:
+          type: string
+        expirationDate:
+          type: string
+        carrier:
+          type: string
+        agent:
+          type: string
+        annualPremium:
+          type: number
+        taxes:
+          type: number
+        fees:
+          type: number
+        surcharges:
+          type: number
+        paymentPlan:
+          $ref: "#/components/schemas/PaymentPlan"
+        agencyCommissionAmount:
+          type: number
+        agencyCommissionPercent:
+          type: number
+        premiumCollected:
+          type: number
+        balance:
+          type: number
+        pastDueBalance:
+          type: number
+        limits:
+          type: string
+        deductibles:
+          type: string
+        endorsements:
+          type: string
+        additionalInsureds:
+          type: string
+        underwriter:
+          type: string
+        underwriterEmail:
+          type: string
+        carrierContact:
+          type: string
+        agencyCode:
+          type: string
+        renewalStatus:
+          $ref: "#/components/schemas/RenewalStatus"
+        renewalPremium:
+          type: number
+        expiringPremium:
+          type: number
+        renewalIncreasePercent:
+          type: number
+        renewalNotes:
+          type: string
+        atRisk:
+          type: boolean
+        notes:
+          type: string
+
+    PolicyUpdate:
+      type: object
+      properties:
+        policyNumber:
+          type: string
+          minLength: 1
+        type:
+          type: string
+          minLength: 1
+        clientName:
+          type: string
+          minLength: 1
+        leadId:
+          type: integer
+        channel:
+          $ref: "#/components/schemas/Channel"
+        clientType:
+          $ref: "#/components/schemas/ClientType"
+        status:
+          $ref: "#/components/schemas/PolicyStatus"
+        effectiveDate:
+          type: string
+        expirationDate:
+          type: string
+        carrier:
+          type: string
+        agent:
+          type: string
+        annualPremium:
+          type: number
+        taxes:
+          type: number
+        fees:
+          type: number
+        surcharges:
+          type: number
+        paymentPlan:
+          $ref: "#/components/schemas/PaymentPlan"
+        agencyCommissionAmount:
+          type: number
+        agencyCommissionPercent:
+          type: number
+        premiumCollected:
+          type: number
+        balance:
+          type: number
+        pastDueBalance:
+          type: number
+        limits:
+          type: string
+        deductibles:
+          type: string
+        endorsements:
+          type: string
+        additionalInsureds:
+          type: string
+        underwriter:
+          type: string
+        underwriterEmail:
+          type: string
+        carrierContact:
+          type: string
+        agencyCode:
+          type: string
+        renewalStatus:
+          $ref: "#/components/schemas/RenewalStatus"
+        renewalPremium:
+          type: number
+        expiringPremium:
+          type: number
+        renewalIncreasePercent:
+          type: number
+        renewalNotes:
+          type: string
+        atRisk:
+          type: boolean
+        notes:
+          type: string
+
+    Document:
+      type: object
+      required:
+        - id
+        - policyId
+        - name
+        - type
+        - createdAt
+      properties:
+        id:
+          type: integer
+        policyId:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    DocumentInput:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+          minLength: 1
+        type:
+          type: string
+          minLength: 1
+        description:
+          type: string
+
+    Carrier:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        underwriter:
+          type: ["string", "null"]
+        underwriterEmail:
+          type: ["string", "null"]
+        contact:
+          type: ["string", "null"]
+        agencyCode:
+          type: ["string", "null"]
+
+    CarrierInput:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+        underwriter:
+          type: string
+        underwriterEmail:
+          type: string
+        contact:
+          type: string
+        agencyCode:
+          type: string
+
+    SegmentMetric:
+      type: object
+      required:
+        - channel
+        - clientType
+        - activePolicies
+        - premium
+        - commission
+        - leads
+        - wonLeads
+      properties:
+        channel:
+          $ref: "#/components/schemas/Channel"
+        clientType:
+          $ref: "#/components/schemas/ClientType"
+        activePolicies:
+          type: integer
+        premium:
+          type: number
+        commission:
+          type: number
+        leads:
+          type: integer
+        wonLeads:
+          type: integer
+
+    ExecutiveDashboard:
+      type: object
+      required:
+        - totalActivePolicies
+        - totalPremium
+        - totalCommission
+        - outstandingBalance
+        - pastDueBalance
+        - collectionRate
+        - policiesAtRisk
+        - segments
+      properties:
+        totalActivePolicies:
+          type: integer
+        totalPremium:
+          type: number
+        totalCommission:
+          type: number
+        outstandingBalance:
+          type: number
+        pastDueBalance:
+          type: number
+        collectionRate:
+          type: number
+        policiesAtRisk:
+          type: integer
+        newBusinessCount:
+          type: integer
+        newBusinessPremium:
+          type: number
+        renewalRate:
+          type: number
+        segments:
+          type: array
+          items:
+            $ref: "#/components/schemas/SegmentMetric"
+
+    ActivityItem:
+      type: object
+      required:
+        - id
+        - kind
+        - title
+        - subtitle
+        - date
+      properties:
+        id:
+          type: integer
+        kind:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+        date:
+          type: string
+
+    EmployeeDashboard:
+      type: object
+      required:
+        - openLeads
+        - followUpsDue
+        - quotesOut
+        - proposalsPresented
+        - wonThisMonth
+        - lostThisMonth
+        - upcomingFollowUps
+        - recentActivity
+      properties:
+        openLeads:
+          type: integer
+        followUpsDue:
+          type: integer
+        quotesOut:
+          type: integer
+        proposalsPresented:
+          type: integer
+        wonThisMonth:
+          type: integer
+        lostThisMonth:
+          type: integer
+        estimatedPipelineValue:
+          type: number
+        upcomingFollowUps:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lead"
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+
+    PipelineStageCount:
+      type: object
+      required:
+        - stage
+        - count
+        - value
+      properties:
+        stage:
+          $ref: "#/components/schemas/PipelineStage"
+        count:
+          type: integer
+        value:
+          type: number
+
+    PipelineSummary:
+      type: object
+      required:
+        - stages
+        - totalLeads
+        - totalPipelineValue
+      properties:
+        stages:
+          type: array
+          items:
+            $ref: "#/components/schemas/PipelineStageCount"
+        totalLeads:
+          type: integer
+        totalPipelineValue:
+          type: number
+        wonValue:
+          type: number
+        lostValue:
+          type: number
+
+    RenewalItem:
+      type: object
+      required:
+        - id
+        - policyNumber
+        - clientName
+        - expirationDate
+        - renewalStatus
+      properties:
+        id:
+          type: integer
+        policyNumber:
+          type: string
+        clientName:
+          type: string
+        type:
+          type: ["string", "null"]
+        carrier:
+          type: ["string", "null"]
+        channel:
+          $ref: "#/components/schemas/Channel"
+        clientType:
+          $ref: "#/components/schemas/ClientType"
+        expirationDate:
+          type: string
+        renewalStatus:
+          $ref: "#/components/schemas/RenewalStatus"
+        expiringPremium:
+          type: ["number", "null"]
+        renewalPremium:
+          type: ["number", "null"]
+        renewalIncreasePercent:
+          type: ["number", "null"]
+
+    RenewalsSummary:
+      type: object
+      required:
+        - expiringCount
+        - expiringPremium
+        - items
+      properties:
+        expiringCount:
+          type: integer
+        expiringPremium:
+          type: number
+        renewedCount:
+          type: integer
+        marketingCount:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RenewalItem"

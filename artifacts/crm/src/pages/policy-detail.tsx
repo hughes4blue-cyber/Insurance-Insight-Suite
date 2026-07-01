@@ -1,0 +1,305 @@
+import { useRoute } from "wouter";
+import { 
+  useGetPolicy, 
+  useUpdatePolicy, 
+  useDeletePolicy, 
+  useListPolicyDocuments, 
+  useCreatePolicyDocument, 
+  useDeleteDocument,
+  getGetPolicyQueryKey, 
+  getListPoliciesQueryKey,
+  getListPolicyDocumentsQueryKey
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Loader2, ArrowLeft, Trash2, Save, File, Plus } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { POLICY_STATUS_LABELS } from "@/lib/constants";
+import { useToast } from "@/hooks/use-toast";
+import { useEffect, useState } from "react";
+import type { PolicyUpdate } from "@workspace/api-client-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+const docFormSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  type: z.string().min(1, "Type is required"),
+  description: z.string().optional(),
+});
+
+export default function PolicyDetail() {
+  const [, params] = useRoute("/policies/:id");
+  const id = params?.id ? parseInt(params.id, 10) : 0;
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const { data: policy, isLoading, error } = useGetPolicy(id, { 
+    query: { enabled: !!id, queryKey: getGetPolicyQueryKey(id) } 
+  });
+
+  const { data: documents } = useListPolicyDocuments(id, {
+    query: { enabled: !!id, queryKey: getListPolicyDocumentsQueryKey(id) }
+  });
+  
+  const updatePolicy = useUpdatePolicy();
+  const deletePolicy = useDeletePolicy();
+  const createDocument = useCreatePolicyDocument();
+  const deleteDocument = useDeleteDocument();
+
+  const [formData, setFormData] = useState<PolicyUpdate>({});
+  const [isDocDialogOpen, setIsDocDialogOpen] = useState(false);
+  
+  useEffect(() => {
+    if (policy) {
+      setFormData({
+        clientName: policy.clientName,
+        policyNumber: policy.policyNumber,
+        status: policy.status,
+        annualPremium: policy.annualPremium || undefined,
+        carrier: policy.carrier || undefined,
+        underwriter: policy.underwriter || undefined,
+        underwriterEmail: policy.underwriterEmail || undefined,
+        renewalNotes: policy.renewalNotes || undefined,
+      });
+    }
+  }, [policy]);
+
+  const docForm = useForm<z.infer<typeof docFormSchema>>({
+    resolver: zodResolver(docFormSchema),
+    defaultValues: { name: "", type: "DEC", description: "" },
+  });
+
+  const handleSave = () => {
+    updatePolicy.mutate({ id, data: formData }, {
+      onSuccess: () => {
+        toast({ title: "Policy updated" });
+        queryClient.invalidateQueries({ queryKey: getGetPolicyQueryKey(id) });
+        queryClient.invalidateQueries({ queryKey: getListPoliciesQueryKey() });
+      },
+      onError: () => toast({ title: "Failed to update policy", variant: "destructive" })
+    });
+  };
+
+  const handleDelete = () => {
+    if (!confirm("Are you sure?")) return;
+    deletePolicy.mutate({ id }, {
+      onSuccess: () => {
+        toast({ title: "Policy deleted" });
+        queryClient.invalidateQueries({ queryKey: getListPoliciesQueryKey() });
+        setLocation("/policies");
+      },
+      onError: () => toast({ title: "Failed to delete policy", variant: "destructive" })
+    });
+  };
+
+  const onAddDoc = (values: z.infer<typeof docFormSchema>) => {
+    createDocument.mutate({ id, data: values }, {
+      onSuccess: () => {
+        setIsDocDialogOpen(false);
+        docForm.reset();
+        queryClient.invalidateQueries({ queryKey: getListPolicyDocumentsQueryKey(id) });
+        toast({ title: "Document added" });
+      },
+      onError: () => toast({ title: "Failed to add document", variant: "destructive" })
+    });
+  };
+
+  const onRemoveDoc = (docId: number) => {
+    if (!confirm("Remove document?")) return;
+    deleteDocument.mutate({ id: docId }, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListPolicyDocumentsQueryKey(id) });
+        toast({ title: "Document removed" });
+      },
+      onError: () => toast({ title: "Failed to remove document", variant: "destructive" })
+    });
+  };
+
+  if (isLoading) return <div className="p-8 flex justify-center"><Loader2 className="animate-spin w-8 h-8 text-primary" /></div>;
+  if (error || !policy) return <div className="p-8 text-destructive">Failed to load policy</div>;
+
+  return (
+    <div className="flex-1 p-8 max-w-5xl mx-auto w-full bg-background overflow-auto space-y-12">
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="icon" onClick={() => setLocation("/policies")}>
+          <ArrowLeft className="w-4 h-4" />
+        </Button>
+        <div className="flex-1">
+          <h1 className="text-3xl font-bold tracking-tight">{policy.policyNumber}</h1>
+          <p className="text-muted-foreground">{policy.clientName} • {policy.type}</p>
+        </div>
+        <Button variant="destructive" size="icon" onClick={handleDelete} disabled={deletePolicy.isPending}>
+          {deletePolicy.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+        </Button>
+        <Button onClick={handleSave} disabled={updatePolicy.isPending}>
+          {updatePolicy.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+          Save Changes
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="space-y-6">
+          <h2 className="text-lg font-semibold">Policy Details</h2>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Policy Number</label>
+              <Input 
+                value={formData.policyNumber || ""} 
+                onChange={e => setFormData(f => ({ ...f, policyNumber: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Client Name</label>
+              <Input 
+                value={formData.clientName || ""} 
+                onChange={e => setFormData(f => ({ ...f, clientName: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Carrier</label>
+              <Input 
+                value={formData.carrier || ""} 
+                onChange={e => setFormData(f => ({ ...f, carrier: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Status</label>
+              <Select 
+                value={formData.status ?? ""} 
+                onValueChange={v => setFormData(f => ({ ...f, status: v as any }))}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(POLICY_STATUS_LABELS).map(([val, label]) => (
+                    <SelectItem key={val} value={val}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-sm font-medium">Annual Premium ($)</label>
+              <Input 
+                type="number"
+                value={formData.annualPremium || ""} 
+                onChange={e => setFormData(f => ({ ...f, annualPremium: parseFloat(e.target.value) || undefined }))}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <h2 className="text-lg font-semibold">Underwriting & Renewal</h2>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Underwriter Name</label>
+              <Input 
+                value={formData.underwriter || ""} 
+                onChange={e => setFormData(f => ({ ...f, underwriter: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Underwriter Email</label>
+              <Input 
+                type="email"
+                value={formData.underwriterEmail || ""} 
+                onChange={e => setFormData(f => ({ ...f, underwriterEmail: e.target.value }))}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Renewal Notes</label>
+              <Input 
+                value={formData.renewalNotes || ""} 
+                onChange={e => setFormData(f => ({ ...f, renewalNotes: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="pt-8">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-semibold">Documents</h2>
+              <Dialog open={isDocDialogOpen} onOpenChange={setIsDocDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm"><Plus className="w-4 h-4 mr-1" /> Add</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>Add Document</DialogTitle></DialogHeader>
+                  <Form {...docForm}>
+                    <form onSubmit={docForm.handleSubmit(onAddDoc)} className="space-y-4">
+                      <FormField
+                        control={docForm.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Document Name</FormLabel>
+                            <FormControl><Input {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={docForm.control}
+                        name="type"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Type (DEC, COI, etc.)</FormLabel>
+                            <FormControl><Input {...field} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <DialogFooter>
+                        <Button type="submit" disabled={createDocument.isPending}>
+                          {createDocument.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                          Save
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
+            </div>
+            
+            <div className="bg-card rounded-md border">
+              {!documents || documents.length === 0 ? (
+                <div className="p-4 text-center text-sm text-muted-foreground">No documents attached.</div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {documents.map(doc => (
+                      <TableRow key={doc.id}>
+                        <TableCell className="font-medium flex items-center gap-2">
+                          <File className="w-4 h-4 text-muted-foreground" />
+                          {doc.name}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">{doc.type}</TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="icon" onClick={() => onRemoveDoc(doc.id)} className="h-8 w-8 text-destructive hover:text-destructive">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

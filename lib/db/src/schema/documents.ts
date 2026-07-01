@@ -1,0 +1,18 @@
+import { pgTable, serial, text, integer, timestamp } from "drizzle-orm/pg-core";
+import { policiesTable } from "./policies";
+
+export const documentsTable = pgTable("documents", {
+  id: serial("id").primaryKey(),
+  policyId: integer("policy_id")
+    .notNull()
+    .references(() => policiesTable.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  type: text("type").notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export type Document = typeof documentsTable.$inferSelect;
+export type InsertDocument = typeof documentsTable.$inferInsert;

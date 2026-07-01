@@ -1,0 +1,308 @@
+import { Router, type IRouter } from "express";
+import { and, eq, desc, type SQL } from "drizzle-orm";
+import { db, leadsTable, policiesTable } from "@workspace/db";
+import {
+  GetExecutiveDashboardResponse,
+  GetEmployeeDashboardQueryParams,
+  GetEmployeeDashboardResponse,
+  GetPipelineSummaryQueryParams,
+  GetPipelineSummaryResponse,
+  GetRenewalsSummaryResponse,
+} from "@workspace/api-zod";
+
+const router: IRouter = Router();
+
+const CHANNELS = ["broker", "retail"] as const;
+const CLIENT_TYPES = ["transportation", "traditional_commercial"] as const;
+const PIPELINE_STAGES = [
+  "new_lead",
+  "contact_attempted",
+  "qualified",
+  "data_gathered",
+  "quote",
+  "proposal",
+  "negotiation",
+  "bound",
+  "lost",
+] as const;
+
+const num = (v: number | null | undefined): number => v ?? 0;
+
+router.get("/dashboard/executive", async (_req, res): Promise<void> => {
+  const policies = await db.select().from(policiesTable);
+  const leads = await db.select().from(leadsTable);
+
+  const active = policies.filter((p) => p.status === "active");
+  const totalActivePolicies = active.length;
+  const totalPremium = active.reduce((s, p) => s + num(p.annualPremium), 0);
+  const totalCommission = active.reduce(
+    (s, p) => s + num(p.agencyCommissionAmount),
+    0,
+  );
+  const totalBilled = policies.reduce((s, p) => s + num(p.annualPremium), 0);
+  const totalCollected = policies.reduce(
+    (s, p) => s + num(p.premiumCollected),
+    0,
+  );
+  const outstandingBalance = policies.reduce((s, p) => s + num(p.balance), 0);
+  const pastDueBalance = policies.reduce(
+    (s, p) => s + num(p.pastDueBalance),
+    0,
+  );
+  const collectionRate =
+    totalBilled > 0 ? (totalCollected / totalBilled) * 100 : 0;
+  const policiesAtRisk = policies.filter((p) => p.atRisk).length;
+
+  const newBusiness = active.filter((p) => p.renewalStatus !== "renewed");
+  const newBusinessCount = newBusiness.length;
+  const newBusinessPremium = newBusiness.reduce(
+    (s, p) => s + num(p.annualPremium),
+    0,
+  );
+
+  const renewalCandidates = policies.filter(
+    (p) => p.renewalStatus === "renewed" || p.renewalStatus === "lost",
+  );
+  const renewedCount = renewalCandidates.filter(
+    (p) => p.renewalStatus === "renewed",
+  ).length;
+  const renewalRate =
+    renewalCandidates.length > 0
+      ? (renewedCount / renewalCandidates.length) * 100
+      : 0;
+
+  const segments = [];
+  for (const channel of CHANNELS) {
+    for (const clientType of CLIENT_TYPES) {
+      const segActive = active.filter(
+        (p) => p.channel === channel && p.clientType === clientType,
+      );
+      const segLeads = leads.filter(
+        (l) => l.channel === channel && l.clientType === clientType,
+      );
+      segments.push({
+        channel,
+        clientType,
+        activePolicies: segActive.length,
+        premium: segActive.reduce((s, p) => s + num(p.annualPremium), 0),
+        commission: segActive.reduce(
+          (s, p) => s + num(p.agencyCommissionAmount),
+          0,
+        ),
+        leads: segLeads.length,
+        wonLeads: segLeads.filter((l) => l.stage === "bound").length,
+      });
+    }
+  }
+
+  res.json(
+    GetExecutiveDashboardResponse.parse({
+      totalActivePolicies,
+      totalPremium,
+      totalCommission,
+      outstandingBalance,
+      pastDueBalance,
+      collectionRate,
+      policiesAtRisk,
+      newBusinessCount,
+      newBusinessPremium,
+      renewalRate,
+      segments,
+    }),
+  );
+});
+
+router.get("/dashboard/employee", async (req, res): Promise<void> => {
+  const query = GetEmployeeDashboardQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
+
+  const { agentName } = query.data;
+  const allLeads = await db
+    .select()
+    .from(leadsTable)
+    .orderBy(desc(leadsTable.createdAt));
+  const leads = agentName
+    ? allLeads.filter((l) => l.agentName === agentName)
+    : allLeads;
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const monthStr = todayStr.slice(0, 7);
+  const openLeads = leads.filter(
+    (l) => l.stage !== "bound" && l.stage !== "lost",
+  ).length;
+
+  const followUpsDue = leads.filter(
+    (l) =>
+      l.followUpDate != null &&
+      l.followUpDate <= todayStr &&
+      l.stage !== "bound" &&
+      l.stage !== "lost",
+  ).length;
+
+  const quotesOut = leads.filter((l) => l.stage === "quote").length;
+  const proposalsPresented = leads.filter(
+    (l) => l.stage === "proposal" || l.stage === "negotiation",
+  ).length;
+
+  const wonThisMonth = leads.filter(
+    (l) =>
+      l.stage === "bound" &&
+      l.bindingDate != null &&
+      l.bindingDate.slice(0, 7) === monthStr,
+  ).length;
+  const lostThisMonth = leads.filter(
+    (l) =>
+      l.stage === "lost" &&
+      l.lossDate != null &&
+      l.lossDate.slice(0, 7) === monthStr,
+  ).length;
+
+  const estimatedPipelineValue = leads
+    .filter((l) => l.stage !== "bound" && l.stage !== "lost")
+    .reduce((s, l) => s + num(l.estimatedPremium), 0);
+
+  const upcomingFollowUps = leads
+    .filter(
+      (l) =>
+        l.followUpDate != null &&
+        l.stage !== "bound" &&
+        l.stage !== "lost",
+    )
+    .sort((a, b) => (a.followUpDate! < b.followUpDate! ? -1 : 1))
+    .slice(0, 8)
+    .map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }));
+
+  const recentActivity = leads.slice(0, 8).map((l) => ({
+    id: l.id,
+    kind: "lead",
+    title: l.companyName,
+    subtitle: `${l.stage.replace(/_/g, " ")}${
+      l.agentName ? ` — ${l.agentName}` : ""
+    }`,
+    date: l.createdAt.toISOString(),
+  }));
+
+  res.json(
+    GetEmployeeDashboardResponse.parse({
+      openLeads,
+      followUpsDue,
+      quotesOut,
+      proposalsPresented,
+      wonThisMonth,
+      lostThisMonth,
+      estimatedPipelineValue,
+      upcomingFollowUps,
+      recentActivity,
+    }),
+  );
+});
+
+router.get("/dashboard/pipeline", async (req, res): Promise<void> => {
+  const query = GetPipelineSummaryQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
+
+  const { channel, clientType } = query.data;
+  const conditions: SQL[] = [];
+  if (channel) conditions.push(eq(leadsTable.channel, channel));
+  if (clientType) conditions.push(eq(leadsTable.clientType, clientType));
+
+  const leads = await db
+    .select()
+    .from(leadsTable)
+    .where(conditions.length ? and(...conditions) : undefined);
+
+  const stages = PIPELINE_STAGES.map((stage) => {
+    const stageLeads = leads.filter((l) => l.stage === stage);
+    return {
+      stage,
+      count: stageLeads.length,
+      value: stageLeads.reduce((s, l) => s + num(l.estimatedPremium), 0),
+    };
+  });
+
+  const openLeads = leads.filter(
+    (l) => l.stage !== "bound" && l.stage !== "lost",
+  );
+  const totalPipelineValue = openLeads.reduce(
+    (s, l) => s + num(l.estimatedPremium),
+    0,
+  );
+  const wonValue = leads
+    .filter((l) => l.stage === "bound")
+    .reduce((s, l) => s + num(l.estimatedPremium), 0);
+  const lostValue = leads
+    .filter((l) => l.stage === "lost")
+    .reduce((s, l) => s + num(l.estimatedPremium), 0);
+
+  res.json(
+    GetPipelineSummaryResponse.parse({
+      stages,
+      totalLeads: leads.length,
+      totalPipelineValue,
+      wonValue,
+      lostValue,
+    }),
+  );
+});
+
+router.get("/dashboard/renewals", async (_req, res): Promise<void> => {
+  const policies = await db.select().from(policiesTable);
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const horizon = new Date();
+  horizon.setMonth(horizon.getMonth() + 3);
+  const horizonStr = horizon.toISOString().slice(0, 10);
+
+  const expiring = policies.filter(
+    (p) =>
+      p.expirationDate != null &&
+      p.expirationDate >= todayStr &&
+      p.expirationDate <= horizonStr,
+  );
+
+  expiring.sort((a, b) => (a.expirationDate! < b.expirationDate! ? -1 : 1));
+
+  const items = expiring.map((p) => ({
+    id: p.id,
+    policyNumber: p.policyNumber,
+    clientName: p.clientName,
+    type: p.type,
+    carrier: p.carrier,
+    channel: p.channel,
+    clientType: p.clientType,
+    expirationDate: p.expirationDate!,
+    renewalStatus: p.renewalStatus ?? "pending",
+    expiringPremium: p.expiringPremium,
+    renewalPremium: p.renewalPremium,
+    renewalIncreasePercent: p.renewalIncreasePercent,
+  }));
+
+  const expiringPremium = expiring.reduce(
+    (s, p) => s + num(p.expiringPremium ?? p.annualPremium),
+    0,
+  );
+  const renewedCount = expiring.filter(
+    (p) => p.renewalStatus === "renewed",
+  ).length;
+  const marketingCount = expiring.filter(
+    (p) => p.renewalStatus === "marketing",
+  ).length;
+
+  res.json(
+    GetRenewalsSummaryResponse.parse({
+      expiringCount: expiring.length,
+      expiringPremium,
+      renewedCount,
+      marketingCount,
+      items,
+    }),
+  );
+});
+
+export default router;

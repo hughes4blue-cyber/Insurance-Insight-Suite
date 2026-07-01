@@ -1,0 +1,132 @@
+import { useGetExecutiveDashboard } from "@workspace/api-client-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { formatCurrency, formatPercent, formatNumber } from "@/lib/utils";
+import { Loader2, TrendingUp, ShieldAlert, DollarSign, Activity } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { CHANNEL_LABELS, CLIENT_TYPE_LABELS } from "@/lib/constants";
+
+export default function ExecutiveDashboard() {
+  const { data, isLoading, error } = useGetExecutiveDashboard();
+
+  if (isLoading) {
+    return (
+      <div className="flex-1 p-8 flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex-1 p-8">
+        <div className="bg-destructive/10 text-destructive p-4 rounded-md">
+          Failed to load dashboard data.
+        </div>
+      </div>
+    );
+  }
+
+  const segmentData = data.segments.map(s => ({
+    name: `${CHANNEL_LABELS[s.channel] || s.channel} - ${CLIENT_TYPE_LABELS[s.clientType] || s.clientType}`,
+    premium: s.premium,
+    commission: s.commission,
+    policies: s.activePolicies
+  }));
+
+  return (
+    <div className="flex-1 overflow-auto bg-muted/20">
+      <div className="p-8 space-y-8 max-w-7xl mx-auto">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Executive Dashboard</h1>
+          <p className="text-muted-foreground mt-2">Agency-wide rollups and segment breakdown.</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Premium</CardTitle>
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{formatCurrency(data.totalPremium)}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Commission</CardTitle>
+              <Activity className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{formatCurrency(data.totalCommission)}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Active Policies</CardTitle>
+              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{formatNumber(data.totalActivePolicies)}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-destructive">At Risk</CardTitle>
+              <ShieldAlert className="h-4 w-4 text-destructive" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-destructive">{formatNumber(data.policiesAtRisk)}</div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Financial Health</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex justify-between items-center border-b pb-2">
+                <span className="text-muted-foreground">Outstanding Balance</span>
+                <span className="font-medium">{formatCurrency(data.outstandingBalance)}</span>
+              </div>
+              <div className="flex justify-between items-center border-b pb-2">
+                <span className="text-muted-foreground text-destructive">Past Due</span>
+                <span className="font-medium text-destructive">{formatCurrency(data.pastDueBalance)}</span>
+              </div>
+              <div className="flex justify-between items-center border-b pb-2">
+                <span className="text-muted-foreground">Collection Rate</span>
+                <span className="font-medium">{formatPercent(data.collectionRate)}</span>
+              </div>
+              {data.renewalRate !== undefined && (
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground">Renewal Rate</span>
+                  <span className="font-medium">{formatPercent(data.renewalRate)}</span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Premium by Segment</CardTitle>
+              <CardDescription>Broker vs Retail across Transport and Traditional</CardDescription>
+            </CardHeader>
+            <CardContent className="h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={segmentData}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="name" tick={{fontSize: 12}} width={150} />
+                  <YAxis tickFormatter={(val) => `$${val/1000}k`} />
+                  <Tooltip formatter={(val: number) => formatCurrency(val)} />
+                  <Legend />
+                  <Bar dataKey="premium" name="Premium" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
