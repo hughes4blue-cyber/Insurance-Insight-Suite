@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, ilike, and, or, desc, type SQL } from "drizzle-orm";
-import { db, policiesTable } from "@workspace/db";
+import { db, policiesTable, canonicalizeCoverageLine } from "@workspace/db";
 import {
   ListPoliciesQueryParams,
   ListPoliciesResponse,
@@ -65,7 +65,7 @@ router.post("/policies", async (req, res): Promise<void> => {
 
   const [policy] = await db
     .insert(policiesTable)
-    .values(parsed.data)
+    .values({ ...parsed.data, type: canonicalizeCoverageLine(parsed.data.type)! })
     .returning();
   await syncPolicySuspenses(policy.id);
   res.status(201).json(CreatePolicyResponse.parse(serialize(policy)));
@@ -104,9 +104,14 @@ router.patch("/policies/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  const updateData =
+    typeof parsed.data.type === "string"
+      ? { ...parsed.data, type: canonicalizeCoverageLine(parsed.data.type)! }
+      : parsed.data;
+
   const [policy] = await db
     .update(policiesTable)
-    .set(parsed.data)
+    .set(updateData)
     .where(eq(policiesTable.id, params.data.id))
     .returning();
 

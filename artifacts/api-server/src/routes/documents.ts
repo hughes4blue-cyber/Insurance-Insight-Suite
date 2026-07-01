@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, desc } from "drizzle-orm";
-import { db, documentsTable } from "@workspace/db";
+import { db, documentsTable, canonicalizeDocumentType } from "@workspace/db";
 import {
   ListPolicyDocumentsParams,
   ListPolicyDocumentsResponse,
@@ -49,7 +49,11 @@ router.post("/policies/:id/documents", async (req, res): Promise<void> => {
 
   const [doc] = await db
     .insert(documentsTable)
-    .values({ ...parsed.data, policyId: params.data.id })
+    .values({
+      ...parsed.data,
+      type: canonicalizeDocumentType(parsed.data.type)!,
+      policyId: params.data.id,
+    })
     .returning();
 
   res.status(201).json(CreatePolicyDocumentResponse.parse(serialize(doc)));

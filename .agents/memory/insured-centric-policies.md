@@ -1,19 +1,19 @@
 ---
 name: Insured-centric policies & coverage lines
-description: Why the Policies tab is an "Insureds" view grouped by client name, and the canonical coverage-line/document-type vocabularies.
+description: Why the Policies experience is grouped by insured (client) with no dedicated table, and how coverage-line/document-type text values stay canonical.
 ---
 
 # Insured-centric policies & coverage lines
 
-The Policies experience is organized around the **insured (client)**, not a flat policy list. There is intentionally **no insureds/clients DB table** — insureds are derived at render time by grouping `policies` rows on `clientName`. The list lives at `/insureds` (with `/policies` kept as an alias), and `/insureds/:name` (URL-encoded client name) is the insured detail; `/policies/:id` remains the full policy editor.
+The Policies experience is organized around the **insured (client)**, not a flat policy list. There is intentionally **no insureds/clients DB table** — insureds are derived at render time by grouping `policies` rows on client name.
 
 **Why:** Mirrors how an agency works (one client, many policies across coverage lines) without adding a normalized client entity the product didn't need yet.
 
 **How to apply:** Grouping assumes consistent client naming and one segment per client — name variants or mixed channel/clientType across a client's policies will fragment rows or show the first-seen segment. If a real insureds table is ever added, revisit this grouping.
 
-## Coverage line & document type are canonical-key vocabularies
-Policy `type` (coverage line) and document `type` are stored as free text but constrained in the UI to canonical snake_case keys via label maps in `artifacts/crm/src/lib/constants.ts`. Use the `coverageLineLabel` / `documentTypeLabel` helpers to render — they fall back to the raw value so legacy/unknown values still display.
+## Coverage line & document type stay canonical text
+Policy coverage line and document type are stored as free `text` (same rationale as other enum-like fields: easy to evolve), but constrained toward canonical snake_case keys. The UI shows controlled dropdowns and renders via label helpers that fall back to the raw value, so unknown/legacy values still display.
 
-**Why:** Keeps the enum-like sets easy to evolve (same rationale as other text-not-pg-enum fields) while giving controlled dropdowns.
+**Why:** Display-only fallback is not enough — a diff-based review will (correctly) reject "normalization" that only lives in a manual SQL run, because a reseed loses it. Normalization must be reproducible in code.
 
-**How to apply:** When introducing a new coverage line or doc type, add it to the label map. When importing/seeding data, normalize incoming free-text values to the canonical keys (a one-time SQL UPDATE was used for the original seed) or they'll only render via the raw-value fallback and won't match the dropdowns.
+**How to apply:** Canonicalization (synonym maps like `WC`→`workers_compensation`, `COI`→`certificate_of_insurance`) lives in `@workspace/db` so both the server and scripts share it. Canonicalize on **write** in the routes, and provide an **idempotent** script to fix existing rows (safe to re-run; leaves unknown values untouched). When adding a new line/type, update both the label map (frontend) and the synonym/canonical set (lib).
