@@ -42,7 +42,7 @@ A CRM for insurance agencies (a refined alternative to Nowcerts): manages the fu
 
 - Auth provider: Replit-managed Clerk (whitelabel). Both agency staff and (future) external insureds authenticate through Clerk. Web uses same-origin cookie auth via the Clerk proxy — no Bearer tokens.
 - Server: `artifacts/api-server/src/app.ts` trusts the proxy, mounts the Clerk proxy path before body parsers, applies `clerkMiddleware`, tightened CORS (Replit domains + localhost + no-origin), and a 300/min rate limiter. `src/middlewares/auth.ts` exposes `requireAuth` (via `getAuth`) and `machineIngestGuard` (x-api-key `INGEST_API_KEY`, fail-closed, allows ONLY `POST /leads` for machine ingest). `routes/index.ts`: `/healthz` public; all data routers behind `machineIngestGuard` + `requireAuth`.
-- Client: `App.tsx` wraps everything in `ClerkProvider` (verbatim `publishableKeyFromHost` + `VITE_CLERK_PROXY_URL` wiring, no NODE_ENV gates). Public Landing at `/`, `/sign-in/*?` + `/sign-up/*?` Clerk pages, CRM gated behind `<Show when="signed-in">`; signed-out users hitting protected paths redirect to `/`. Query cache is cleared on user change to prevent cross-account data leaks. Branded Clerk appearance uses `@clerk/themes` shadcn theme (`cssLayerName: "clerk"`, `optimize:false` in Tailwind); logo at `public/logo.svg`. Logout + current user shown in the sidebar footer.
+- Client: `App.tsx` wraps everything in `ClerkProvider` (verbatim `publishableKeyFromHost` + `VITE_CLERK_PROXY_URL` wiring, no NODE_ENV gates). Public Landing at `/`, `/sign-in/*?` + `/sign-up/*?` Clerk pages, CRM gated behind `<Show when="signed-in">`; signed-out users hitting protected paths redirect to `/`. Query cache is cleared on user change to prevent cross-account data leaks. Branded Clerk appearance uses `@clerk/themes` shadcn theme (`cssLayerName: "clerk"`, `optimize:false` in Tailwind); logo at `public/affinity-logo-navy.png`. Logout + current user shown in the sidebar footer.
 - Machine ingest (`INGEST_API_KEY`) is deferred until Fleetlytics goes live; demo mode is currently on.
 
 ### Roles & access control
@@ -77,6 +77,12 @@ A CRM for insurance agencies (a refined alternative to Nowcerts): manages the fu
 - Reports (Renewal Report): rollup cards (open/overdue/due-soon/complete/at-risk), by-agent and by-milestone breakdowns, overdue/upcoming lists.
 - Settings: editable color thresholds (redDays/yellowDays) that drive suspense urgency coloring across list, calendar, reports, and policy timeline.
 - Carriers: carrier contact/underwriter directory.
+
+## Branding
+
+- Affinity Risk palette: primary = navy `hsl(210 73% 17%)` (#0A2540 family), accent = gold `hsl(41 55% 54%)` (#C9A24A). Driven by CSS vars in `artifacts/crm/src/index.css` (primary, ring, chart-1/2, sidebar-*) plus the Clerk `colorPrimary` in `App.tsx`.
+- Logo assets: `artifacts/crm/src/assets/affinity-logo.png` (white, for the dark sidebar/portal) and `artifacts/crm/public/affinity-logo-navy.png` (navy, for light backgrounds — Landing/Splash/Clerk). Favicon is a navy shield in `public/favicon.svg`. The navy logo is derived from the white one (white→navy recolor, gold preserved).
+- Sidebar active nav item uses a gold left indicator + gold icon (`sidebar-primary`).
 
 ## User preferences
 

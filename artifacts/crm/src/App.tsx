@@ -79,11 +79,11 @@ const clerkAppearance = {
   options: {
     logoPlacement: "inside" as const,
     logoLinkUrl: basePath || "/",
-    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+    logoImageUrl: `${window.location.origin}${basePath}/affinity-logo-navy.png`,
   },
   variables: {
-    colorPrimary: "hsl(221, 83%, 53%)",
-    colorForeground: "hsl(222, 47%, 11%)",
+    colorPrimary: "hsl(210, 73%, 17%)",
+    colorForeground: "hsl(210, 45%, 12%)",
     colorMutedForeground: "hsl(215, 16%, 47%)",
     colorDanger: "hsl(0, 84%, 60%)",
     colorBackground: "hsl(0, 0%, 100%)",
@@ -102,16 +102,16 @@ const clerkAppearance = {
     headerSubtitle: "text-slate-500",
     socialButtonsBlockButtonText: "text-slate-700",
     formFieldLabel: "text-slate-700",
-    footerActionLink: "text-blue-600 hover:text-blue-700",
+    footerActionLink: "text-primary hover:opacity-80",
     footerActionText: "text-slate-500",
     dividerText: "text-slate-400",
-    identityPreviewEditButton: "text-blue-600",
+    identityPreviewEditButton: "text-primary",
     formFieldSuccessText: "text-green-600",
     alertText: "text-slate-700",
     logoBox: "justify-center",
     logoImage: "h-8 w-auto",
     socialButtonsBlockButton: "border border-slate-200 hover:bg-slate-50",
-    formButtonPrimary: "bg-blue-600 hover:bg-blue-700 text-white",
+    formButtonPrimary: "bg-primary hover:opacity-90 text-primary-foreground",
     formFieldInput: "border border-slate-200 bg-white text-slate-900",
     footerAction: "text-slate-500",
     dividerLine: "bg-slate-200",
@@ -151,7 +151,7 @@ function Landing() {
     <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-background px-6 text-center">
       <div className="max-w-xl">
         <img
-          src={`${basePath}/logo.svg`}
+          src={`${basePath}/affinity-logo-navy.png`}
           alt="Affinity Risk"
           className="mx-auto mb-8 h-12 w-auto"
         />
@@ -185,7 +185,7 @@ function Splash() {
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-background">
       <img
-        src={`${basePath}/logo.svg`}
+        src={`${basePath}/affinity-logo-navy.png`}
         alt="Affinity Risk"
         className="h-10 w-auto animate-pulse opacity-70"
       />

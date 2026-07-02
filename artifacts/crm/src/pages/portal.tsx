@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { coverageLineLabel, documentTypeLabel } from "@/lib/constants";
-import affinityLogo from "@/assets/affinity-logo.png";
+const affinityLogo = `${import.meta.env.BASE_URL}affinity-logo-navy.png`;
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 const apiUrl = (path: string) => `${basePath}/api${path}`;
