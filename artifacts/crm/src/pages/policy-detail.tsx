@@ -98,6 +98,7 @@ export default function PolicyDetail() {
   const [formData, setFormData] = useState<PolicyUpdate>({});
   const [isDocDialogOpen, setIsDocDialogOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadType, setUploadType] = useState("certificate_of_insurance");
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   useEffect(() => {
@@ -181,7 +182,7 @@ export default function PolicyDetail() {
         id,
         data: {
           name: file.name,
-          type: "other",
+          type: uploadType,
           objectPath,
           contentType,
           sizeBytes: file.size,
@@ -356,6 +357,16 @@ export default function PolicyDetail() {
                   className="hidden"
                   onChange={onUploadFile}
                 />
+                <Select value={uploadType} onValueChange={setUploadType}>
+                  <SelectTrigger className="w-52 h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(DOCUMENT_TYPE_LABELS).map(([val, label]) => (
+                      <SelectItem key={val} value={val}>{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Button
                   variant="outline"
                   size="sm"
