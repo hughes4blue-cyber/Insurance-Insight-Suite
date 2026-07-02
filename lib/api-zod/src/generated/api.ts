@@ -1161,6 +1161,32 @@ export const CreateCustomerLinkResponse = zod.object({
 
 
 /**
+ * @summary Correct the email on a pending customer invite
+ */
+export const UpdateCustomerLinkEmailParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+export const UpdateCustomerLinkEmailBody = zod.object({
+  "email": zod.string().email().min(1)
+})
+
+export const UpdateCustomerLinkEmailResponse = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string().nullable(),
+  "email": zod.string().nullish(),
+  "clientKey": zod.string(),
+  "clientName": zod.string(),
+  "status": zod.enum(['pending', 'active']),
+  "grantedBy": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
  * @summary Revoke a customer's access to a client account
  */
 export const DeleteCustomerLinkParams = zod.object({
@@ -1168,6 +1194,25 @@ export const DeleteCustomerLinkParams = zod.object({
 })
 
 export const DeleteCustomerLinkResponse = zod.void()
+
+
+/**
+ * @summary Resend a pending customer invitation
+ */
+export const ResendCustomerLinkParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ResendCustomerLinkResponse = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string().nullable(),
+  "email": zod.string().nullish(),
+  "clientKey": zod.string(),
+  "clientName": zod.string(),
+  "status": zod.enum(['pending', 'active']),
+  "grantedBy": zod.string().nullish(),
+  "createdAt": zod.string()
+})
 
 
 /**

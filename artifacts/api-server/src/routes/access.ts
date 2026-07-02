@@ -12,6 +12,11 @@ import {
   CreateCustomerLinkBody,
   CreateCustomerLinkResponse,
   DeleteCustomerLinkParams,
+  UpdateCustomerLinkEmailParams,
+  UpdateCustomerLinkEmailBody,
+  UpdateCustomerLinkEmailResponse,
+  ResendCustomerLinkParams,
+  ResendCustomerLinkResponse,
   ListStaffResponse,
   SetStaffRoleParams,
   SetStaffRoleBody,
@@ -151,6 +156,149 @@ router.post("/customer-links", async (req, res): Promise<void> => {
   }
 
   res.status(201).json(CreateCustomerLinkResponse.parse(serializeLink(link)));
+});
+
+router.patch("/customer-links/:id", async (req, res): Promise<void> => {
+  const params = UpdateCustomerLinkEmailParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const parsed = UpdateCustomerLinkEmailBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const email = parsed.data.email.trim().toLowerCase();
+  if (!email) {
+    res.status(400).json({ error: "Email is required" });
+    return;
+  }
+
+  const [existing] = await db
+    .select()
+    .from(customerLinksTable)
+    .where(eq(customerLinksTable.id, params.data.id));
+  if (!existing) {
+    res.status(404).json({ error: "Access grant not found" });
+    return;
+  }
+
+  // Editing the email is only meaningful before the invite is claimed; an
+  // active grant is already bound to a real Clerk account, so its address is
+  // fixed.
+  if (existing.clerkUserId) {
+    res
+      .status(400)
+      .json({ error: "This customer has already claimed their invite" });
+    return;
+  }
+
+  // Re-check whether the corrected address belongs to a verified Clerk account
+  // so a fixed typo can activate the grant immediately instead of staying
+  // pending.
+  const clerkUserId = await findClerkUserIdByEmail(email);
+
+  // Guard against colliding with another grant for the same client, reachable
+  // via the new email or the matched Clerk account.
+  const dupes = await db
+    .select()
+    .from(customerLinksTable)
+    .where(
+      clerkUserId
+        ? or(
+            eq(customerLinksTable.email, email),
+            eq(customerLinksTable.clerkUserId, clerkUserId),
+          )
+        : eq(customerLinksTable.email, email),
+    );
+  if (
+    dupes.some(
+      (l) => l.id !== existing.id && l.clientKey === existing.clientKey,
+    )
+  ) {
+    res
+      .status(400)
+      .json({ error: "This customer already has access to that client" });
+    return;
+  }
+
+  let link: LinkRow | undefined;
+  try {
+    [link] = await db
+      .update(customerLinksTable)
+      .set({ email, clerkUserId })
+      .where(eq(customerLinksTable.id, existing.id))
+      .returning();
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      res
+        .status(400)
+        .json({ error: "This customer already has access to that client" });
+      return;
+    }
+    throw err;
+  }
+
+  if (!link) {
+    res.status(404).json({ error: "Access grant not found" });
+    return;
+  }
+
+  res.json(UpdateCustomerLinkEmailResponse.parse(serializeLink(link)));
+});
+
+router.post("/customer-links/:id/resend", async (req, res): Promise<void> => {
+  const params = ResendCustomerLinkParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [existing] = await db
+    .select()
+    .from(customerLinksTable)
+    .where(eq(customerLinksTable.id, params.data.id));
+  if (!existing) {
+    res.status(404).json({ error: "Access grant not found" });
+    return;
+  }
+
+  // Only pending invites can be resent; an active grant needs no invitation.
+  if (existing.clerkUserId) {
+    res
+      .status(400)
+      .json({ error: "This customer has already claimed their invite" });
+    return;
+  }
+
+  // The customer may have created a verified account since the original invite;
+  // if so, claim it now so the resend immediately grants access rather than
+  // sending a redundant invitation.
+  let link = existing;
+  const clerkUserId = existing.email
+    ? await findClerkUserIdByEmail(existing.email)
+    : null;
+  if (clerkUserId) {
+    const [claimed] = await db
+      .update(customerLinksTable)
+      .set({ clerkUserId })
+      .where(eq(customerLinksTable.id, existing.id))
+      .returning();
+    if (claimed) link = claimed;
+  }
+
+  // Dispatch of the actual invitation email is handled by the invitation-email
+  // flow (a separate concern); this endpoint is the trigger point for it. Until
+  // that exists, resending re-checks for a claimable account and confirms the
+  // pending invite is still in place.
+  req.log.info(
+    { linkId: existing.id, claimed: Boolean(clerkUserId) },
+    "customer invite resend requested",
+  );
+
+  res.json(ResendCustomerLinkResponse.parse(serializeLink(link)));
 });
 
 router.delete("/customer-links/:id", async (req, res): Promise<void> => {

@@ -5,11 +5,22 @@ import {
   useListCustomerLinks,
   useCreateCustomerLink,
   useDeleteCustomerLink,
+  useUpdateCustomerLinkEmail,
+  useResendCustomerLink,
   getListStaffQueryKey,
   getListCustomerLinksQueryKey,
 } from "@workspace/api-client-react";
 import { format } from "date-fns";
-import { Loader2, Trash2, UserPlus, ShieldCheck } from "lucide-react";
+import {
+  Loader2,
+  Trash2,
+  UserPlus,
+  ShieldCheck,
+  Pencil,
+  Send,
+  Check,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -202,9 +213,69 @@ function CustomerAccess() {
   });
   const createLink = useCreateCustomerLink();
   const deleteLink = useDeleteCustomerLink();
+  const updateEmail = useUpdateCustomerLinkEmail();
+  const resendLink = useResendCustomerLink();
 
   const [email, setEmail] = useState("");
   const [clientName, setClientName] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editEmail, setEditEmail] = useState("");
+
+  const refresh = () =>
+    queryClient.invalidateQueries({
+      queryKey: getListCustomerLinksQueryKey(),
+    });
+
+  const startEdit = (id: number, currentEmail: string | null | undefined) => {
+    setEditingId(id);
+    setEditEmail(currentEmail ?? "");
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditEmail("");
+  };
+
+  const onSaveEmail = (id: number) => {
+    const next = editEmail.trim();
+    if (!next) return;
+    updateEmail.mutate(
+      { id, data: { email: next } },
+      {
+        onSuccess: (link) => {
+          refresh();
+          cancelEdit();
+          toast({
+            title:
+              link.status === "active"
+                ? "Email updated — access granted"
+                : "Email updated",
+          });
+        },
+        onError: () =>
+          toast({ title: "Failed to update email", variant: "destructive" }),
+      },
+    );
+  };
+
+  const onResend = (id: number) => {
+    resendLink.mutate(
+      { id },
+      {
+        onSuccess: (link) => {
+          refresh();
+          toast({
+            title:
+              link.status === "active"
+                ? "Access granted"
+                : "Invitation resent",
+          });
+        },
+        onError: () =>
+          toast({ title: "Failed to resend invite", variant: "destructive" }),
+      },
+    );
+  };
 
   const onGrant = () => {
     if (!email.trim() || !clientName.trim()) return;
@@ -329,7 +400,21 @@ function CustomerAccess() {
                     {link.clientName}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {link.email || "—"}
+                    {editingId === link.id ? (
+                      <Input
+                        className="h-8 w-56"
+                        type="email"
+                        value={editEmail}
+                        onChange={(e) => setEditEmail(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") onSaveEmail(link.id);
+                          if (e.key === "Escape") cancelEdit();
+                        }}
+                        autoFocus
+                      />
+                    ) : (
+                      link.email || "—"
+                    )}
                   </TableCell>
                   <TableCell>
                     <span
@@ -346,14 +431,72 @@ function CustomerAccess() {
                     {format(new Date(link.createdAt), "MMM d, yyyy")}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => onRevoke(link.id)}
-                      className="h-8 w-8 text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    {editingId === link.id ? (
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => onSaveEmail(link.id)}
+                          disabled={!editEmail.trim() || updateEmail.isPending}
+                          className="h-8 w-8 text-primary hover:text-primary"
+                          title="Save email"
+                        >
+                          {updateEmail.isPending ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Check className="w-4 h-4" />
+                          )}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={cancelEdit}
+                          className="h-8 w-8"
+                          title="Cancel"
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-end gap-1">
+                        {link.status === "pending" && (
+                          <>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => onResend(link.id)}
+                              disabled={resendLink.isPending}
+                              className="h-8 w-8"
+                              title="Resend invite"
+                            >
+                              {resendLink.isPending ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <Send className="w-4 h-4" />
+                              )}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => startEdit(link.id, link.email)}
+                              className="h-8 w-8"
+                              title="Edit email"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </Button>
+                          </>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => onRevoke(link.id)}
+                          className="h-8 w-8 text-destructive hover:text-destructive"
+                          title="Revoke access"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

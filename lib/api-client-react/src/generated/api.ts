@@ -25,6 +25,7 @@ import type {
   ColorSettings,
   ColorSettingsInput,
   CustomerLink,
+  CustomerLinkEmailInput,
   CustomerLinkInput,
   DemoResetResult,
   DemoStatus,
@@ -2657,6 +2658,77 @@ export const useCreateCustomerLink = <TError = ErrorType<Error>,
       return useMutation(getCreateCustomerLinkMutationOptions(options));
     }
 
+export const getUpdateCustomerLinkEmailUrl = (id: number,) => {
+
+
+
+
+  return `/api/customer-links/${id}`
+}
+
+/**
+ * @summary Correct the email on a pending customer invite
+ */
+export const updateCustomerLinkEmail = async (id: number,
+    customerLinkEmailInput: CustomerLinkEmailInput, options?: RequestInit): Promise<CustomerLink> => {
+
+  return customFetch<CustomerLink>(getUpdateCustomerLinkEmailUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(customerLinkEmailInput)
+  }
+);}
+
+
+
+
+export const getUpdateCustomerLinkEmailMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCustomerLinkEmail>>, TError,{id: number;data: BodyType<CustomerLinkEmailInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCustomerLinkEmail>>, TError,{id: number;data: BodyType<CustomerLinkEmailInput>}, TContext> => {
+
+const mutationKey = ['updateCustomerLinkEmail'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCustomerLinkEmail>>, {id: number;data: BodyType<CustomerLinkEmailInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCustomerLinkEmail(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCustomerLinkEmailMutationResult = NonNullable<Awaited<ReturnType<typeof updateCustomerLinkEmail>>>
+    export type UpdateCustomerLinkEmailMutationBody = BodyType<CustomerLinkEmailInput>
+    export type UpdateCustomerLinkEmailMutationError = ErrorType<Error>
+
+    /**
+ * @summary Correct the email on a pending customer invite
+ */
+export const useUpdateCustomerLinkEmail = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCustomerLinkEmail>>, TError,{id: number;data: BodyType<CustomerLinkEmailInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateCustomerLinkEmail>>,
+        TError,
+        {id: number;data: BodyType<CustomerLinkEmailInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateCustomerLinkEmailMutationOptions(options));
+    }
+
 export const getDeleteCustomerLinkUrl = (id: number,) => {
 
 
@@ -2725,6 +2797,76 @@ export const useDeleteCustomerLink = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDeleteCustomerLinkMutationOptions(options));
+    }
+
+export const getResendCustomerLinkUrl = (id: number,) => {
+
+
+
+
+  return `/api/customer-links/${id}/resend`
+}
+
+/**
+ * @summary Resend a pending customer invitation
+ */
+export const resendCustomerLink = async (id: number, options?: RequestInit): Promise<CustomerLink> => {
+
+  return customFetch<CustomerLink>(getResendCustomerLinkUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getResendCustomerLinkMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendCustomerLink>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resendCustomerLink>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['resendCustomerLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resendCustomerLink>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  resendCustomerLink(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResendCustomerLinkMutationResult = NonNullable<Awaited<ReturnType<typeof resendCustomerLink>>>
+
+    export type ResendCustomerLinkMutationError = ErrorType<Error>
+
+    /**
+ * @summary Resend a pending customer invitation
+ */
+export const useResendCustomerLink = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendCustomerLink>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resendCustomerLink>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getResendCustomerLinkMutationOptions(options));
     }
 
 export const getListStaffUrl = () => {

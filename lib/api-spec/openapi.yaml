@@ -725,6 +725,41 @@ paths:
                 $ref: "#/components/schemas/Error"
 
   /customer-links/{id}:
+    patch:
+      operationId: updateCustomerLinkEmail
+      tags: [access]
+      summary: Correct the email on a pending customer invite
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerLinkEmailInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerLink"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
     delete:
       operationId: deleteCustomerLink
       tags: [access]
@@ -738,6 +773,37 @@ paths:
       responses:
         "204":
           description: Deleted
+
+  /customer-links/{id}/resend:
+    post:
+      operationId: resendCustomerLink
+      tags: [access]
+      summary: Resend a pending customer invitation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Invitation resent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerLink"
+        "400":
+          description: Not a pending invite
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /staff:
     get:
@@ -951,6 +1017,16 @@ components:
           minLength: 1
         clientName:
           type: string
+          minLength: 1
+
+    CustomerLinkEmailInput:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
           minLength: 1
 
     StaffUser:

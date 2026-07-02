@@ -67,6 +67,11 @@ export interface CustomerLinkInput {
   clientName: string;
 }
 
+export interface CustomerLinkEmailInput {
+  /** @minLength 1 */
+  email: string;
+}
+
 export type StaffUserRole = typeof StaffUserRole[keyof typeof StaffUserRole];
 
 
