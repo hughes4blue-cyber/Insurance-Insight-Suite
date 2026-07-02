@@ -856,7 +856,12 @@ export const GetRenewalsSummaryResponse = zod.object({
 /**
  * @summary Renewal suspense status report by milestone and agent
  */
+export const GetRenewalReportQueryParams = zod.object({
+  "coverageLine": zod.coerce.string().optional().describe('Filter the whole report to a single policy coverage line.')
+})
+
 export const GetRenewalReportResponse = zod.object({
+  "availableCoverageLines": zod.array(zod.string()),
   "totalOpen": zod.number(),
   "totalOverdue": zod.number(),
   "totalDueSoon": zod.number(),

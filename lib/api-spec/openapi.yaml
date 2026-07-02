@@ -476,6 +476,13 @@ paths:
       operationId: getRenewalReport
       tags: [dashboard]
       summary: Renewal suspense status report by milestone and agent
+      parameters:
+        - name: coverageLine
+          in: query
+          required: false
+          description: Filter the whole report to a single policy coverage line.
+          schema:
+            type: string
       responses:
         "200":
           description: Renewal report
@@ -1806,9 +1813,14 @@ components:
         - byAgent
         - byMilestone
         - byCoverageLine
+        - availableCoverageLines
         - overdueItems
         - upcomingItems
       properties:
+        availableCoverageLines:
+          type: array
+          items:
+            type: string
         totalOpen:
           type: integer
         totalOverdue:

@@ -15,6 +15,7 @@ import {
   GetPipelineSummaryResponse,
   GetRenewalsSummaryResponse,
   GetRenewalReportResponse,
+  GetRenewalReportQueryParams,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -376,13 +377,37 @@ router.get("/dashboard/renewals", async (_req, res): Promise<void> => {
 
 const SUSPENSE_MILESTONES = ["info_90", "carrier_60", "quote_30"] as const;
 
-router.get("/dashboard/renewal-report", async (_req, res): Promise<void> => {
-  const suspenses = await db
+router.get("/dashboard/renewal-report", async (req, res): Promise<void> => {
+  const query = GetRenewalReportQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
+  const { coverageLine } = query.data;
+
+  const allSuspenses = await db
     .select()
     .from(suspensesTable)
     .orderBy(asc(suspensesTable.dueDate));
-  const policies = await db.select().from(policiesTable);
-  const policyMap = new Map(policies.map((p) => [p.id, p]));
+  const allPolicies = await db.select().from(policiesTable);
+  const policyMap = new Map(allPolicies.map((p) => [p.id, p]));
+
+  const availableCoverageLines = Array.from(
+    new Set(
+      allSuspenses
+        .map((s) => policyMap.get(s.policyId)?.type)
+        .filter((t): t is string => t != null),
+    ),
+  ).sort();
+
+  const suspenses = coverageLine
+    ? allSuspenses.filter(
+        (s) => policyMap.get(s.policyId)?.type === coverageLine,
+      )
+    : allSuspenses;
+  const policies = coverageLine
+    ? allPolicies.filter((p) => p.type === coverageLine)
+    : allPolicies;
 
   const [settingsRow] = await db
     .select()
@@ -486,6 +511,7 @@ router.get("/dashboard/renewal-report", async (_req, res): Promise<void> => {
       byAgent,
       byMilestone,
       byCoverageLine,
+      availableCoverageLines,
       overdueItems: overdue.map(serialize),
       upcomingItems: open
         .filter((s) => !isOverdue(s))

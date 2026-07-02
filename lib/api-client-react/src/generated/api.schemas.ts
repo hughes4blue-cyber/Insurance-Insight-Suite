@@ -673,6 +673,7 @@ export interface RenewalReportCoverageLine {
 }
 
 export interface RenewalReport {
+  availableCoverageLines: string[];
   totalOpen: number;
   totalOverdue: number;
   totalDueSoon: number;
@@ -707,6 +708,13 @@ agentName?: string;
 export type GetPipelineSummaryParams = {
 channel?: Channel;
 clientType?: ClientType;
+};
+
+export type GetRenewalReportParams = {
+/**
+ * Filter the whole report to a single policy coverage line.
+ */
+coverageLine?: string;
 };
 
 export type ListSuspensesParams = {

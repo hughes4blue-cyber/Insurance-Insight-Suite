@@ -11,6 +11,7 @@ import type { RenewalReportMilestone } from './renewalReportMilestone';
 import type { Suspense } from './suspense';
 
 export interface RenewalReport {
+  availableCoverageLines: string[];
   totalOpen: number;
   totalOverdue: number;
   totalDueSoon: number;

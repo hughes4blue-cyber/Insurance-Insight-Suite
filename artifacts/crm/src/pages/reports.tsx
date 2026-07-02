@@ -11,15 +11,26 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
+import { useState } from "react";
 import { SUSPENSE_MILESTONE_LABELS, coverageLineLabel } from "@/lib/constants";
 import { suspenseTone, TONE_STYLES, dueLabel } from "@/lib/suspense";
 import type { Suspense } from "@workspace/api-client-react";
 
 export default function Reports() {
-  const { data, isLoading, error } = useGetRenewalReport();
+  const [coverageLine, setCoverageLine] = useState<string>("all");
+  const { data, isLoading, error } = useGetRenewalReport(
+    coverageLine === "all" ? undefined : { coverageLine },
+  );
   const { data: settings } = useGetColorSettings();
 
   if (isLoading) {
@@ -68,11 +79,26 @@ export default function Reports() {
 
   return (
     <div className="flex-1 p-8 max-w-7xl mx-auto w-full bg-muted/20 overflow-auto space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Renewal Report</h1>
-        <p className="text-muted-foreground mt-2">
-          Renewal suspense progress by milestone and agent.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Renewal Report</h1>
+          <p className="text-muted-foreground mt-2">
+            Renewal suspense progress by milestone and agent.
+          </p>
+        </div>
+        <Select value={coverageLine} onValueChange={setCoverageLine}>
+          <SelectTrigger className="w-[220px]">
+            <SelectValue placeholder="All Coverage Lines" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Coverage Lines</SelectItem>
+            {data.availableCoverageLines.map((val) => (
+              <SelectItem key={val} value={val}>
+                {coverageLineLabel(val)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">

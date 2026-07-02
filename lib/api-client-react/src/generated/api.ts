@@ -35,6 +35,7 @@ import type {
   ExecutiveDashboard,
   GetEmployeeDashboardParams,
   GetPipelineSummaryParams,
+  GetRenewalReportParams,
   HealthStatus,
   Lead,
   LeadInput,
@@ -1738,20 +1739,27 @@ export function useGetRenewalsSummary<TData = Awaited<ReturnType<typeof getRenew
 
 
 
-export const getGetRenewalReportUrl = () => {
+export const getGetRenewalReportUrl = (params?: GetRenewalReportParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/dashboard/renewal-report`
+  return stringifiedParams.length > 0 ? `/api/dashboard/renewal-report?${stringifiedParams}` : `/api/dashboard/renewal-report`
 }
 
 /**
  * @summary Renewal suspense status report by milestone and agent
  */
-export const getRenewalReport = async ( options?: RequestInit): Promise<RenewalReport> => {
+export const getRenewalReport = async (params?: GetRenewalReportParams, options?: RequestInit): Promise<RenewalReport> => {
 
-  return customFetch<RenewalReport>(getGetRenewalReportUrl(),
+  return customFetch<RenewalReport>(getGetRenewalReportUrl(params),
   {
     ...options,
     method: 'GET'
@@ -1764,23 +1772,23 @@ export const getRenewalReport = async ( options?: RequestInit): Promise<RenewalR
 
 
 
-export const getGetRenewalReportQueryKey = () => {
+export const getGetRenewalReportQueryKey = (params?: GetRenewalReportParams,) => {
     return [
-    `/api/dashboard/renewal-report`
+    `/api/dashboard/renewal-report`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetRenewalReportQueryOptions = <TData = Awaited<ReturnType<typeof getRenewalReport>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRenewalReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetRenewalReportQueryOptions = <TData = Awaited<ReturnType<typeof getRenewalReport>>, TError = ErrorType<unknown>>(params?: GetRenewalReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRenewalReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetRenewalReportQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetRenewalReportQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRenewalReport>>> = ({ signal }) => getRenewalReport({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRenewalReport>>> = ({ signal }) => getRenewalReport(params, { signal, ...requestOptions });
 
 
 
@@ -1798,11 +1806,11 @@ export type GetRenewalReportQueryError = ErrorType<unknown>
  */
 
 export function useGetRenewalReport<TData = Awaited<ReturnType<typeof getRenewalReport>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRenewalReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: GetRenewalReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRenewalReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetRenewalReportQueryOptions(options)
+  const queryOptions = getGetRenewalReportQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
