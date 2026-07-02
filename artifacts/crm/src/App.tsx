@@ -305,8 +305,41 @@ function DemoApp() {
   );
 }
 
-// Live mode: Clerk-gated authentication with role-based routing.
+// Live mode: Clerk session gating with role-based routing. ClerkProvider is
+// always mounted (see AppRoot); this component only decides whether a session
+// is required and routes signed-in/out accordingly.
 function LiveApp() {
+  return (
+    <Switch>
+      <Route path="/sign-in/*?" component={SignInPage} />
+      <Route path="/sign-up/*?" component={SignUpPage} />
+      <Route>
+        <>
+          <Show when="signed-in">
+            <AuthedApp />
+          </Show>
+          <Show when="signed-out">
+            <SignedOutRoutes />
+          </Show>
+        </>
+      </Route>
+    </Switch>
+  );
+}
+
+function AppContent() {
+  const { data: demoStatus, isLoading } = useGetDemoStatus();
+
+  if (isLoading) return <Splash />;
+
+  return demoStatus?.demoMode ? <DemoApp /> : <LiveApp />;
+}
+
+// ClerkProvider is mounted in ALL modes (no NODE_ENV/demo gating on the provider
+// itself, per the project auth constraint). Demo mode simply does not require a
+// session; live mode gates on it. Because the provider is always present, shared
+// components may safely use Clerk hooks in any mode.
+function AppRoot() {
   const [, setLocation] = useLocation();
 
   return (
@@ -334,30 +367,9 @@ function LiveApp() {
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
       <ClerkQueryClientCacheInvalidator />
-      <Switch>
-        <Route path="/sign-in/*?" component={SignInPage} />
-        <Route path="/sign-up/*?" component={SignUpPage} />
-        <Route>
-          <>
-            <Show when="signed-in">
-              <AuthedApp />
-            </Show>
-            <Show when="signed-out">
-              <SignedOutRoutes />
-            </Show>
-          </>
-        </Route>
-      </Switch>
+      <AppContent />
     </ClerkProvider>
   );
-}
-
-function AppContent() {
-  const { data: demoStatus, isLoading } = useGetDemoStatus();
-
-  if (isLoading) return <Splash />;
-
-  return demoStatus?.demoMode ? <DemoApp /> : <LiveApp />;
 }
 
 function App() {
@@ -365,7 +377,7 @@ function App() {
     <WouterRouter base={basePath}>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <AppContent />
+          <AppRoot />
           <Toaster />
         </TooltipProvider>
       </QueryClientProvider>

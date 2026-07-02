@@ -58,9 +58,9 @@ A CRM for insurance agencies (a refined alternative to Nowcerts): manages the fu
 
 ### Frontend role wiring
 
-- `artifacts/crm/src/App.tsx`: `QueryClientProvider` outermost; `AppContent` fetches `useGetDemoStatus`. Demo → `DemoApp` (RoleProvider with demo executive, no Clerk). Live → `LiveApp` (ClerkProvider + gating): signed-in fetches `useGetIdentity`; `customer` role → `CustomerPortal`, staff → `StaffApp`. Query cache cleared on Clerk user change.
+- `artifacts/crm/src/App.tsx`: `QueryClientProvider` outermost → `AppRoot` mounts `ClerkProvider` in ALL modes (no NODE_ENV/demo gating on the provider) → `AppContent` fetches `useGetDemoStatus`. Demo → `DemoApp` (RoleProvider with demo executive; renders CRM directly, no session required). Live → `LiveApp` (session gating): signed-in fetches `useGetIdentity`; `customer` role → `CustomerPortal`, staff → `StaffApp`. Query cache cleared on Clerk user change.
 - `artifacts/crm/src/lib/role.tsx`: `Identity` type, `RoleProvider`/`useRole`, helpers `isManagement`/`isExecutive`/`isAgent`/`isCustomer`.
-- Clerk hooks (`useClerk`/`useUser`) must ONLY be called inside components that mount under `ClerkProvider` (live mode). In demo mode there is no provider, so isolate Clerk usage in leaf components rendered only when `!identity.demoMode` (see `LiveSidebarFooter` in `components/layout/sidebar.tsx`).
+- `ClerkProvider` is always mounted (`AppRoot`), so Clerk hooks (`useClerk`/`useUser`) are safe to call in any mode. Demo mode still shows a static sidebar footer (no real user) via `LiveSidebarFooter` gated on `!identity.demoMode` — a UX choice, not a crash guard.
 - Sidebar filters nav by role (executive/management see Executive dashboard, Settings, Access; agents do not). `StaffApp` route guards redirect agents away from management-only screens.
 - Pages: `pages/portal.tsx` (customer portal), `pages/access.tsx` (staff roles + customer link admin, management+; the executive role option is hidden from non-executives).
 
