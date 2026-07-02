@@ -9,7 +9,7 @@ The Policies experience is organized around the **insured (client)**, not a flat
 
 **Why:** Mirrors how an agency works (one client, many policies across coverage lines) without adding a normalized client entity the product didn't need yet.
 
-**How to apply:** Grouping assumes consistent client naming and one segment per client — name variants or mixed channel/clientType across a client's policies will fragment rows or show the first-seen segment. If a real insureds table is ever added, revisit this grouping.
+**How to apply:** Grouping is keyed by a normalized client name (`normalizeInsuredKey` in `artifacts/crm/src/lib/insured.ts`: trim + collapse internal whitespace + lowercase) so minor typing variants ("Foo " vs "foo") collapse into one insured. Both the list (`insureds.tsx`) and the detail filter (`insured-detail.tsx`) must use the same key or rows re-fragment. Display name is the most-frequent cleaned variant (deterministic tie-break by localeCompare); mixed channel/clientType renders as "Mixed" via `summarizeSegment`, never first-seen. If a real insureds table is ever added, revisit this grouping.
 
 ## Coverage line & document type stay canonical text
 Policy coverage line and document type are stored as free `text` (same rationale as other enum-like fields: easy to evolve), but constrained toward canonical snake_case keys. The UI shows controlled dropdowns and renders via label helpers that fall back to the raw value, so unknown/legacy values still display.

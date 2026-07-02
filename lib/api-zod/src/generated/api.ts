@@ -9,6 +9,26 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Report whether demo mode is enabled
+ */
+export const GetDemoStatusResponse = zod.object({
+  "demoMode": zod.boolean()
+})
+
+
+/**
+ * @summary Wipe and reseed the database with fresh sample data
+ */
+export const ResetDemoDataResponse = zod.object({
+  "leads": zod.number(),
+  "policies": zod.number(),
+  "carriers": zod.number(),
+  "documents": zod.number(),
+  "suspenses": zod.number()
+})
+
+
+/**
  * Returns server health status
  * @summary Health check
  */

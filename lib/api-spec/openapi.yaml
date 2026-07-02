@@ -26,7 +26,39 @@ tags:
     description: Agency settings operations
   - name: emails
     description: Outbound email (Microsoft Outlook) operations
+  - name: demo
+    description: Demo mode (sample data seeding and reset) operations
 paths:
+  /demo/status:
+    get:
+      operationId: getDemoStatus
+      tags: [demo]
+      summary: Report whether demo mode is enabled
+      responses:
+        "200":
+          description: Demo status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoStatus"
+  /demo/reset:
+    post:
+      operationId: resetDemoData
+      tags: [demo]
+      summary: Wipe and reseed the database with fresh sample data
+      responses:
+        "200":
+          description: Reset result with seeded record counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoResetResult"
+        "403":
+          description: Demo mode is disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /healthz:
     get:
       operationId: healthCheck
@@ -651,6 +683,34 @@ components:
           type: string
       required:
         - error
+
+    DemoStatus:
+      type: object
+      properties:
+        demoMode:
+          type: boolean
+      required:
+        - demoMode
+
+    DemoResetResult:
+      type: object
+      properties:
+        leads:
+          type: integer
+        policies:
+          type: integer
+        carriers:
+          type: integer
+        documents:
+          type: integer
+        suspenses:
+          type: integer
+      required:
+        - leads
+        - policies
+        - carriers
+        - documents
+        - suspenses
 
     Channel:
       type: string

@@ -19,6 +19,7 @@ import {
   coverageLineLabel,
   documentTypeLabel,
 } from "@/lib/constants";
+import { normalizeInsuredKey, summarizeSegment } from "@/lib/insured";
 
 export default function InsuredDetail() {
   const [, params] = useRoute("/insureds/:name");
@@ -26,7 +27,10 @@ export default function InsuredDetail() {
   const name = params?.name ? decodeURIComponent(params.name) : "";
 
   const { data: policies, isLoading, error } = useListPolicies({});
-  const clientPolicies = (policies ?? []).filter((p) => p.clientName === name);
+  const nameKey = normalizeInsuredKey(name);
+  const clientPolicies = (policies ?? []).filter(
+    (p) => normalizeInsuredKey(p.clientName) === nameKey,
+  );
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
   useEffect(() => {
@@ -61,7 +65,6 @@ export default function InsuredDetail() {
       </div>
     );
 
-  const first = clientPolicies[0];
 
   return (
     <div className="flex-1 p-8 max-w-5xl mx-auto w-full bg-background overflow-auto space-y-8">
@@ -72,8 +75,9 @@ export default function InsuredDetail() {
         <div className="flex-1">
           <h1 className="text-3xl font-bold tracking-tight">{name}</h1>
           <p className="text-muted-foreground">
-            {CHANNEL_LABELS[first.channel] ?? first.channel} •{" "}
-            {CLIENT_TYPE_LABELS[first.clientType] ?? first.clientType} • {clientPolicies.length}{" "}
+            {summarizeSegment(clientPolicies.map((p) => p.channel), CHANNEL_LABELS)} •{" "}
+            {summarizeSegment(clientPolicies.map((p) => p.clientType), CLIENT_TYPE_LABELS)} •{" "}
+            {clientPolicies.length}{" "}
             {clientPolicies.length === 1 ? "policy" : "policies"}
           </p>
         </div>

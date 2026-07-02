@@ -13,6 +13,18 @@ export interface Error {
   error: string;
 }
 
+export interface DemoStatus {
+  demoMode: boolean;
+}
+
+export interface DemoResetResult {
+  leads: number;
+  policies: number;
+  carriers: number;
+  documents: number;
+  suspenses: number;
+}
+
 export type Channel = typeof Channel[keyof typeof Channel];
 
 

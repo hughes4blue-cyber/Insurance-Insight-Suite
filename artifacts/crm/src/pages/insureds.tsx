@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { formatCurrency } from "@/lib/utils";
 import { Loader2, Plus, Search } from "lucide-react";
 import { CHANNEL_LABELS, CLIENT_TYPE_LABELS, COVERAGE_LINE_LABELS, coverageLineLabel } from "@/lib/constants";
+import { normalizeInsuredKey, cleanInsuredName, pickCanonicalName, summarizeSegment } from "@/lib/insured";
 import { Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,6 +27,7 @@ const formSchema = z.object({
 });
 
 type Insured = {
+  key: string;
   clientName: string;
   channel: string;
   clientType: string;
@@ -34,28 +36,52 @@ type Insured = {
   coverageLines: string[];
 };
 
+type InsuredAccumulator = {
+  key: string;
+  nameCounts: Map<string, number>;
+  channels: string[];
+  clientTypes: string[];
+  policyCount: number;
+  totalPremium: number;
+  coverageLines: string[];
+};
+
 function groupByInsured(policies: Policy[]): Insured[] {
-  const map = new Map<string, Insured>();
+  const map = new Map<string, InsuredAccumulator>();
   for (const p of policies) {
-    const existing = map.get(p.clientName);
-    if (existing) {
-      existing.policyCount += 1;
-      existing.totalPremium += p.annualPremium ?? 0;
-      if (p.type && !existing.coverageLines.includes(p.type)) {
-        existing.coverageLines.push(p.type);
-      }
-    } else {
-      map.set(p.clientName, {
-        clientName: p.clientName,
-        channel: p.channel,
-        clientType: p.clientType,
-        policyCount: 1,
-        totalPremium: p.annualPremium ?? 0,
-        coverageLines: p.type ? [p.type] : [],
-      });
+    const key = normalizeInsuredKey(p.clientName);
+    let g = map.get(key);
+    if (!g) {
+      g = {
+        key,
+        nameCounts: new Map(),
+        channels: [],
+        clientTypes: [],
+        policyCount: 0,
+        totalPremium: 0,
+        coverageLines: [],
+      };
+      map.set(key, g);
     }
+    const displayName = cleanInsuredName(p.clientName);
+    g.nameCounts.set(displayName, (g.nameCounts.get(displayName) ?? 0) + 1);
+    if (!g.channels.includes(p.channel)) g.channels.push(p.channel);
+    if (!g.clientTypes.includes(p.clientType)) g.clientTypes.push(p.clientType);
+    g.policyCount += 1;
+    g.totalPremium += p.annualPremium ?? 0;
+    if (p.type && !g.coverageLines.includes(p.type)) g.coverageLines.push(p.type);
   }
-  return Array.from(map.values()).sort((a, b) => a.clientName.localeCompare(b.clientName));
+  return Array.from(map.values())
+    .map((g) => ({
+      key: g.key,
+      clientName: pickCanonicalName(g.nameCounts),
+      channel: summarizeSegment(g.channels, CHANNEL_LABELS),
+      clientType: summarizeSegment(g.clientTypes, CLIENT_TYPE_LABELS),
+      policyCount: g.policyCount,
+      totalPremium: g.totalPremium,
+      coverageLines: g.coverageLines,
+    }))
+    .sort((a, b) => a.clientName.localeCompare(b.clientName));
 }
 
 export default function InsuredsList() {
@@ -261,15 +287,15 @@ export default function InsuredsList() {
             </TableHeader>
             <TableBody>
               {insureds.map(insured => (
-                <TableRow key={insured.clientName}>
+                <TableRow key={insured.key}>
                   <TableCell className="font-medium">
                     <Link href={`/insureds/${encodeURIComponent(insured.clientName)}`} className="hover:underline text-primary">
                       {insured.clientName}
                     </Link>
                   </TableCell>
                   <TableCell>
-                    <div className="text-sm">{CHANNEL_LABELS[insured.channel] ?? insured.channel}</div>
-                    <div className="text-xs text-muted-foreground">{CLIENT_TYPE_LABELS[insured.clientType] ?? insured.clientType}</div>
+                    <div className="text-sm">{insured.channel}</div>
+                    <div className="text-xs text-muted-foreground">{insured.clientType}</div>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">

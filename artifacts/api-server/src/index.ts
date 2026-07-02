@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { seedIfEmpty } from "./lib/demo-seed";
 
 const rawPort = process.env["PORT"];
 
@@ -22,4 +23,14 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+
+  seedIfEmpty()
+    .then((counts) => {
+      if (counts) {
+        logger.info({ counts }, "Demo data seeded on startup (empty database)");
+      }
+    })
+    .catch((err) => {
+      logger.error({ err }, "Failed to seed demo data on startup");
+    });
 });

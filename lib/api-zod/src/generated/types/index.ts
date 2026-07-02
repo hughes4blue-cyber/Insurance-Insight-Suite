@@ -14,6 +14,8 @@ export * from './channel';
 export * from './clientType';
 export * from './colorSettings';
 export * from './colorSettingsInput';
+export * from './demoResetResult';
+export * from './demoStatus';
 export * from './document';
 export * from './documentInput';
 export * from './email';
