@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { getAuth, clerkClient } from "@clerk/express";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db, customerLinksTable, normalizeClientNameKey } from "@workspace/db";
 import { isDemoModeEnabled } from "./demo-seed";
 
@@ -123,6 +123,47 @@ export function effectiveStaffRole(
   return "agent";
 }
 
+/**
+ * Claim any pending customer invites (rows with a null clerkUserId) whose email
+ * matches the signing-in user, binding them to this Clerk user id. This is how
+ * an invite created before the customer signed up becomes an active access
+ * grant automatically. Emails are stored lowercased. If the user already has an
+ * active link for the same client, the redundant pending row is dropped to
+ * avoid violating the (clerkUserId, clientKey) unique index.
+ */
+async function claimPendingInvites(userId: string, email: string): Promise<void> {
+  const pending = await db
+    .select()
+    .from(customerLinksTable)
+    .where(
+      and(
+        isNull(customerLinksTable.clerkUserId),
+        eq(customerLinksTable.email, email),
+      ),
+    );
+  if (pending.length === 0) return;
+
+  const existing = await db
+    .select({ clientKey: customerLinksTable.clientKey })
+    .from(customerLinksTable)
+    .where(eq(customerLinksTable.clerkUserId, userId));
+  const activeKeys = new Set(existing.map((r) => r.clientKey));
+
+  for (const invite of pending) {
+    if (activeKeys.has(invite.clientKey)) {
+      await db
+        .delete(customerLinksTable)
+        .where(eq(customerLinksTable.id, invite.id));
+    } else {
+      await db
+        .update(customerLinksTable)
+        .set({ clerkUserId: userId })
+        .where(eq(customerLinksTable.id, invite.id));
+      activeKeys.add(invite.clientKey);
+    }
+  }
+}
+
 async function resolveIdentity(userId: string): Promise<Identity> {
   const { email, metaRole, agentName } = await fetchUser(userId);
   const role: Role = isAffinityEmail(email)
@@ -131,6 +172,7 @@ async function resolveIdentity(userId: string): Promise<Identity> {
 
   let clients: LinkedClient[] = [];
   if (role === "customer") {
+    if (email) await claimPendingInvites(userId, email);
     const links = await db
       .select()
       .from(customerLinksTable)

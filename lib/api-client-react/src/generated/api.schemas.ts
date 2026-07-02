@@ -38,11 +38,23 @@ export interface Identity {
   clients?: LinkedClient[];
 }
 
+export type CustomerLinkStatus = typeof CustomerLinkStatus[keyof typeof CustomerLinkStatus];
+
+
+export const CustomerLinkStatus = {
+  pending: 'pending',
+  active: 'active',
+} as const;
+
 export interface CustomerLink {
   id: number;
-  clerkUserId: string;
+  /** @nullable */
+  clerkUserId: string | null;
+  /** @nullable */
+  email?: string | null;
   clientKey: string;
   clientName: string;
+  status: CustomerLinkStatus;
   /** @nullable */
   grantedBy?: string | null;
   createdAt: string;
@@ -50,7 +62,7 @@ export interface CustomerLink {
 
 export interface CustomerLinkInput {
   /** @minLength 1 */
-  clerkUserId: string;
+  email: string;
   /** @minLength 1 */
   clientName: string;
 }

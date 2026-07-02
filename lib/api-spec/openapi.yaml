@@ -918,16 +918,22 @@ components:
         - clerkUserId
         - clientKey
         - clientName
+        - status
         - createdAt
       properties:
         id:
           type: integer
         clerkUserId:
-          type: string
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
         clientKey:
           type: string
         clientName:
           type: string
+        status:
+          type: string
+          enum: [pending, active]
         grantedBy:
           type: ["string", "null"]
         createdAt:
@@ -936,11 +942,12 @@ components:
     CustomerLinkInput:
       type: object
       required:
-        - clerkUserId
+        - email
         - clientName
       properties:
-        clerkUserId:
+        email:
           type: string
+          format: email
           minLength: 1
         clientName:
           type: string

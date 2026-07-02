@@ -1125,9 +1125,11 @@ export const GetIdentityResponse = zod.object({
  */
 export const ListCustomerLinksResponseItem = zod.object({
   "id": zod.number(),
-  "clerkUserId": zod.string(),
+  "clerkUserId": zod.string().nullable(),
+  "email": zod.string().nullish(),
   "clientKey": zod.string(),
   "clientName": zod.string(),
+  "status": zod.enum(['pending', 'active']),
   "grantedBy": zod.string().nullish(),
   "createdAt": zod.string()
 })
@@ -1142,15 +1144,17 @@ export const ListCustomerLinksResponse = zod.array(ListCustomerLinksResponseItem
 
 
 export const CreateCustomerLinkBody = zod.object({
-  "clerkUserId": zod.string().min(1),
+  "email": zod.string().email().min(1),
   "clientName": zod.string().min(1)
 })
 
 export const CreateCustomerLinkResponse = zod.object({
   "id": zod.number(),
-  "clerkUserId": zod.string(),
+  "clerkUserId": zod.string().nullable(),
+  "email": zod.string().nullish(),
   "clientKey": zod.string(),
   "clientName": zod.string(),
+  "status": zod.enum(['pending', 'active']),
   "grantedBy": zod.string().nullish(),
   "createdAt": zod.string()
 })

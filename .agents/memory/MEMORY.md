@@ -5,3 +5,4 @@
 - [Credentialed CORS](cors-credentialed.md) — with credentials:true, match exact origins from REPLIT_DOMAINS; suffix wildcards on shared Replit domains allow cross-origin PII theft.
 - [Insured-centric policies](insured-centric-policies.md) — Policies tab is an Insureds view grouped by clientName (no insureds table); coverage-line/doc-type are canonical-key vocabularies with label-helper fallback.
 - [Demo mode seeding](demo-mode.md) — auto-seeds on startup when empty; seeded rows must use exact non-null enum values or read routes 500 with ZodError.
+- [Customer invites by email](customer-invites.md) — customer_links doubles as pending-invite store (null clerkUserId = pending); claimed by email on first sign-in.

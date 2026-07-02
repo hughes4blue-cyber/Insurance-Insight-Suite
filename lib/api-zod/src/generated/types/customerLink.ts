@@ -5,12 +5,17 @@
  * Insurance CRM API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CustomerLinkStatus } from './customerLinkStatus';
 
 export interface CustomerLink {
   id: number;
-  clerkUserId: string;
+  /** @nullable */
+  clerkUserId: string | null;
+  /** @nullable */
+  email?: string | null;
   clientKey: string;
   clientName: string;
+  status: CustomerLinkStatus;
   /** @nullable */
   grantedBy?: string | null;
   createdAt: string;

@@ -8,7 +8,7 @@
 
 export interface CustomerLinkInput {
   /** @minLength 1 */
-  clerkUserId: string;
+  email: string;
   /** @minLength 1 */
   clientName: string;
 }

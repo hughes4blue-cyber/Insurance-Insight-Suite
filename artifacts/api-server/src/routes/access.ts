@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, desc } from "drizzle-orm";
+import { eq, or, desc } from "drizzle-orm";
 import { clerkClient } from "@clerk/express";
 import {
   db,
@@ -33,8 +33,38 @@ router.use(requireManagement);
 type LinkRow = typeof customerLinksTable.$inferSelect;
 const serializeLink = (r: LinkRow) => ({
   ...r,
+  status: r.clerkUserId ? ("active" as const) : ("pending" as const),
   createdAt: r.createdAt.toISOString(),
 });
+
+/**
+ * Find the Clerk user id that owns a *verified* copy of the given email, if
+ * one exists. Returns null when no Clerk account has verified that email (no
+ * account yet, or the address is present but unverified) — in that case the
+ * grant is recorded as a pending invite and claimed on first sign-in once the
+ * email is verified. Requiring verification prevents granting live access to
+ * data before the invitee has proven they own the address.
+ */
+async function findClerkUserIdByEmail(email: string): Promise<string | null> {
+  const list = await clerkClient.users.getUserList({
+    emailAddress: [email],
+    limit: 10,
+  });
+  const users = (list.data ?? list) as unknown as ClerkUserLike[];
+  for (const u of users) {
+    const match = u.emailAddresses.find(
+      (e) => e.emailAddress.toLowerCase() === email,
+    );
+    if (match && match.verification?.status === "verified") return u.id;
+  }
+  return null;
+}
+
+/** Postgres unique-constraint violation (SQLSTATE 23505), possibly wrapped. */
+function isUniqueViolation(err: unknown): boolean {
+  const e = err as { code?: string; cause?: { code?: string } } | null;
+  return e?.code === "23505" || e?.cause?.code === "23505";
+}
 
 router.get("/customer-links", async (_req, res): Promise<void> => {
   const rows = await db
@@ -58,10 +88,32 @@ router.post("/customer-links", async (req, res): Promise<void> => {
     return;
   }
 
+  const email = parsed.data.email.trim().toLowerCase();
+  if (!email) {
+    res.status(400).json({ error: "Email is required" });
+    return;
+  }
+
+  // Match an existing Clerk account with a verified copy of this email so the
+  // grant is active immediately; otherwise record a pending invite claimed on
+  // first sign-in.
+  const clerkUserId = await findClerkUserIdByEmail(email);
+
+  // Dedup by clientKey against any existing grant reachable via this email OR
+  // the matched Clerk account. Checking clerkUserId too covers legacy rows that
+  // predate the email column, which would otherwise collide with the
+  // (clerkUserId, clientKey) unique index and surface as a 500.
   const existing = await db
     .select()
     .from(customerLinksTable)
-    .where(eq(customerLinksTable.clerkUserId, parsed.data.clerkUserId));
+    .where(
+      clerkUserId
+        ? or(
+            eq(customerLinksTable.email, email),
+            eq(customerLinksTable.clerkUserId, clerkUserId),
+          )
+        : eq(customerLinksTable.email, email),
+    );
   if (existing.some((l) => l.clientKey === clientKey)) {
     res
       .status(400)
@@ -69,15 +121,34 @@ router.post("/customer-links", async (req, res): Promise<void> => {
     return;
   }
 
-  const [link] = await db
-    .insert(customerLinksTable)
-    .values({
-      clerkUserId: parsed.data.clerkUserId,
-      clientKey,
-      clientName,
-      grantedBy: req.identity?.userId ?? null,
-    })
-    .returning();
+  let link: LinkRow | undefined;
+  try {
+    [link] = await db
+      .insert(customerLinksTable)
+      .values({
+        clerkUserId,
+        email,
+        clientKey,
+        clientName,
+        grantedBy: req.identity?.userId ?? null,
+      })
+      .returning();
+  } catch (err) {
+    // Race or legacy data hit a unique index — return a controlled 400 instead
+    // of a 500.
+    if (isUniqueViolation(err)) {
+      res
+        .status(400)
+        .json({ error: "This customer already has access to that client" });
+      return;
+    }
+    throw err;
+  }
+
+  if (!link) {
+    res.status(500).json({ error: "Failed to create access grant" });
+    return;
+  }
 
   res.status(201).json(CreateCustomerLinkResponse.parse(serializeLink(link)));
 });

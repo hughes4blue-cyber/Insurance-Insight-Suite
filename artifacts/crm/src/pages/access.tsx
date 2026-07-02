@@ -203,26 +203,35 @@ function CustomerAccess() {
   const createLink = useCreateCustomerLink();
   const deleteLink = useDeleteCustomerLink();
 
-  const [clerkUserId, setClerkUserId] = useState("");
+  const [email, setEmail] = useState("");
   const [clientName, setClientName] = useState("");
 
   const onGrant = () => {
-    if (!clerkUserId.trim() || !clientName.trim()) return;
+    if (!email.trim() || !clientName.trim()) return;
     createLink.mutate(
       {
         data: {
-          clerkUserId: clerkUserId.trim(),
+          email: email.trim(),
           clientName: clientName.trim(),
         },
       },
       {
-        onSuccess: () => {
+        onSuccess: (link) => {
           queryClient.invalidateQueries({
             queryKey: getListCustomerLinksQueryKey(),
           });
-          setClerkUserId("");
+          setEmail("");
           setClientName("");
-          toast({ title: "Access granted" });
+          toast({
+            title:
+              link.status === "active"
+                ? "Access granted"
+                : "Invitation sent",
+            description:
+              link.status === "active"
+                ? undefined
+                : "They'll get access automatically when they sign up with this email.",
+          });
         },
         onError: () =>
           toast({ title: "Failed to grant access", variant: "destructive" }),
@@ -254,20 +263,22 @@ function CustomerAccess() {
         <h2 className="text-lg font-semibold">Customer Access</h2>
       </div>
       <p className="text-sm text-muted-foreground mb-4">
-        Grant an insured login access to their policies. Customer access is
-        invite-only: paste the customer's Clerk user ID and the exact client
-        name on their policies.
+        Grant an insured login access to their policies. Enter the customer's
+        email and the exact client name on their policies. If they already have
+        an account, access is granted right away; otherwise the invite is held
+        and applied automatically the first time they sign up with that email.
       </p>
 
       <div className="bg-card rounded-md border p-4 mb-4">
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div>
-            <label className="text-sm font-medium">Clerk User ID</label>
+            <label className="text-sm font-medium">Email</label>
             <Input
               className="mt-1"
-              placeholder="user_..."
-              value={clerkUserId}
-              onChange={(e) => setClerkUserId(e.target.value)}
+              type="email"
+              placeholder="customer@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </div>
           <div>
@@ -282,13 +293,13 @@ function CustomerAccess() {
           <Button
             onClick={onGrant}
             disabled={
-              !clerkUserId.trim() || !clientName.trim() || createLink.isPending
+              !email.trim() || !clientName.trim() || createLink.isPending
             }
           >
             {createLink.isPending ? (
               <Loader2 className="w-4 h-4 mr-1 animate-spin" />
             ) : null}
-            Grant Access
+            Invite
           </Button>
         </div>
       </div>
@@ -305,7 +316,8 @@ function CustomerAccess() {
             <TableHeader>
               <TableRow>
                 <TableHead>Client Name</TableHead>
-                <TableHead>Clerk User ID</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Granted</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -316,8 +328,19 @@ function CustomerAccess() {
                   <TableCell className="font-medium">
                     {link.clientName}
                   </TableCell>
-                  <TableCell className="text-muted-foreground font-mono text-xs">
-                    {link.clerkUserId}
+                  <TableCell className="text-muted-foreground">
+                    {link.email || "—"}
+                  </TableCell>
+                  <TableCell>
+                    <span
+                      className={
+                        link.status === "active"
+                          ? "inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary"
+                          : "inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                      }
+                    >
+                      {link.status === "active" ? "Active" : "Pending"}
+                    </span>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {format(new Date(link.createdAt), "MMM d, yyyy")}

@@ -16,6 +16,7 @@ export * from './colorSettings';
 export * from './colorSettingsInput';
 export * from './customerLink';
 export * from './customerLinkInput';
+export * from './customerLinkStatus';
 export * from './demoResetResult';
 export * from './demoStatus';
 export * from './document';
