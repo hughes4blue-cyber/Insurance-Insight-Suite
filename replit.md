@@ -50,6 +50,7 @@ A CRM for insurance agencies (a refined alternative to Nowcerts): manages the fu
 - Four roles resolved server-side per request in `artifacts/api-server/src/lib/access.ts` (`attachIdentity` middleware): `executive`, `management`, `agent`, `customer`. Staff are recognized by a verified `@affinityrisk.com` email; role/agentName overrides live in Clerk `publicMetadata`. Customers are non-staff users with rows in `customer_links` mapping their Clerk user id to one or more client names.
 - Role defaulting is least-privilege: a verified staff-domain user with no explicit `publicMetadata.role` defaults to `agent`. Executives come only from an explicit `role` or the `EXECUTIVE_EMAILS` bootstrap list (ensure at least one bootstrap executive exists in prod, or the agency locks itself out of role management).
 - Demo mode (dev, `GET /api/demo/status` → `{demoMode:true}`): NO login. `attachIdentity` yields a full-access demo `executive` identity; frontend renders the CRM directly with no Clerk. Live/prod enforces Clerk auth + roles.
+- Per-session live override: an individual browser can opt out of global demo mode and use its real Clerk account by sending header `x-affinity-live: 1`. Client stores the flag in `artifacts/crm/src/lib/live-mode.ts` (localStorage); `App.tsx` registers it via `setHeaderGetter(liveOverrideHeaders)` so every `customFetch` call carries it (raw-fetch callers like Finneas must add it manually). `AppContent` renders demo only when `demoMode && !isLiveOverride()`; server `attachIdentity` skips the demo short-circuit when the header is present (requires a Clerk session). The header can only *reduce* access (demo identity is full-access executive). Demo sidebar footer "Sign in with your account" sets the override + full-reloads to `/sign-in`; sign-out clears it.
 - Guards (`access.ts`): `requireStaff` (blocks customers), `requireManagement` (executive/management only), and `agentScope`/NO_MATCH sentinel for agent book-of-business filtering. Applied across dashboard, suspenses, carriers, emails, settings, storage routers. Agents strictly see only policies/leads/suspenses for their own `agentName`.
 - Customer portal API: `GET /api/portal/policies` (agent-scoped to the caller's linked clients). Access admin (management+): `GET/POST/PATCH/DELETE /api/customer-links` + `POST /api/customer-links/:id/resend`, `GET /api/staff` + `PATCH /api/staff/:userId` (set role/agentName). Note: the access router mounts at `/api` (no `/access` prefix), so paths are `/api/customer-links`, `/api/staff`. PATCH edits the email on a *pending* invite (rejected once claimed); resend re-checks for a now-verified Clerk account (claims → active) and is the hook point for the invitation email once it exists. Pending rows in the Access UI expose resend + inline email edit; active rows only expose revoke. Escalation control: non-executives cannot assign the `executive` role nor modify a user who currently resolves to executive (server-side, not just UI).
 - Generic unscoped private-object route `GET /api/storage/objects/*` is management-only (no per-object ACL). Agents/customers download documents exclusively via the policy-scoped, access-checked `GET /api/policies/:id/documents/:docId/download`.
@@ -77,6 +78,7 @@ A CRM for insurance agencies (a refined alternative to Nowcerts): manages the fu
 - Reports (Renewal Report): rollup cards (open/overdue/due-soon/complete/at-risk), by-agent and by-milestone breakdowns, overdue/upcoming lists.
 - Settings: editable color thresholds (redDays/yellowDays) that drive suspense urgency coloring across list, calendar, reports, and policy timeline.
 - Carriers: carrier contact/underwriter directory.
+- Finneas (AI assistant): dedicated sidebar page (`pages/finneas.tsx`, all staff) — answers questions about the agency's own data (role-scoped), drafts emails/messages, and acts as a general assistant. Backed by `POST /api/finneas/chat` (SSE stream, `requireStaff`); context is a role-scoped snapshot in `src/lib/finneas-context.ts` (uses the same scope* RBAC helpers). Uses OpenAI via `@workspace/integrations-openai-ai-server`. The frontend uses raw `fetch` (not `customFetch`) to read the stream and renders Markdown via `react-markdown` + `prose`.
 
 ## Branding
 
@@ -93,6 +95,10 @@ A CRM for insurance agencies (a refined alternative to Nowcerts): manages the fu
 - After editing `lib/api-spec/openapi.yaml`, run `pnpm --filter @workspace/api-spec run codegen` before typechecking server/client.
 - Drizzle `timestamp` fields come back as `Date`; convert to ISO string before parsing with a generated `*Response` Zod schema, or you get a ZodError (`expected string, received date`).
 - Restart the `artifacts/api-server: API Server` workflow after route changes; the frontend is `artifacts/crm: web`.
+
+## AI integrations
+
+- OpenAI access is via `@workspace/integrations-openai-ai-server` (Replit AI Integrations proxy; env `AI_INTEGRATIONS_OPENAI_BASE_URL` / `AI_INTEGRATIONS_OPENAI_API_KEY`). No user-supplied API key. Import `openai` from the package.
 
 ## Pointers
 

@@ -8,6 +8,11 @@ export type BodyType<T> = T;
 
 export type AuthTokenGetter = () => Promise<string | null> | string | null;
 
+export type HeaderGetter = () =>
+  | Record<string, string>
+  | null
+  | undefined;
+
 const NO_BODY_STATUS = new Set([204, 205, 304]);
 const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
@@ -17,6 +22,7 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _headerGetter: HeaderGetter | null = null;
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -42,6 +48,16 @@ export function setBaseUrl(url: string | null): void {
  */
 export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
   _authTokenGetter = getter;
+}
+
+/**
+ * Register a getter that supplies extra request headers applied to every
+ * fetch. The getter runs before each request; returned entries are attached
+ * only when a header of the same name was not already set explicitly. Pass
+ * `null` to clear the getter.
+ */
+export function setHeaderGetter(getter: HeaderGetter | null): void {
+  _headerGetter = getter;
 }
 
 function isRequest(input: RequestInfo | URL): input is Request {
@@ -355,6 +371,17 @@ export async function customFetch<T = unknown>(
     const token = await _authTokenGetter();
     if (token) {
       headers.set("authorization", `Bearer ${token}`);
+    }
+  }
+
+  // Apply any caller-registered extra headers (e.g. session-scoped flags),
+  // without overriding headers that were set explicitly on the request.
+  if (_headerGetter) {
+    const extra = _headerGetter();
+    if (extra) {
+      for (const [key, value] of Object.entries(extra)) {
+        if (!headers.has(key)) headers.set(key, value);
+      }
     }
   }
 

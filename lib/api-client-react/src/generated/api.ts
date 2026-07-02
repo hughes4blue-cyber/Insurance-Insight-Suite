@@ -36,6 +36,7 @@ import type {
   EmployeeDashboard,
   Error,
   ExecutiveDashboard,
+  FinneasChatRequest,
   GetEmployeeDashboardParams,
   GetPipelineSummaryParams,
   GetRenewalReportParams,
@@ -90,6 +91,77 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getFinneasChatUrl = () => {
+
+
+
+
+  return `/api/finneas/chat`
+}
+
+/**
+ * Sends the conversation so far and streams back the assistant reply as Server-Sent Events. The response is not JSON; clients should read the SSE stream directly rather than using a generated hook.
+ * @summary Stream a chat response from the Finneas AI assistant
+ */
+export const finneasChat = async (finneasChatRequest: FinneasChatRequest, options?: RequestInit): Promise<string> => {
+
+  return customFetch<string>(getFinneasChatUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(finneasChatRequest)
+  }
+);}
+
+
+
+
+export const getFinneasChatMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof finneasChat>>, TError,{data: BodyType<FinneasChatRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof finneasChat>>, TError,{data: BodyType<FinneasChatRequest>}, TContext> => {
+
+const mutationKey = ['finneasChat'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof finneasChat>>, {data: BodyType<FinneasChatRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  finneasChat(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FinneasChatMutationResult = NonNullable<Awaited<ReturnType<typeof finneasChat>>>
+    export type FinneasChatMutationBody = BodyType<FinneasChatRequest>
+    export type FinneasChatMutationError = ErrorType<Error>
+
+    /**
+ * @summary Stream a chat response from the Finneas AI assistant
+ */
+export const useFinneasChat = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof finneasChat>>, TError,{data: BodyType<FinneasChatRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof finneasChat>>,
+        TError,
+        {data: BodyType<FinneasChatRequest>},
+        TContext
+      > => {
+      return useMutation(getFinneasChatMutationOptions(options));
+    }
 
 export const getGetDemoStatusUrl = () => {
 

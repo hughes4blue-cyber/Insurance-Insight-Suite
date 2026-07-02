@@ -13,11 +13,14 @@ import {
   BarChart3,
   Settings,
   ShieldCheck,
+  Sparkles,
+  LogIn,
   LogOut
 } from "lucide-react";
 import { useHealthCheck } from "@workspace/api-client-react";
 import { useClerk, useUser } from "@clerk/react";
 import { useRole, isManagement, isExecutive } from "@/lib/role";
+import { setLiveOverride } from "@/lib/live-mode";
 import affinityLogo from "@/assets/affinity-logo.png";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -44,11 +47,41 @@ function LiveSidebarFooter({ fallbackName }: { fallbackName?: string | null }) {
       </p>
       <button
         type="button"
-        onClick={() => signOut({ redirectUrl: basePath || "/" })}
+        onClick={() => {
+          // Leaving the live session returns this browser to demo mode.
+          setLiveOverride(false);
+          signOut({ redirectUrl: basePath || "/" });
+        }}
         className="mt-2 flex items-center gap-2 text-xs font-medium text-sidebar-foreground/80 hover:text-sidebar-foreground transition-colors"
       >
         <LogOut className="w-3.5 h-3.5" />
         Log out
+      </button>
+    </div>
+  );
+}
+
+// Shown in demo mode: lets a user opt out of demo for their own session and
+// sign in with their real account. A full reload re-evaluates the demo/live
+// branch with the override flag now set and lands on the sign-in page.
+function DemoSidebarFooter() {
+  const handleSignIn = () => {
+    setLiveOverride(true);
+    window.location.assign(`${basePath}/sign-in`);
+  };
+
+  return (
+    <div className="px-4 pt-3 pb-2">
+      <p className="text-xs font-medium text-sidebar-foreground truncate">
+        Demo (Executive)
+      </p>
+      <button
+        type="button"
+        onClick={handleSignIn}
+        className="mt-2 flex items-center gap-2 text-xs font-medium text-sidebar-foreground/80 hover:text-sidebar-foreground transition-colors"
+      >
+        <LogIn className="w-3.5 h-3.5" />
+        Sign in with your account
       </button>
     </div>
   );
@@ -70,6 +103,7 @@ export function Sidebar() {
     { href: "/calendar", label: "Calendar", icon: CalendarDays, access: "all" },
     { href: "/reports", label: "Reports", icon: BarChart3, access: "all" },
     { href: "/carriers", label: "Carriers", icon: Building2, access: "all" },
+    { href: "/finneas", label: "Finneas", icon: Sparkles, access: "all" },
     { href: "/settings", label: "Settings", icon: Settings, access: "management" },
     { href: "/access", label: "Access", icon: ShieldCheck, access: "management" },
   ];
@@ -115,14 +149,7 @@ export function Sidebar() {
 
       <div className="mt-auto shrink-0 border-t border-sidebar-border">
         {identity.demoMode ? (
-          <div className="px-4 pt-3 pb-2">
-            <p className="text-xs font-medium text-sidebar-foreground truncate">
-              Demo (Executive)
-            </p>
-            <p className="mt-1 text-xs text-sidebar-foreground/60">
-              Sign-in disabled in demo mode
-            </p>
-          </div>
+          <DemoSidebarFooter />
         ) : (
           <LiveSidebarFooter fallbackName={identity.email} />
         )}

@@ -17,7 +17,12 @@ import {
   Router as WouterRouter,
 } from "wouter";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { useGetDemoStatus, useGetIdentity } from "@workspace/api-client-react";
+import {
+  useGetDemoStatus,
+  useGetIdentity,
+  setHeaderGetter,
+} from "@workspace/api-client-react";
+import { isLiveOverride, liveOverrideHeaders } from "@/lib/live-mode";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -39,9 +44,14 @@ import Settings from "@/pages/settings";
 import Carriers from "@/pages/carriers";
 import AccessPage from "@/pages/access";
 import CustomerPortal from "@/pages/portal";
+import Finneas from "@/pages/finneas";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
+
+// Attach the per-session live-mode flag to every API request. When a user opts
+// out of demo mode, the server requires their real Clerk session instead.
+setHeaderGetter(liveOverrideHeaders);
 
 // REQUIRED — copy verbatim. Resolves the key from window.location.hostname so the
 // same build serves multiple Clerk custom domains.
@@ -242,6 +252,7 @@ function StaffApp() {
         <Route path="/calendar" component={CalendarPage} />
         <Route path="/reports" component={Reports} />
         <Route path="/carriers" component={Carriers} />
+        <Route path="/finneas" component={Finneas} />
         <Route path="/settings">
           {management ? <Settings /> : <Redirect to="/workspace" />}
         </Route>
@@ -332,7 +343,10 @@ function AppContent() {
 
   if (isLoading) return <Splash />;
 
-  return demoStatus?.demoMode ? <DemoApp /> : <LiveApp />;
+  // Demo mode is a global server toggle, but an individual user can opt into
+  // the live (Clerk-authenticated) experience for their own session.
+  const useDemo = demoStatus?.demoMode && !isLiveOverride();
+  return useDemo ? <DemoApp /> : <LiveApp />;
 }
 
 // ClerkProvider is mounted in ALL modes (no NODE_ENV/demo gating on the provider

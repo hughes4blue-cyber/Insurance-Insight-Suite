@@ -141,6 +141,25 @@ export interface UploadUrlResponse {
   metadata?: UploadUrlRequest;
 }
 
+export type FinneasMessageRole = typeof FinneasMessageRole[keyof typeof FinneasMessageRole];
+
+
+export const FinneasMessageRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export interface FinneasMessage {
+  role: FinneasMessageRole;
+  /** @minLength 1 */
+  content: string;
+}
+
+export interface FinneasChatRequest {
+  /** @minItems 1 */
+  messages: FinneasMessage[];
+}
+
 export interface DemoStatus {
   demoMode: boolean;
 }

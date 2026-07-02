@@ -9,6 +9,24 @@ import * as zod from 'zod';
 
 
 /**
+ * Sends the conversation so far and streams back the assistant reply as Server-Sent Events. The response is not JSON; clients should read the SSE stream directly rather than using a generated hook.
+ * @summary Stream a chat response from the Finneas AI assistant
+ */
+
+
+
+
+export const FinneasChatBody = zod.object({
+  "messages": zod.array(zod.object({
+  "role": zod.enum(['user', 'assistant']),
+  "content": zod.string().min(1)
+})).min(1)
+})
+
+export const FinneasChatResponse = zod.unknown()
+
+
+/**
  * @summary Report whether demo mode is enabled
  */
 export const GetDemoStatusResponse = zod.object({
@@ -1184,7 +1202,8 @@ export const UpdateCustomerLinkEmailResponse = zod.object({
   "clientName": zod.string(),
   "status": zod.enum(['pending', 'active']),
   "grantedBy": zod.string().nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "inviteEmailStatus": zod.union([zod.literal('sent'),zod.literal('failed'),zod.literal(null)]).nullish().describe('Set only on the create response for a pending invite: \"sent\" when the invitation email was delivered, \"failed\" when it could not be sent (the invite is still recorded). Null\/absent when no email was needed (e.g. the grant was activated immediately).')
 })
 
 
@@ -1213,7 +1232,8 @@ export const ResendCustomerLinkResponse = zod.object({
   "clientName": zod.string(),
   "status": zod.enum(['pending', 'active']),
   "grantedBy": zod.string().nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "inviteEmailStatus": zod.union([zod.literal('sent'),zod.literal('failed'),zod.literal(null)]).nullish().describe('Set only on the create response for a pending invite: \"sent\" when the invitation email was delivered, \"failed\" when it could not be sent (the invite is still recorded). Null\/absent when no email was needed (e.g. the grant was activated immediately).')
 })
 
 

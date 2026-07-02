@@ -8,6 +8,7 @@ import dashboardRouter from "./dashboard";
 import suspensesRouter from "./suspenses";
 import settingsRouter from "./settings";
 import emailsRouter from "./emails";
+import finneasRouter from "./finneas";
 import demoRouter from "./demo";
 import meRouter from "./me";
 import portalRouter from "./portal";
@@ -50,6 +51,7 @@ router.use(dashboardRouter);
 router.use(suspensesRouter);
 router.use(settingsRouter);
 router.use(emailsRouter);
+router.use(finneasRouter);
 
 // Access management (customer links + staff roles); management-only internally.
 router.use(accessRouter);

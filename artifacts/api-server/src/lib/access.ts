@@ -211,7 +211,13 @@ export async function attachIdentity(
       next();
       return;
     }
-    if (isDemoModeEnabled()) {
+    // A signed-in user can opt out of demo mode for their own session by
+    // sending `x-affinity-live: 1` (set client-side after they choose "Sign
+    // In" from the demo shell). When present, skip the demo short-circuit and
+    // require a real Clerk session, so that user gets their true role/scoping
+    // while demo mode stays on globally for everyone else.
+    const liveOverride = req.get("x-affinity-live") === "1";
+    if (isDemoModeEnabled() && !liveOverride) {
       req.identity = DEMO_IDENTITY;
       next();
       return;

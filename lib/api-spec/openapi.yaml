@@ -28,7 +28,37 @@ tags:
     description: Outbound email (Microsoft Outlook) operations
   - name: demo
     description: Demo mode (sample data seeding and reset) operations
+  - name: finneas
+    description: Finneas AI assistant operations
 paths:
+  /finneas/chat:
+    post:
+      operationId: finneasChat
+      tags: [finneas]
+      summary: Stream a chat response from the Finneas AI assistant
+      description: >-
+        Sends the conversation so far and streams back the assistant reply as
+        Server-Sent Events. The response is not JSON; clients should read the
+        SSE stream directly rather than using a generated hook.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FinneasChatRequest"
+      responses:
+        "200":
+          description: Server-Sent Events stream of assistant output
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "400":
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /demo/status:
     get:
       operationId: getDemoStatus
@@ -1092,6 +1122,30 @@ components:
           type: string
         metadata:
           $ref: "#/components/schemas/UploadUrlRequest"
+
+    FinneasMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+          minLength: 1
+      required:
+        - role
+        - content
+
+    FinneasChatRequest:
+      type: object
+      properties:
+        messages:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/FinneasMessage"
+      required:
+        - messages
 
     DemoStatus:
       type: object
