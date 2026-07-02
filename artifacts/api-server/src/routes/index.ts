@@ -32,14 +32,19 @@ router.use(machineIngestGuard);
 router.use(attachIdentity);
 
 // Available to any authenticated identity (role gating handled per-router).
+// documentsRouter enforces per-policy access on every route (customers reach
+// their own policy documents/COI here), so it must be mounted BEFORE the
+// staff-only routers below — otherwise a router with a blanket requireStaff
+// guard (e.g. leads) would 403 customers before they reach the access-checked
+// document handlers.
 router.use(meRouter);
 router.use(portalRouter);
 router.use(storageRouter);
+router.use(documentsRouter);
 
 // Staff CRM surface (each router enforces its own role/scoping rules).
 router.use(leadsRouter);
 router.use(policiesRouter);
-router.use(documentsRouter);
 router.use(carriersRouter);
 router.use(dashboardRouter);
 router.use(suspensesRouter);

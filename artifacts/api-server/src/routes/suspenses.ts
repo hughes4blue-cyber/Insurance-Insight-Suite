@@ -16,7 +16,6 @@ const router: IRouter = Router();
 
 // Suspenses are staff-only; agents see only their own items.
 router.use(requireStaff);
-const NO_MATCH = "\u0000__no_agent__";
 
 type SuspenseRow = typeof suspensesTable.$inferSelect;
 type PolicyRow = typeof policiesTable.$inferSelect;
@@ -49,8 +48,15 @@ router.get("/suspenses", async (req, res): Promise<void> => {
 
   const { status, milestone, policyId } = query.data;
   // Agents are locked to their own suspenses regardless of any query override.
+  // An agent with no agentName assigned yet owns nothing, so return empty
+  // rather than filtering on a sentinel (a NUL-byte sentinel would also make
+  // Postgres reject the query outright).
+  if (isAgent(req.identity) && !req.identity?.agentName) {
+    res.json(ListSuspensesResponse.parse([]));
+    return;
+  }
   const agentName = isAgent(req.identity)
-    ? (req.identity?.agentName ?? NO_MATCH)
+    ? req.identity?.agentName
     : query.data.agentName;
   const conditions: SQL[] = [];
   if (agentName) conditions.push(eq(suspensesTable.agentName, agentName));
@@ -111,7 +117,8 @@ router.patch("/suspenses/:id", async (req, res): Promise<void> => {
       res.status(404).json({ error: "Suspense not found" });
       return;
     }
-    if (existing.agentName !== (req.identity?.agentName ?? NO_MATCH)) {
+    const ownName = req.identity?.agentName;
+    if (!ownName || existing.agentName !== ownName) {
       res.status(403).json({ error: "Forbidden" });
       return;
     }
