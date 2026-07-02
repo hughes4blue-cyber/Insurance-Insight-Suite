@@ -38,6 +38,14 @@ A CRM for insurance agencies (a refined alternative to Nowcerts): manages the fu
 - Dashboard aggregation is computed in-process from full table reads (dataset is small for a single agency); revisit with SQL aggregation if data grows large.
 - Drizzle `timestamp` columns return `Date` objects; routes serialize `createdAt` to ISO strings before Zod parsing (the response schemas expect `date-time` strings).
 
+## Authentication & security
+
+- Auth provider: Replit-managed Clerk (whitelabel). Both agency staff and (future) external insureds authenticate through Clerk. Web uses same-origin cookie auth via the Clerk proxy — no Bearer tokens.
+- Server: `artifacts/api-server/src/app.ts` trusts the proxy, mounts the Clerk proxy path before body parsers, applies `clerkMiddleware`, tightened CORS (Replit domains + localhost + no-origin), and a 300/min rate limiter. `src/middlewares/auth.ts` exposes `requireAuth` (via `getAuth`) and `machineIngestGuard` (x-api-key `INGEST_API_KEY`, fail-closed, allows ONLY `POST /leads` for machine ingest). `routes/index.ts`: `/healthz` public; all data routers behind `machineIngestGuard` + `requireAuth`.
+- Client: `App.tsx` wraps everything in `ClerkProvider` (verbatim `publishableKeyFromHost` + `VITE_CLERK_PROXY_URL` wiring, no NODE_ENV gates). Public Landing at `/`, `/sign-in/*?` + `/sign-up/*?` Clerk pages, CRM gated behind `<Show when="signed-in">`; signed-out users hitting protected paths redirect to `/`. Query cache is cleared on user change to prevent cross-account data leaks. Branded Clerk appearance uses `@clerk/themes` shadcn theme (`cssLayerName: "clerk"`, `optimize:false` in Tailwind); logo at `public/logo.svg`. Logout + current user shown in the sidebar footer.
+- Machine ingest (`INGEST_API_KEY`) is deferred until Fleetlytics goes live; demo mode is currently on.
+- Roles (admin/agent/insured) + insured-portal data isolation are NOT yet built — future scope, confirm before implementing customer-facing insured screens.
+
 ## Product
 
 - Executive Dashboard: agency-wide financial rollups (premium, commission, collection rate, at-risk, renewal rate) plus a 2x2 segment breakdown (broker/retail x transportation/traditional commercial).

@@ -11,14 +11,24 @@ import {
   ListTodo,
   CalendarDays,
   BarChart3,
-  Settings
+  Settings,
+  LogOut
 } from "lucide-react";
 import { useHealthCheck } from "@workspace/api-client-react";
+import { useClerk, useUser } from "@clerk/react";
 import affinityLogo from "@/assets/affinity-logo.png";
+
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export function Sidebar() {
   const [location] = useLocation();
   const { data: health } = useHealthCheck();
+  const { signOut } = useClerk();
+  const { user } = useUser();
+  const displayName =
+    user?.fullName ||
+    user?.primaryEmailAddress?.emailAddress ||
+    "Account";
 
   const navItems = [
     { href: "/", label: "Executive", icon: LayoutDashboard },
@@ -64,9 +74,24 @@ export function Sidebar() {
         </nav>
       </div>
 
-      <div className="p-4 border-t border-sidebar-border mt-auto shrink-0 flex items-center gap-2 text-xs text-sidebar-foreground/60">
-        <Activity className="w-3 h-3" />
-        {health?.status === 'ok' ? 'System Online' : 'Connecting...'}
+      <div className="mt-auto shrink-0 border-t border-sidebar-border">
+        <div className="px-4 pt-3 pb-2">
+          <p className="text-xs font-medium text-sidebar-foreground truncate" title={displayName}>
+            {displayName}
+          </p>
+          <button
+            type="button"
+            onClick={() => signOut({ redirectUrl: basePath || "/" })}
+            className="mt-2 flex items-center gap-2 text-xs font-medium text-sidebar-foreground/80 hover:text-sidebar-foreground transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Log out
+          </button>
+        </div>
+        <div className="px-4 pb-4 flex items-center gap-2 text-xs text-sidebar-foreground/60">
+          <Activity className="w-3 h-3" />
+          {health?.status === 'ok' ? 'System Online' : 'Connecting...'}
+        </div>
       </div>
     </div>
   );

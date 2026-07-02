@@ -9,10 +9,18 @@ import suspensesRouter from "./suspenses";
 import settingsRouter from "./settings";
 import emailsRouter from "./emails";
 import demoRouter from "./demo";
+import { machineIngestGuard, requireAuth } from "../middlewares/auth";
 
 const router: IRouter = Router();
 
+// Health check stays public for deploy/proxy liveness probes.
 router.use(healthRouter);
+
+// Auth boundary: allow the trusted machine ingest (API key, POST /leads only),
+// then require a Clerk session for everything else.
+router.use(machineIngestGuard);
+router.use(requireAuth);
+
 router.use(leadsRouter);
 router.use(policiesRouter);
 router.use(documentsRouter);

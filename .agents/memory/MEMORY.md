@@ -1,5 +1,6 @@
 - [Renewal suspense engine](renewal-suspenses.md) — how 90/60/30 suspenses are generated, deduped, and color-coded across CRM screens.
 - [Outlook email sending](outlook-email.md) — Graph send via Replit connector; outlook.ts is best-effort and must be swapped for the official snippet once a Microsoft account connects.
 - [Workers Comp class codes](class-codes.md) — class codes on leads/policies; clearable optional fields must be nullable in the *input* schema and send null, or Drizzle .set() silently ignores the clear.
+- [Credentialed CORS](cors-credentialed.md) — with credentials:true, match exact origins from REPLIT_DOMAINS; suffix wildcards on shared Replit domains allow cross-origin PII theft.
 - [Insured-centric policies](insured-centric-policies.md) — Policies tab is an Insureds view grouped by clientName (no insureds table); coverage-line/doc-type are canonical-key vocabularies with label-helper fallback.
 - [Demo mode seeding](demo-mode.md) — auto-seeds on startup when empty; seeded rows must use exact non-null enum values or read routes 500 with ZodError.
