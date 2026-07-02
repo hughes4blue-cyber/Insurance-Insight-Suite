@@ -25,7 +25,7 @@ export interface Lead {
   clientType: ClientType;
   stage: PipelineStage;
   insuranceTypes?: string[];
-  businessType?: BusinessType;
+  businessType?: BusinessType | null;
   /** @nullable */
   classCode?: string | null;
   /** @nullable */

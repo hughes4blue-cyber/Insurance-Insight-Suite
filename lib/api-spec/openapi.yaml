@@ -877,7 +877,9 @@ components:
           items:
             type: string
         businessType:
-          $ref: "#/components/schemas/BusinessType"
+          anyOf:
+            - $ref: "#/components/schemas/BusinessType"
+            - type: "null"
         classCode:
           type: ["string", "null"]
         currentCarrier:
