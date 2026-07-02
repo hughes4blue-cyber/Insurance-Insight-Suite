@@ -2,15 +2,33 @@ import { useGetRenewalsSummary } from "@workspace/api-client-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatCurrency, formatPercent } from "@/lib/utils";
 import { Loader2, Mail } from "lucide-react";
-import { RENEWAL_STATUS_LABELS } from "@/lib/constants";
+import { RENEWAL_STATUS_LABELS, coverageLineLabel } from "@/lib/constants";
 import { ComposeEmailDialog } from "@/components/compose-email-dialog";
 import { Link } from "wouter";
 import { format } from "date-fns";
+import { useMemo, useState } from "react";
 
 export default function Renewals() {
   const { data, isLoading, error } = useGetRenewalsSummary();
+  const [coverageLine, setCoverageLine] = useState<string>("all");
+
+  const coverageLineOptions = useMemo(() => {
+    if (!data) return [] as string[];
+    const set = new Set<string>();
+    for (const item of data.items) {
+      if (item.type) set.add(item.type);
+    }
+    return Array.from(set).sort((a, b) => coverageLineLabel(a).localeCompare(coverageLineLabel(b)));
+  }, [data]);
+
+  const filteredItems = useMemo(() => {
+    if (!data) return [];
+    if (coverageLine === "all") return data.items;
+    return data.items.filter(item => item.type === coverageLine);
+  }, [data, coverageLine]);
 
   if (isLoading) {
     return (
@@ -50,8 +68,22 @@ export default function Renewals() {
         </Card>
       </div>
 
+      <div className="flex items-center gap-4 mb-4 shrink-0">
+        <Select value={coverageLine} onValueChange={setCoverageLine}>
+          <SelectTrigger className="w-[220px]">
+            <SelectValue placeholder="All Coverage Lines" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Coverage Lines</SelectItem>
+            {coverageLineOptions.map(val => (
+              <SelectItem key={val} value={val}>{coverageLineLabel(val)}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       <div className="flex-1 overflow-auto bg-card rounded-md border shadow-sm">
-        {data.items.length === 0 ? (
+        {filteredItems.length === 0 ? (
           <div className="p-8 text-muted-foreground text-center">No upcoming renewals found.</div>
         ) : (
           <Table>
@@ -59,6 +91,7 @@ export default function Renewals() {
               <TableRow>
                 <TableHead>Policy</TableHead>
                 <TableHead>Client</TableHead>
+                <TableHead>Coverage Line</TableHead>
                 <TableHead>Expiration</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Expiring Prem</TableHead>
@@ -67,7 +100,7 @@ export default function Renewals() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.items.map(item => (
+              {filteredItems.map(item => (
                 <TableRow key={item.id}>
                   <TableCell className="font-medium">
                     <Link href={`/policies/${item.id}`} className="hover:underline text-primary">
@@ -75,6 +108,7 @@ export default function Renewals() {
                     </Link>
                   </TableCell>
                   <TableCell>{item.clientName}</TableCell>
+                  <TableCell>{coverageLineLabel(item.type)}</TableCell>
                   <TableCell>{format(new Date(item.expirationDate), 'MMM d, yyyy')}</TableCell>
                   <TableCell>
                     <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-secondary text-secondary-foreground">
