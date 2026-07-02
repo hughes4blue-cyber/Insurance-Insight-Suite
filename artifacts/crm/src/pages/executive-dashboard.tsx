@@ -1,9 +1,10 @@
 import { useGetExecutiveDashboard } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { formatCurrency, formatPercent, formatNumber } from "@/lib/utils";
-import { Loader2, TrendingUp, ShieldAlert, DollarSign, Activity } from "lucide-react";
+import { Loader2, TrendingUp, ShieldAlert, DollarSign, Activity, Users } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { CHANNEL_LABELS, CLIENT_TYPE_LABELS } from "@/lib/constants";
+import { CHANNEL_LABELS, CLIENT_TYPE_LABELS, coverageLineLabel } from "@/lib/constants";
+import { Link } from "wouter";
 
 export default function ExecutiveDashboard() {
   const { data, isLoading, error } = useGetExecutiveDashboard();
@@ -126,6 +127,54 @@ export default function ExecutiveDashboard() {
             </CardContent>
           </Card>
         </div>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle>Insureds</CardTitle>
+              <CardDescription>
+                {formatNumber(data.insuredCount ?? 0)} distinct insureds — top by total premium
+              </CardDescription>
+            </div>
+            <Users className="h-5 w-5 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            {!data.topInsuredsByPremium || data.topInsuredsByPremium.length === 0 ? (
+              <div className="text-muted-foreground text-sm py-4 text-center">No insureds yet.</div>
+            ) : (
+              <div className="divide-y">
+                {data.topInsuredsByPremium.map((insured) => (
+                  <div key={insured.clientName} className="flex items-center justify-between gap-4 py-3">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/insureds/${encodeURIComponent(insured.clientName)}`}
+                        className="font-medium hover:underline text-primary truncate block"
+                      >
+                        {insured.clientName}
+                      </Link>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {insured.coverageLines.map((line) => (
+                          <span
+                            key={line}
+                            className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-secondary text-secondary-foreground"
+                          >
+                            {coverageLineLabel(line)}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-semibold">{formatCurrency(insured.totalPremium)}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {formatNumber(insured.policyCount)} {insured.policyCount === 1 ? "policy" : "policies"}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

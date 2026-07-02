@@ -26,6 +26,7 @@ export * from './executiveDashboard';
 export * from './getEmployeeDashboardParams';
 export * from './getPipelineSummaryParams';
 export * from './healthStatus';
+export * from './insuredRollup';
 export * from './lead';
 export * from './leadInput';
 export * from './leadUpdate';

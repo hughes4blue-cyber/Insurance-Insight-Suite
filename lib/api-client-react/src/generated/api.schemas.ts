@@ -513,6 +513,13 @@ export interface SegmentMetric {
   wonLeads: number;
 }
 
+export interface InsuredRollup {
+  clientName: string;
+  policyCount: number;
+  totalPremium: number;
+  coverageLines: string[];
+}
+
 export interface ExecutiveDashboard {
   totalActivePolicies: number;
   totalPremium: number;
@@ -524,6 +531,8 @@ export interface ExecutiveDashboard {
   newBusinessCount?: number;
   newBusinessPremium?: number;
   renewalRate?: number;
+  insuredCount?: number;
+  topInsuredsByPremium?: InsuredRollup[];
   segments: SegmentMetric[];
 }
 

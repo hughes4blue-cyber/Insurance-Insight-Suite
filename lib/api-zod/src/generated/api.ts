@@ -723,6 +723,13 @@ export const GetExecutiveDashboardResponse = zod.object({
   "newBusinessCount": zod.number().optional(),
   "newBusinessPremium": zod.number().optional(),
   "renewalRate": zod.number().optional(),
+  "insuredCount": zod.number().optional(),
+  "topInsuredsByPremium": zod.array(zod.object({
+  "clientName": zod.string(),
+  "policyCount": zod.number(),
+  "totalPremium": zod.number(),
+  "coverageLines": zod.array(zod.string())
+})).optional(),
   "segments": zod.array(zod.object({
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),

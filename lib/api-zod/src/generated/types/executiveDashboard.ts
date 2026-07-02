@@ -5,6 +5,7 @@
  * Insurance CRM API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { InsuredRollup } from './insuredRollup';
 import type { SegmentMetric } from './segmentMetric';
 
 export interface ExecutiveDashboard {
@@ -18,5 +19,7 @@ export interface ExecutiveDashboard {
   newBusinessCount?: number;
   newBusinessPremium?: number;
   renewalRate?: number;
+  insuredCount?: number;
+  topInsuredsByPremium?: InsuredRollup[];
   segments: SegmentMetric[];
 }

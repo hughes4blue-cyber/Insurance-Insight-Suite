@@ -78,6 +78,32 @@ router.get("/dashboard/executive", async (_req, res): Promise<void> => {
       ? (renewedCount / renewalCandidates.length) * 100
       : 0;
 
+  const insuredMap = new Map<
+    string,
+    { clientName: string; policyCount: number; totalPremium: number; coverageLines: string[] }
+  >();
+  for (const p of policies) {
+    const existing = insuredMap.get(p.clientName);
+    if (existing) {
+      existing.policyCount += 1;
+      existing.totalPremium += num(p.annualPremium);
+      if (p.type && !existing.coverageLines.includes(p.type)) {
+        existing.coverageLines.push(p.type);
+      }
+    } else {
+      insuredMap.set(p.clientName, {
+        clientName: p.clientName,
+        policyCount: 1,
+        totalPremium: num(p.annualPremium),
+        coverageLines: p.type ? [p.type] : [],
+      });
+    }
+  }
+  const insuredCount = insuredMap.size;
+  const topInsuredsByPremium = Array.from(insuredMap.values())
+    .sort((a, b) => b.totalPremium - a.totalPremium)
+    .slice(0, 5);
+
   const segments = [];
   for (const channel of CHANNELS) {
     for (const clientType of CLIENT_TYPES) {
@@ -114,6 +140,8 @@ router.get("/dashboard/executive", async (_req, res): Promise<void> => {
       newBusinessCount,
       newBusinessPremium,
       renewalRate,
+      insuredCount,
+      topInsuredsByPremium,
       segments,
     }),
   );
