@@ -724,6 +724,7 @@ export const GetExecutiveDashboardResponse = zod.object({
   "newBusinessPremium": zod.number().optional(),
   "renewalRate": zod.number().optional(),
   "insuredCount": zod.number().optional(),
+  "avgPoliciesPerInsured": zod.number().optional(),
   "topInsuredsByPremium": zod.array(zod.object({
   "clientName": zod.string(),
   "policyCount": zod.number(),
@@ -737,7 +738,8 @@ export const GetExecutiveDashboardResponse = zod.object({
   "premium": zod.number(),
   "commission": zod.number(),
   "leads": zod.number(),
-  "wonLeads": zod.number()
+  "wonLeads": zod.number(),
+  "insuredCount": zod.number().optional()
 }))
 })
 

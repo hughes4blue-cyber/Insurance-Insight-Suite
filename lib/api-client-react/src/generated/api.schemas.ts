@@ -511,6 +511,7 @@ export interface SegmentMetric {
   commission: number;
   leads: number;
   wonLeads: number;
+  insuredCount?: number;
 }
 
 export interface InsuredRollup {
@@ -532,6 +533,7 @@ export interface ExecutiveDashboard {
   newBusinessPremium?: number;
   renewalRate?: number;
   insuredCount?: number;
+  avgPoliciesPerInsured?: number;
   topInsuredsByPremium?: InsuredRollup[];
   segments: SegmentMetric[];
 }

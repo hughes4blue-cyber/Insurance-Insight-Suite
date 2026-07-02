@@ -16,4 +16,5 @@ export interface SegmentMetric {
   commission: number;
   leads: number;
   wonLeads: number;
+  insuredCount?: number;
 }

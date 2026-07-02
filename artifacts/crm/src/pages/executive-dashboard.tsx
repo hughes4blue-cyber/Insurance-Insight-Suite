@@ -34,6 +34,9 @@ export default function ExecutiveDashboard() {
     policies: s.activePolicies
   }));
 
+  const avgPoliciesPerInsured = data.avgPoliciesPerInsured ?? 0;
+  const insuredSegments = data.segments.filter(s => (s.insuredCount ?? 0) > 0);
+
   return (
     <div className="flex-1 overflow-auto bg-muted/20">
       <div className="p-8 space-y-8 max-w-7xl mx-auto">
@@ -133,7 +136,7 @@ export default function ExecutiveDashboard() {
             <div>
               <CardTitle>Insureds</CardTitle>
               <CardDescription>
-                {formatNumber(data.insuredCount ?? 0)} distinct insureds — top by total premium
+                {formatNumber(data.insuredCount ?? 0)} distinct insureds · {avgPoliciesPerInsured.toFixed(1)} policies per insured — top by total premium
               </CardDescription>
             </div>
             <Users className="h-5 w-5 text-muted-foreground" />
@@ -171,6 +174,37 @@ export default function ExecutiveDashboard() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Insureds by Segment</CardTitle>
+            <CardDescription>
+              Distinct insureds across channel and client type — concentration and cross-sell view
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {insuredSegments.length === 0 ? (
+              <div className="text-muted-foreground text-sm py-4 text-center">No insureds yet.</div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {insuredSegments.map((s) => {
+                  const avg = (s.insuredCount ?? 0) > 0 ? s.activePolicies / (s.insuredCount ?? 1) : 0;
+                  return (
+                    <div key={`${s.channel}-${s.clientType}`} className="rounded-md border p-4">
+                      <div className="text-sm text-muted-foreground">
+                        {CHANNEL_LABELS[s.channel] || s.channel} · {CLIENT_TYPE_LABELS[s.clientType] || s.clientType}
+                      </div>
+                      <div className="text-2xl font-bold mt-1">{formatNumber(s.insuredCount ?? 0)}</div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        {avg.toFixed(1)} active policies per insured
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </CardContent>

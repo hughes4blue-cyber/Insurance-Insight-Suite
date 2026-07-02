@@ -1433,6 +1433,8 @@ components:
           type: integer
         wonLeads:
           type: integer
+        insuredCount:
+          type: integer
 
     ExecutiveDashboard:
       type: object
@@ -1468,6 +1470,8 @@ components:
           type: number
         insuredCount:
           type: integer
+        avgPoliciesPerInsured:
+          type: number
         topInsuredsByPremium:
           type: array
           items:

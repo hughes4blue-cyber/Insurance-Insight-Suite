@@ -20,6 +20,7 @@ export interface ExecutiveDashboard {
   newBusinessPremium?: number;
   renewalRate?: number;
   insuredCount?: number;
+  avgPoliciesPerInsured?: number;
   topInsuredsByPremium?: InsuredRollup[];
   segments: SegmentMetric[];
 }

@@ -35,6 +35,15 @@ const PIPELINE_STAGES = [
 
 const num = (v: number | null | undefined): number => v ?? 0;
 
+const normalizeInsuredKey = (name: string): string =>
+  name.trim().replace(/\s+/g, " ").toLowerCase();
+const cleanInsuredName = (name: string): string =>
+  name.trim().replace(/\s+/g, " ");
+const pickCanonicalName = (counts: Map<string, number>): string =>
+  Array.from(counts.entries()).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  )[0][0];
+
 router.get("/dashboard/executive", async (_req, res): Promise<void> => {
   const policies = await db.select().from(policiesTable);
   const leads = await db.select().from(leadsTable);
@@ -80,39 +89,62 @@ router.get("/dashboard/executive", async (_req, res): Promise<void> => {
 
   const insuredMap = new Map<
     string,
-    { clientName: string; policyCount: number; totalPremium: number; coverageLines: string[] }
+    {
+      nameCounts: Map<string, number>;
+      policyCount: number;
+      totalPremium: number;
+      coverageLines: string[];
+    }
   >();
   for (const p of policies) {
-    const existing = insuredMap.get(p.clientName);
-    if (existing) {
-      existing.policyCount += 1;
-      existing.totalPremium += num(p.annualPremium);
-      if (p.type && !existing.coverageLines.includes(p.type)) {
-        existing.coverageLines.push(p.type);
-      }
-    } else {
-      insuredMap.set(p.clientName, {
-        clientName: p.clientName,
-        policyCount: 1,
-        totalPremium: num(p.annualPremium),
-        coverageLines: p.type ? [p.type] : [],
-      });
+    const key = normalizeInsuredKey(p.clientName);
+    let existing = insuredMap.get(key);
+    if (!existing) {
+      existing = {
+        nameCounts: new Map(),
+        policyCount: 0,
+        totalPremium: 0,
+        coverageLines: [],
+      };
+      insuredMap.set(key, existing);
+    }
+    const displayName = cleanInsuredName(p.clientName);
+    existing.nameCounts.set(
+      displayName,
+      (existing.nameCounts.get(displayName) ?? 0) + 1,
+    );
+    existing.policyCount += 1;
+    existing.totalPremium += num(p.annualPremium);
+    if (p.type && !existing.coverageLines.includes(p.type)) {
+      existing.coverageLines.push(p.type);
     }
   }
   const insuredCount = insuredMap.size;
+  const avgPoliciesPerInsured =
+    insuredCount > 0 ? policies.length / insuredCount : 0;
   const topInsuredsByPremium = Array.from(insuredMap.values())
     .sort((a, b) => b.totalPremium - a.totalPremium)
-    .slice(0, 5);
+    .slice(0, 5)
+    .map((g) => ({
+      clientName: pickCanonicalName(g.nameCounts),
+      policyCount: g.policyCount,
+      totalPremium: g.totalPremium,
+      coverageLines: g.coverageLines,
+    }));
 
   const segments = [];
   for (const channel of CHANNELS) {
     for (const clientType of CLIENT_TYPES) {
-      const segActive = active.filter(
+      const segPolicies = policies.filter(
         (p) => p.channel === channel && p.clientType === clientType,
       );
+      const segActive = segPolicies.filter((p) => p.status === "active");
       const segLeads = leads.filter(
         (l) => l.channel === channel && l.clientType === clientType,
       );
+      const segInsuredCount = new Set(
+        segPolicies.map((p) => normalizeInsuredKey(p.clientName)),
+      ).size;
       segments.push({
         channel,
         clientType,
@@ -124,6 +156,7 @@ router.get("/dashboard/executive", async (_req, res): Promise<void> => {
         ),
         leads: segLeads.length,
         wonLeads: segLeads.filter((l) => l.stage === "bound").length,
+        insuredCount: segInsuredCount,
       });
     }
   }
@@ -141,6 +174,7 @@ router.get("/dashboard/executive", async (_req, res): Promise<void> => {
       newBusinessPremium,
       renewalRate,
       insuredCount,
+      avgPoliciesPerInsured,
       topInsuredsByPremium,
       segments,
     }),
