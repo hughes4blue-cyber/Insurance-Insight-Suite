@@ -608,6 +608,8 @@ export interface Suspense {
   channel?: Channel;
   clientType?: ClientType;
   /** @nullable */
+  type?: string | null;
+  /** @nullable */
   expirationDate?: string | null;
   /** @nullable */
   agentName?: string | null;
@@ -662,6 +664,14 @@ export interface RenewalReportMilestone {
   complete: number;
 }
 
+export interface RenewalReportCoverageLine {
+  /** @nullable */
+  type: string | null;
+  open: number;
+  overdue: number;
+  complete: number;
+}
+
 export interface RenewalReport {
   totalOpen: number;
   totalOverdue: number;
@@ -670,6 +680,7 @@ export interface RenewalReport {
   atRiskPolicies: number;
   byAgent: RenewalReportAgent[];
   byMilestone: RenewalReportMilestone[];
+  byCoverageLine: RenewalReportCoverageLine[];
   overdueItems: Suspense[];
   upcomingItems: Suspense[];
 }

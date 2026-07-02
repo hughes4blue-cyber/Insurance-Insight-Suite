@@ -23,6 +23,7 @@ const serialize = (s: SuspenseRow, p?: PolicyRow) => ({
   clientName: p?.clientName ?? "",
   channel: p?.channel,
   clientType: p?.clientType,
+  type: p?.type ?? null,
   expirationDate: p?.expirationDate ?? null,
   agentName: s.agentName,
   milestone: s.milestone,

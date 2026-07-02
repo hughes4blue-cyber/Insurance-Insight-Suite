@@ -18,6 +18,8 @@ export interface Suspense {
   channel?: Channel;
   clientType?: ClientType;
   /** @nullable */
+  type?: string | null;
+  /** @nullable */
   expirationDate?: string | null;
   /** @nullable */
   agentName?: string | null;

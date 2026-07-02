@@ -876,6 +876,12 @@ export const GetRenewalReportResponse = zod.object({
   "overdue": zod.number(),
   "complete": zod.number()
 })),
+  "byCoverageLine": zod.array(zod.object({
+  "type": zod.string().nullable(),
+  "open": zod.number(),
+  "overdue": zod.number(),
+  "complete": zod.number()
+})),
   "overdueItems": zod.array(zod.object({
   "id": zod.number(),
   "policyId": zod.number(),
@@ -883,6 +889,7 @@ export const GetRenewalReportResponse = zod.object({
   "clientName": zod.string(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
   "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
+  "type": zod.string().nullish(),
   "expirationDate": zod.string().nullish(),
   "agentName": zod.string().nullish(),
   "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
@@ -900,6 +907,7 @@ export const GetRenewalReportResponse = zod.object({
   "clientName": zod.string(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
   "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
+  "type": zod.string().nullish(),
   "expirationDate": zod.string().nullish(),
   "agentName": zod.string().nullish(),
   "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
@@ -930,6 +938,7 @@ export const ListSuspensesResponseItem = zod.object({
   "clientName": zod.string(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
   "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
+  "type": zod.string().nullish(),
   "expirationDate": zod.string().nullish(),
   "agentName": zod.string().nullish(),
   "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
@@ -973,6 +982,7 @@ export const UpdateSuspenseResponse = zod.object({
   "clientName": zod.string(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
   "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
+  "type": zod.string().nullish(),
   "expirationDate": zod.string().nullish(),
   "agentName": zod.string().nullish(),
   "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),

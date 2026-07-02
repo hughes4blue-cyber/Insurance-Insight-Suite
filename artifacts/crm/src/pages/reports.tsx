@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
-import { SUSPENSE_MILESTONE_LABELS } from "@/lib/constants";
+import { SUSPENSE_MILESTONE_LABELS, coverageLineLabel } from "@/lib/constants";
 import { suspenseTone, TONE_STYLES, dueLabel } from "@/lib/suspense";
 import type { Suspense } from "@workspace/api-client-react";
 
@@ -51,6 +51,7 @@ export default function Reports() {
           </Link>
         </TableCell>
         <TableCell>{s.clientName}</TableCell>
+        <TableCell>{coverageLineLabel(s.type)}</TableCell>
         <TableCell>{SUSPENSE_MILESTONE_LABELS[s.milestone]}</TableCell>
         <TableCell>{s.agentName ?? "Unassigned"}</TableCell>
         <TableCell>{format(new Date(s.dueDate), "MMM d, yyyy")}</TableCell>
@@ -191,6 +192,47 @@ export default function Reports() {
             </TableBody>
           </Table>
         </div>
+
+        <div className="bg-card rounded-md border shadow-sm">
+          <div className="px-4 py-3 border-b font-semibold">
+            By Coverage Line
+          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Coverage</TableHead>
+                <TableHead className="text-right">Open</TableHead>
+                <TableHead className="text-right">Overdue</TableHead>
+                <TableHead className="text-right">Complete</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.byCoverageLine.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={4}
+                    className="text-center text-muted-foreground"
+                  >
+                    No data
+                  </TableCell>
+                </TableRow>
+              ) : (
+                data.byCoverageLine.map((c) => (
+                  <TableRow key={c.type ?? "none"}>
+                    <TableCell className="font-medium">
+                      {coverageLineLabel(c.type)}
+                    </TableCell>
+                    <TableCell className="text-right">{c.open}</TableCell>
+                    <TableCell className="text-right text-red-600">
+                      {c.overdue}
+                    </TableCell>
+                    <TableCell className="text-right">{c.complete}</TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </div>
 
       <div className="bg-card rounded-md border shadow-sm">
@@ -207,6 +249,7 @@ export default function Reports() {
               <TableRow>
                 <TableHead>Policy</TableHead>
                 <TableHead>Client</TableHead>
+                <TableHead>Coverage</TableHead>
                 <TableHead>Milestone</TableHead>
                 <TableHead>Agent</TableHead>
                 <TableHead>Due</TableHead>
@@ -232,6 +275,7 @@ export default function Reports() {
               <TableRow>
                 <TableHead>Policy</TableHead>
                 <TableHead>Client</TableHead>
+                <TableHead>Coverage</TableHead>
                 <TableHead>Milestone</TableHead>
                 <TableHead>Agent</TableHead>
                 <TableHead>Due</TableHead>

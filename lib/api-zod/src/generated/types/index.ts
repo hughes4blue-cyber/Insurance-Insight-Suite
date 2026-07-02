@@ -47,6 +47,7 @@ export * from './regenerateSuspensesResult';
 export * from './renewalItem';
 export * from './renewalReport';
 export * from './renewalReportAgent';
+export * from './renewalReportCoverageLine';
 export * from './renewalReportMilestone';
 export * from './renewalsSummary';
 export * from './renewalStatus';

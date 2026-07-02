@@ -405,6 +405,7 @@ router.get("/dashboard/renewal-report", async (_req, res): Promise<void> => {
       clientName: p?.clientName ?? "",
       channel: p?.channel,
       clientType: p?.clientType,
+      type: p?.type ?? null,
       expirationDate: p?.expirationDate ?? null,
       agentName: s.agentName,
       milestone: s.milestone,
@@ -458,6 +459,21 @@ router.get("/dashboard/renewal-report", async (_req, res): Promise<void> => {
     };
   });
 
+  const coverageLines = Array.from(
+    new Set(suspenses.map((s) => policyMap.get(s.policyId)?.type ?? null)),
+  ).sort((a, b) => (a ?? "").localeCompare(b ?? ""));
+  const byCoverageLine = coverageLines.map((type) => {
+    const forLine = suspenses.filter(
+      (s) => (policyMap.get(s.policyId)?.type ?? null) === type,
+    );
+    return {
+      type,
+      open: forLine.filter((s) => s.status === "open").length,
+      overdue: forLine.filter(isOverdue).length,
+      complete: forLine.filter((s) => s.status === "complete").length,
+    };
+  });
+
   const atRiskPolicies = policies.filter((p) => p.atRisk).length;
 
   res.json(
@@ -469,6 +485,7 @@ router.get("/dashboard/renewal-report", async (_req, res): Promise<void> => {
       atRiskPolicies,
       byAgent,
       byMilestone,
+      byCoverageLine,
       overdueItems: overdue.map(serialize),
       upcomingItems: open
         .filter((s) => !isOverdue(s))

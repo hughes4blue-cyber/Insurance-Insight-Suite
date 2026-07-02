@@ -1668,6 +1668,8 @@ components:
           $ref: "#/components/schemas/Channel"
         clientType:
           $ref: "#/components/schemas/ClientType"
+        type:
+          type: ["string", "null"]
         expirationDate:
           type: ["string", "null"]
         agentName:
@@ -1776,6 +1778,23 @@ components:
         complete:
           type: integer
 
+    RenewalReportCoverageLine:
+      type: object
+      required:
+        - type
+        - open
+        - overdue
+        - complete
+      properties:
+        type:
+          type: ["string", "null"]
+        open:
+          type: integer
+        overdue:
+          type: integer
+        complete:
+          type: integer
+
     RenewalReport:
       type: object
       required:
@@ -1786,6 +1805,7 @@ components:
         - atRiskPolicies
         - byAgent
         - byMilestone
+        - byCoverageLine
         - overdueItems
         - upcomingItems
       properties:
@@ -1807,6 +1827,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RenewalReportMilestone"
+        byCoverageLine:
+          type: array
+          items:
+            $ref: "#/components/schemas/RenewalReportCoverageLine"
         overdueItems:
           type: array
           items:

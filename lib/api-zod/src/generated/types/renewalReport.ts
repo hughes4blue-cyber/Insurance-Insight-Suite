@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { RenewalReportAgent } from './renewalReportAgent';
+import type { RenewalReportCoverageLine } from './renewalReportCoverageLine';
 import type { RenewalReportMilestone } from './renewalReportMilestone';
 import type { Suspense } from './suspense';
 
@@ -17,6 +18,7 @@ export interface RenewalReport {
   atRiskPolicies: number;
   byAgent: RenewalReportAgent[];
   byMilestone: RenewalReportMilestone[];
+  byCoverageLine: RenewalReportCoverageLine[];
   overdueItems: Suspense[];
   upcomingItems: Suspense[];
 }
