@@ -118,3 +118,33 @@ export const canonicalizeCoverageLine = (
 export const canonicalizeDocumentType = (
   value: string | null | undefined,
 ): string | null | undefined => canonicalize(DOCUMENT_TYPE_SYNONYMS, value);
+
+/**
+ * Client (insured) name canonicalization. Insureds have no dedicated table;
+ * they are derived from `policies.clientName`, so keeping that column tidy at
+ * write time is what makes grouping consistent across every view and export.
+ *
+ * - `cleanClientName` trims and collapses internal whitespace (display form).
+ * - `normalizeClientNameKey` is the case-insensitive grouping key.
+ * - `pickCanonicalClientName` chooses the most-common cleaned spelling among a
+ *   set of variants (ties broken alphabetically) so data self-heals on write
+ *   and during backfill. Mirrors `artifacts/crm/src/lib/insured.ts`.
+ */
+export const cleanClientName = (name: string): string =>
+  name.trim().replace(/\s+/g, " ");
+
+export const normalizeClientNameKey = (name: string): string =>
+  cleanClientName(name).toLowerCase();
+
+export const pickCanonicalClientName = (names: string[]): string | null => {
+  const counts = new Map<string, number>();
+  for (const raw of names) {
+    const cleaned = cleanClientName(raw);
+    if (!cleaned) continue;
+    counts.set(cleaned, (counts.get(cleaned) ?? 0) + 1);
+  }
+  if (counts.size === 0) return null;
+  return Array.from(counts.entries()).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  )[0][0];
+};

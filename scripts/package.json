@@ -6,6 +6,7 @@
   "scripts": {
     "hello": "tsx ./src/hello.ts",
     "normalize-vocab": "tsx ./src/normalize-vocab.ts",
+    "canonicalize-client-names": "tsx ./src/canonicalize-client-names.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {

@@ -1,6 +1,13 @@
 import { Router, type IRouter } from "express";
 import { eq, ilike, and, or, desc, type SQL } from "drizzle-orm";
-import { db, policiesTable, canonicalizeCoverageLine } from "@workspace/db";
+import {
+  db,
+  policiesTable,
+  canonicalizeCoverageLine,
+  cleanClientName,
+  normalizeClientNameKey,
+  pickCanonicalClientName,
+} from "@workspace/db";
 import {
   ListPoliciesQueryParams,
   ListPoliciesResponse,
@@ -22,6 +29,26 @@ const serialize = (r: PolicyRow) => ({
   ...r,
   createdAt: r.createdAt.toISOString(),
 });
+
+/**
+ * Clean the incoming client name and, if it matches an existing insured
+ * (same normalized key), adopt the most-common spelling so the data
+ * self-heals toward one canonical name per insured.
+ */
+async function canonicalClientName(name: string): Promise<string> {
+  const cleaned = cleanClientName(name);
+  const key = normalizeClientNameKey(cleaned);
+  if (!key) return cleaned;
+
+  const rows = await db
+    .select({ clientName: policiesTable.clientName })
+    .from(policiesTable);
+  const variants = rows
+    .map((r) => r.clientName)
+    .filter((n) => normalizeClientNameKey(n) === key);
+
+  return pickCanonicalClientName([...variants, cleaned]) ?? cleaned;
+}
 
 router.get("/policies", async (req, res): Promise<void> => {
   const query = ListPoliciesQueryParams.safeParse(req.query);
@@ -65,7 +92,11 @@ router.post("/policies", async (req, res): Promise<void> => {
 
   const [policy] = await db
     .insert(policiesTable)
-    .values({ ...parsed.data, type: canonicalizeCoverageLine(parsed.data.type)! })
+    .values({
+      ...parsed.data,
+      type: canonicalizeCoverageLine(parsed.data.type)!,
+      clientName: await canonicalClientName(parsed.data.clientName),
+    })
     .returning();
   await syncPolicySuspenses(policy.id);
   res.status(201).json(CreatePolicyResponse.parse(serialize(policy)));
@@ -104,10 +135,13 @@ router.patch("/policies/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const updateData =
-    typeof parsed.data.type === "string"
-      ? { ...parsed.data, type: canonicalizeCoverageLine(parsed.data.type)! }
-      : parsed.data;
+  const updateData: typeof parsed.data = { ...parsed.data };
+  if (typeof updateData.type === "string") {
+    updateData.type = canonicalizeCoverageLine(updateData.type)!;
+  }
+  if (typeof updateData.clientName === "string") {
+    updateData.clientName = await canonicalClientName(updateData.clientName);
+  }
 
   const [policy] = await db
     .update(policiesTable)
