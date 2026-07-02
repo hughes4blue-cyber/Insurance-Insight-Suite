@@ -19,6 +19,7 @@ import {
 } from "@workspace/api-zod";
 import {
   requireManagement,
+  isExecutive,
   isAffinityEmail,
   effectiveStaffRole,
   invalidateUser,
@@ -155,6 +156,31 @@ router.patch("/staff/:userId", async (req, res): Promise<void> => {
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
+  }
+
+  // Only executives may grant the executive role or modify an existing
+  // executive. This blocks a management user from escalating themselves or a
+  // peer to executive (server-side broken-access-control protection).
+  if (!isExecutive(req.identity)) {
+    if (parsed.data.role === "executive") {
+      res
+        .status(403)
+        .json({ error: "Only executives can assign the executive role" });
+      return;
+    }
+    const target = (await clerkClient.users.getUser(
+      params.data.userId,
+    )) as unknown as ClerkUserLike;
+    const targetMetaRole =
+      typeof target.publicMetadata?.role === "string"
+        ? (target.publicMetadata.role as string)
+        : null;
+    if (effectiveStaffRole(verifiedEmail(target), targetMetaRole) === "executive") {
+      res
+        .status(403)
+        .json({ error: "Only executives can modify an executive" });
+      return;
+    }
   }
 
   const agentName = parsed.data.agentName ?? null;

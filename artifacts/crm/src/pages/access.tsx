@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRole, isExecutive } from "@/lib/role";
 
 const STAFF_ROLES = [
   { value: "executive", label: "Executive" },
@@ -39,6 +40,11 @@ const STAFF_ROLES = [
 function StaffRoles() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const executive = isExecutive(useRole());
+  // Only executives may grant the executive role (enforced server-side too).
+  const assignableRoles = executive
+    ? STAFF_ROLES
+    : STAFF_ROLES.filter((r) => r.value !== "executive");
   const { data: staff, isLoading } = useListStaff({
     query: { queryKey: getListStaffQueryKey() },
   });
@@ -141,7 +147,7 @@ function StaffRoles() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {STAFF_ROLES.map((r) => (
+                          {assignableRoles.map((r) => (
                             <SelectItem key={r.value} value={r.value}>
                               {r.label}
                             </SelectItem>

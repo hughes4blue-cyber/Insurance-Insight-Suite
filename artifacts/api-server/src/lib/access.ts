@@ -29,9 +29,9 @@ const STAFF_ROLES = new Set<Role>(["executive", "management", "agent"]);
 const AFFINITY_DOMAIN = "@affinityrisk.com";
 
 // Bootstrap executives: emails listed here always resolve to executive so the
-// agency is never locked out of role management. When unset, all verified
-// @affinityrisk.com staff default to executive (internal, trusted) until an
-// executive assigns explicit roles via the role management screen.
+// agency is never locked out of role management. Every other verified
+// @affinityrisk.com user defaults to the least-privileged staff role (agent)
+// until an executive assigns an explicit role via the role management screen.
 const EXECUTIVE_EMAILS = new Set(
   (process.env.EXECUTIVE_EMAILS ?? "")
     .split(",")
@@ -110,7 +110,7 @@ export const isAffinityEmail = (email: string | null): boolean =>
 /**
  * Effective staff role for a verified @affinityrisk.com user: an explicit
  * publicMetadata.role wins; otherwise executives are bootstrapped from
- * EXECUTIVE_EMAILS (or all staff when that list is unset), else agent.
+ * EXECUTIVE_EMAILS; everyone else defaults to agent (least privilege).
  */
 export function effectiveStaffRole(
   email: string | null,
@@ -120,7 +120,6 @@ export function effectiveStaffRole(
     return metaRole as "executive" | "management" | "agent";
   }
   if (email && EXECUTIVE_EMAILS.has(email)) return "executive";
-  if (EXECUTIVE_EMAILS.size === 0) return "executive";
   return "agent";
 }
 

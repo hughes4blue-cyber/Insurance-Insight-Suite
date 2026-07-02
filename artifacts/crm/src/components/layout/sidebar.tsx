@@ -71,7 +71,7 @@ export function Sidebar() {
     { href: "/reports", label: "Reports", icon: BarChart3, access: "all" },
     { href: "/carriers", label: "Carriers", icon: Building2, access: "all" },
     { href: "/settings", label: "Settings", icon: Settings, access: "management" },
-    { href: "/access", label: "Access", icon: ShieldCheck, access: "executive" },
+    { href: "/access", label: "Access", icon: ShieldCheck, access: "management" },
   ];
 
   const navItems = allNavItems.filter((item) => {

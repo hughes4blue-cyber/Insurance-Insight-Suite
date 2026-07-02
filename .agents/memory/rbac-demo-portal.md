@@ -5,6 +5,14 @@ description: How roles, demo-no-login mode, Clerk provider isolation, presigned 
 
 # Roles, demo mode, portal
 
+## Least-privilege role defaulting and escalation control
+**Rule:** A verified staff-domain user with no explicit role must default to the LEAST-privileged staff role (agent), never executive — even when the bootstrap executive list is empty. Executives come only from an explicit bootstrap list or explicit metadata. A staff-role mutation endpoint must not let a non-executive assign the executive role or modify anyone who currently resolves to executive (server-side check, not just UI).
+**Why:** A prior implementation defaulted everyone to executive when the bootstrap list was unset, and let management escalate themselves/peers to executive — both broken access control. UI hiding is not sufficient; enforce server-side.
+**How to apply:** In production, ensure at least one bootstrap executive exists (env list or Clerk metadata) or the agency locks itself out of role management.
+
+## Unscoped object routes are management-only
+**Rule:** A generic private-object accessor with no per-object ACL (e.g. `GET /storage/objects/*`) must be management/executive-only. Agents and customers download files exclusively through the policy-scoped, access-checked document route so they cannot reach files outside their book by guessing object paths.
+
 ## Demo mode must not touch Clerk
 **Rule:** In demo mode (dev, `GET /api/demo/status` → `{demoMode:true}`) there is NO `ClerkProvider` mounted — the CRM renders directly with a synthetic full-access executive identity. Any component that calls a Clerk hook (`useClerk`, `useUser`, `useAuth`) will crash with "useClerk can only be used within <ClerkProvider>" if it is on the demo render path.
 **Why:** Requirement is demo = no login. `App.tsx` branches: `DemoApp` (RoleProvider only) vs `LiveApp` (ClerkProvider + gating). Shared components (sidebar, layout) render in BOTH.

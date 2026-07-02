@@ -47,10 +47,12 @@ A CRM for insurance agencies (a refined alternative to Nowcerts): manages the fu
 
 ### Roles & access control
 
-- Four roles resolved server-side per request in `artifacts/api-server/src/lib/access.ts` (`attachIdentity` middleware): `executive`, `management`, `agent`, `customer`. Staff are recognized by a verified `@affinityrisk.com` email; role/agentName overrides live in the `staff` table. Customers are non-staff users with rows in `customer_links` mapping their Clerk user id to one or more client names.
+- Four roles resolved server-side per request in `artifacts/api-server/src/lib/access.ts` (`attachIdentity` middleware): `executive`, `management`, `agent`, `customer`. Staff are recognized by a verified `@affinityrisk.com` email; role/agentName overrides live in Clerk `publicMetadata`. Customers are non-staff users with rows in `customer_links` mapping their Clerk user id to one or more client names.
+- Role defaulting is least-privilege: a verified staff-domain user with no explicit `publicMetadata.role` defaults to `agent`. Executives come only from an explicit `role` or the `EXECUTIVE_EMAILS` bootstrap list (ensure at least one bootstrap executive exists in prod, or the agency locks itself out of role management).
 - Demo mode (dev, `GET /api/demo/status` → `{demoMode:true}`): NO login. `attachIdentity` yields a full-access demo `executive` identity; frontend renders the CRM directly with no Clerk. Live/prod enforces Clerk auth + roles.
 - Guards (`access.ts`): `requireStaff` (blocks customers), `requireManagement` (executive/management only), and `agentScope`/NO_MATCH sentinel for agent book-of-business filtering. Applied across dashboard, suspenses, carriers, emails, settings, storage routers. Agents strictly see only policies/leads/suspenses for their own `agentName`.
-- Customer portal API: `GET /api/portal/policies` (agent-scoped to the caller's linked clients). Access admin (executive-only): `GET/POST/DELETE /api/access/customer-links`, `GET /api/access/staff` + `PUT /api/access/staff/:userId` (set role/agentName).
+- Customer portal API: `GET /api/portal/policies` (agent-scoped to the caller's linked clients). Access admin (management+): `GET/POST/DELETE /api/access/customer-links`, `GET /api/access/staff` + `PATCH /api/access/staff/:userId` (set role/agentName). Escalation control: non-executives cannot assign the `executive` role nor modify a user who currently resolves to executive (server-side, not just UI).
+- Generic unscoped private-object route `GET /api/storage/objects/*` is management-only (no per-object ACL). Agents/customers download documents exclusively via the policy-scoped, access-checked `GET /api/policies/:id/documents/:docId/download`.
 - Object storage (App Storage): `POST /api/storage/uploads/request-url` returns a GCS presigned PUT URL + `objectPath`; the client PUTs the file directly to GCS (raw fetch, NOT customFetch — the URL is absolute), then attaches it via `POST /api/policies/:id/documents` with `{objectPath, contentType, sizeBytes}`. `RequestUploadUrlBody` uses `size` (not `sizeBytes`). Download proxied + access-checked at `GET /api/policies/:id/documents/:docId/download`.
 - COI: `GET /api/policies/:id/coi.pdf` serves an uploaded certificate file if present, else a generated PDF fallback (`lib/coi.ts` / `buildCoiPdf`).
 
@@ -60,7 +62,7 @@ A CRM for insurance agencies (a refined alternative to Nowcerts): manages the fu
 - `artifacts/crm/src/lib/role.tsx`: `Identity` type, `RoleProvider`/`useRole`, helpers `isManagement`/`isExecutive`/`isAgent`/`isCustomer`.
 - Clerk hooks (`useClerk`/`useUser`) must ONLY be called inside components that mount under `ClerkProvider` (live mode). In demo mode there is no provider, so isolate Clerk usage in leaf components rendered only when `!identity.demoMode` (see `LiveSidebarFooter` in `components/layout/sidebar.tsx`).
 - Sidebar filters nav by role (executive/management see Executive dashboard, Settings, Access; agents do not). `StaffApp` route guards redirect agents away from management-only screens.
-- Pages: `pages/portal.tsx` (customer portal), `pages/access.tsx` (staff roles + customer link admin, executive-only).
+- Pages: `pages/portal.tsx` (customer portal), `pages/access.tsx` (staff roles + customer link admin, management+; the executive role option is hidden from non-executives).
 
 ## Product
 

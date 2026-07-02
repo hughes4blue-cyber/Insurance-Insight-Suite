@@ -22,7 +22,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { AppLayout } from "@/components/layout/app-layout";
-import { RoleProvider, useRole, isManagement, isExecutive, type Identity } from "@/lib/role";
+import { RoleProvider, useRole, isManagement, type Identity } from "@/lib/role";
 import ExecutiveDashboard from "@/pages/executive-dashboard";
 import EmployeeDashboard from "@/pages/employee-dashboard";
 import Pipeline from "@/pages/pipeline";
@@ -222,7 +222,6 @@ function ClerkQueryClientCacheInvalidator() {
 function StaffApp() {
   const identity = useRole();
   const management = isManagement(identity);
-  const executive = isExecutive(identity);
 
   return (
     <AppLayout>
@@ -247,7 +246,7 @@ function StaffApp() {
           {management ? <Settings /> : <Redirect to="/workspace" />}
         </Route>
         <Route path="/access">
-          {executive ? <AccessPage /> : <Redirect to="/workspace" />}
+          {management ? <AccessPage /> : <Redirect to="/workspace" />}
         </Route>
         <Route component={NotFound} />
       </Switch>

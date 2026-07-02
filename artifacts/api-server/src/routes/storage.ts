@@ -5,7 +5,7 @@ import {
   RequestUploadUrlResponse,
 } from "@workspace/api-zod";
 import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage";
-import { requireStaff } from "../lib/access";
+import { requireStaff, requireManagement } from "../lib/access";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
@@ -80,31 +80,19 @@ router.get("/storage/public-objects/*filePath", async (req: Request, res: Respon
 /**
  * GET /storage/objects/*
  *
- * Serve object entities from PRIVATE_OBJECT_DIR.
- * These are served from a separate path from /public-objects and can optionally
- * be protected with authentication or ACL checks based on the use case.
+ * Serve object entities from PRIVATE_OBJECT_DIR. This is a generic, unscoped
+ * accessor with no per-object ACL, so it is restricted to management/executive
+ * (who see the whole book by design). Agents and customers must download files
+ * through the policy-scoped, access-checked route
+ * (`GET /policies/:id/documents/:docId/download`) so they cannot reach
+ * documents outside their assigned book by guessing object paths.
  */
-router.get("/storage/objects/*path", requireStaff, async (req: Request, res: Response) => {
+router.get("/storage/objects/*path", requireManagement, async (req: Request, res: Response) => {
   try {
     const raw = req.params.path;
     const wildcardPath = Array.isArray(raw) ? raw.join("/") : raw;
     const objectPath = `/objects/${wildcardPath}`;
     const objectFile = await objectStorageService.getObjectEntityFile(objectPath);
-
-    // --- Protected route example (uncomment when using replit-auth) ---
-    // if (!req.isAuthenticated()) {
-    //   res.status(401).json({ error: "Unauthorized" });
-    //   return;
-    // }
-    // const canAccess = await objectStorageService.canAccessObjectEntity({
-    //   userId: req.user.id,
-    //   objectFile,
-    //   requestedPermission: ObjectPermission.READ,
-    // });
-    // if (!canAccess) {
-    //   res.status(403).json({ error: "Forbidden" });
-    //   return;
-    // }
 
     const response = await objectStorageService.downloadObject(objectFile);
 
