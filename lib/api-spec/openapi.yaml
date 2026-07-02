@@ -1130,7 +1130,9 @@ components:
         surcharges:
           type: ["number", "null"]
         paymentPlan:
-          $ref: "#/components/schemas/PaymentPlan"
+          anyOf:
+            - $ref: "#/components/schemas/PaymentPlan"
+            - type: "null"
         agencyCommissionAmount:
           type: ["number", "null"]
         agencyCommissionPercent:
@@ -1158,7 +1160,9 @@ components:
         agencyCode:
           type: ["string", "null"]
         renewalStatus:
-          $ref: "#/components/schemas/RenewalStatus"
+          anyOf:
+            - $ref: "#/components/schemas/RenewalStatus"
+            - type: "null"
         renewalPremium:
           type: ["number", "null"]
         expiringPremium:

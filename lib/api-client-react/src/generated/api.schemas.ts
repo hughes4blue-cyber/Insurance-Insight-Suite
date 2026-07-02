@@ -333,7 +333,7 @@ export interface Policy {
   fees?: number | null;
   /** @nullable */
   surcharges?: number | null;
-  paymentPlan?: PaymentPlan;
+  paymentPlan?: PaymentPlan | null;
   /** @nullable */
   agencyCommissionAmount?: number | null;
   /** @nullable */
@@ -360,7 +360,7 @@ export interface Policy {
   carrierContact?: string | null;
   /** @nullable */
   agencyCode?: string | null;
-  renewalStatus?: RenewalStatus;
+  renewalStatus?: RenewalStatus | null;
   /** @nullable */
   renewalPremium?: number | null;
   /** @nullable */
