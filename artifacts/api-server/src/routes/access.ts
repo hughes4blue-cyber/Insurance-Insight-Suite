@@ -29,8 +29,57 @@ import {
   effectiveStaffRole,
   invalidateUser,
 } from "../lib/access";
+import { sendMail } from "../lib/outlook";
+import type { Request } from "express";
 
 const router: IRouter = Router();
+
+/**
+ * Best-effort base URL of the app as reached by the browser. The API server
+ * sits behind the same shared proxy/host as the CRM, so the incoming request
+ * host is the customer-facing origin. Falls back to the first REPLIT_DOMAINS
+ * entry when the host header is unavailable.
+ */
+function appBaseUrl(req: Request): string {
+  const host = req.get("host");
+  if (host) return `${req.protocol}://${host}`;
+  const domain = (process.env.REPLIT_DOMAINS ?? "")
+    .split(",")
+    .map((d) => d.trim())
+    .filter(Boolean)[0];
+  return domain ? `https://${domain}` : "";
+}
+
+/**
+ * Email a pending-invite recipient a link to sign up for the portal. On
+ * successful sign-up (with this same email) the existing claim-on-sign-in logic
+ * binds the invite automatically. Throws if the send fails so the caller can
+ * surface the failure to staff rather than swallowing it.
+ */
+async function sendInviteEmail(req: Request, params: {
+  email: string;
+  clientName: string;
+}): Promise<void> {
+  const signUpUrl = `${appBaseUrl(req)}/sign-up`;
+  const subject = "You've been invited to the Affinity Risk client portal";
+  const body = [
+    `Hello,`,
+    ``,
+    `Affinity Risk has given you access to the client portal for ${params.clientName}.`,
+    `Through the portal you can view your policies and certificates of insurance.`,
+    ``,
+    `To get started, create your account using this email address (${params.email}):`,
+    signUpUrl,
+    ``,
+    `Once you sign up, your access is applied automatically — no further steps needed.`,
+    ``,
+    `If you weren't expecting this invitation, you can safely ignore this email.`,
+    ``,
+    `— Affinity Risk`,
+  ].join("\n");
+
+  await sendMail({ to: params.email, subject, body });
+}
 
 // All access-management routes are executive/management only.
 router.use(requireManagement);
@@ -155,7 +204,29 @@ router.post("/customer-links", async (req, res): Promise<void> => {
     return;
   }
 
-  res.status(201).json(CreateCustomerLinkResponse.parse(serializeLink(link)));
+  // For a pending invite (no Clerk account yet), email the customer a sign-up
+  // link so they can self-onboard. The invite row is already recorded, so a
+  // send failure must NOT lose the grant — instead we report the delivery
+  // outcome to staff via inviteEmailStatus rather than swallowing it.
+  let inviteEmailStatus: "sent" | "failed" | null = null;
+  if (!clerkUserId) {
+    try {
+      await sendInviteEmail(req, { email, clientName });
+      inviteEmailStatus = "sent";
+    } catch (err) {
+      req.log.error({ err }, "Failed to send customer invitation email");
+      inviteEmailStatus = "failed";
+    }
+  }
+
+  res
+    .status(201)
+    .json(
+      CreateCustomerLinkResponse.parse({
+        ...serializeLink(link),
+        inviteEmailStatus,
+      }),
+    );
 });
 
 router.patch("/customer-links/:id", async (req, res): Promise<void> => {

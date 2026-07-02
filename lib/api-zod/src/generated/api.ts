@@ -1131,7 +1131,8 @@ export const ListCustomerLinksResponseItem = zod.object({
   "clientName": zod.string(),
   "status": zod.enum(['pending', 'active']),
   "grantedBy": zod.string().nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "inviteEmailStatus": zod.union([zod.literal('sent'),zod.literal('failed'),zod.literal(null)]).nullish().describe('Set only on the create response for a pending invite: \"sent\" when the invitation email was delivered, \"failed\" when it could not be sent (the invite is still recorded). Null\/absent when no email was needed (e.g. the grant was activated immediately).')
 })
 export const ListCustomerLinksResponse = zod.array(ListCustomerLinksResponseItem)
 
@@ -1156,7 +1157,8 @@ export const CreateCustomerLinkResponse = zod.object({
   "clientName": zod.string(),
   "status": zod.enum(['pending', 'active']),
   "grantedBy": zod.string().nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "inviteEmailStatus": zod.union([zod.literal('sent'),zod.literal('failed'),zod.literal(null)]).nullish().describe('Set only on the create response for a pending invite: \"sent\" when the invitation email was delivered, \"failed\" when it could not be sent (the invite is still recorded). Null\/absent when no email was needed (e.g. the grant was activated immediately).')
 })
 
 

@@ -13,4 +13,9 @@ Staff grant customer portal access by **email + client name** (not by pasting a 
 - Two unique indexes coexist: `(email, clientKey)` and legacy `(clerkUserId, clientKey)`. Because clerkUserId is nullable, dedup must check clientKey against BOTH the email and the matched clerkUserId, and the insert must catch SQLSTATE 23505 → 400. Checking only email lets legacy rows (null email) collide on the clerkUserId index and 500.
 - Claiming a pending invite must delete (not update) a pending row whose clientKey the user already has active, or the update violates the clerkUserId unique index.
 
-**How to apply:** any new consumer of `customer_links` must handle `clerkUserId === null`. Invites are only *recorded*, not emailed (no email transport wired for this path yet).
+**How to apply:** any new consumer of `customer_links` must handle `clerkUserId === null`.
+
+## Pending invites are emailed (best-effort)
+Creating a pending invite now sends a sign-up-link email via the Outlook sender (`sendMail`). The invite row is written first; email is best-effort AFTER insert so a send failure never loses the grant. Outcome is reported to staff via the create-response `inviteEmailStatus` (`sent`/`failed`/null), not swallowed. Null = no email needed (grant activated immediately because a verified Clerk account already existed).
+
+**Why:** don't couple grant persistence to email transport; without a connected Microsoft account sends fail, but the pending invite + claim-on-sign-in must still work.

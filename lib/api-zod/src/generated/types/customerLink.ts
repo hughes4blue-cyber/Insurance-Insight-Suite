@@ -5,6 +5,7 @@
  * Insurance CRM API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CustomerLinkInviteEmailStatus } from './customerLinkInviteEmailStatus';
 import type { CustomerLinkStatus } from './customerLinkStatus';
 
 export interface CustomerLink {
@@ -19,4 +20,9 @@ export interface CustomerLink {
   /** @nullable */
   grantedBy?: string | null;
   createdAt: string;
+  /**
+     * Set only on the create response for a pending invite: "sent" when the invitation email was delivered, "failed" when it could not be sent (the invite is still recorded). Null/absent when no email was needed (e.g. the grant was activated immediately).
+     * @nullable
+     */
+  inviteEmailStatus?: CustomerLinkInviteEmailStatus;
 }

@@ -293,16 +293,22 @@ function CustomerAccess() {
           });
           setEmail("");
           setClientName("");
-          toast({
-            title:
-              link.status === "active"
-                ? "Access granted"
-                : "Invitation sent",
-            description:
-              link.status === "active"
-                ? undefined
-                : "They'll get access automatically when they sign up with this email.",
-          });
+          if (link.status === "active") {
+            toast({ title: "Access granted" });
+          } else if (link.inviteEmailStatus === "failed") {
+            toast({
+              title: "Invite saved, but email couldn't be sent",
+              description:
+                "The invite is recorded and will apply when they sign up, but the invitation email failed to send. Notify the customer manually, or check the Microsoft account connection.",
+              variant: "destructive",
+            });
+          } else {
+            toast({
+              title: "Invitation sent",
+              description:
+                "We emailed them a sign-up link. Access applies automatically once they sign up with this email.",
+            });
+          }
         },
         onError: () =>
           toast({ title: "Failed to grant access", variant: "destructive" }),
@@ -336,8 +342,9 @@ function CustomerAccess() {
       <p className="text-sm text-muted-foreground mb-4">
         Grant an insured login access to their policies. Enter the customer's
         email and the exact client name on their policies. If they already have
-        an account, access is granted right away; otherwise the invite is held
-        and applied automatically the first time they sign up with that email.
+        an account, access is granted right away; otherwise we email them a
+        sign-up link, and access applies automatically the first time they sign
+        up with that email.
       </p>
 
       <div className="bg-card rounded-md border p-4 mb-4">

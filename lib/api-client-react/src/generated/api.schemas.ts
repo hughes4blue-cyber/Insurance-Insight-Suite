@@ -46,6 +46,18 @@ export const CustomerLinkStatus = {
   active: 'active',
 } as const;
 
+/**
+ * Set only on the create response for a pending invite: "sent" when the invitation email was delivered, "failed" when it could not be sent (the invite is still recorded). Null/absent when no email was needed (e.g. the grant was activated immediately).
+ * @nullable
+ */
+export type CustomerLinkInviteEmailStatus = typeof CustomerLinkInviteEmailStatus[keyof typeof CustomerLinkInviteEmailStatus] | null;
+
+
+export const CustomerLinkInviteEmailStatus = {
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
 export interface CustomerLink {
   id: number;
   /** @nullable */
@@ -58,6 +70,11 @@ export interface CustomerLink {
   /** @nullable */
   grantedBy?: string | null;
   createdAt: string;
+  /**
+     * Set only on the create response for a pending invite: "sent" when the invitation email was delivered, "failed" when it could not be sent (the invite is still recorded). Null/absent when no email was needed (e.g. the grant was activated immediately).
+     * @nullable
+     */
+  inviteEmailStatus?: CustomerLinkInviteEmailStatus;
 }
 
 export interface CustomerLinkInput {
