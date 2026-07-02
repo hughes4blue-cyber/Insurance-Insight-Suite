@@ -13,6 +13,100 @@ export interface Error {
   error: string;
 }
 
+export type IdentityRole = typeof IdentityRole[keyof typeof IdentityRole];
+
+
+export const IdentityRole = {
+  executive: 'executive',
+  management: 'management',
+  agent: 'agent',
+  customer: 'customer',
+} as const;
+
+export interface LinkedClient {
+  clientKey: string;
+  clientName: string;
+}
+
+export interface Identity {
+  role: IdentityRole;
+  demoMode: boolean;
+  /** @nullable */
+  agentName?: string | null;
+  /** @nullable */
+  email?: string | null;
+  clients?: LinkedClient[];
+}
+
+export interface CustomerLink {
+  id: number;
+  clerkUserId: string;
+  clientKey: string;
+  clientName: string;
+  /** @nullable */
+  grantedBy?: string | null;
+  createdAt: string;
+}
+
+export interface CustomerLinkInput {
+  /** @minLength 1 */
+  clerkUserId: string;
+  /** @minLength 1 */
+  clientName: string;
+}
+
+export type StaffUserRole = typeof StaffUserRole[keyof typeof StaffUserRole];
+
+
+export const StaffUserRole = {
+  executive: 'executive',
+  management: 'management',
+  agent: 'agent',
+} as const;
+
+export interface StaffUser {
+  userId: string;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  firstName?: string | null;
+  /** @nullable */
+  lastName?: string | null;
+  role: StaffUserRole;
+  /** @nullable */
+  agentName?: string | null;
+}
+
+export type StaffRoleInputRole = typeof StaffRoleInputRole[keyof typeof StaffRoleInputRole];
+
+
+export const StaffRoleInputRole = {
+  executive: 'executive',
+  management: 'management',
+  agent: 'agent',
+} as const;
+
+export interface StaffRoleInput {
+  role: StaffRoleInputRole;
+  /** @nullable */
+  agentName?: string | null;
+}
+
+export interface UploadUrlRequest {
+  /** @minLength 1 */
+  name: string;
+  /** @minimum 1 */
+  size: number;
+  /** @minLength 1 */
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  metadata?: UploadUrlRequest;
+}
+
 export interface DemoStatus {
   demoMode: boolean;
 }
@@ -470,6 +564,12 @@ export interface Document {
   type: string;
   /** @nullable */
   description?: string | null;
+  /** @nullable */
+  objectPath?: string | null;
+  /** @nullable */
+  contentType?: string | null;
+  /** @nullable */
+  sizeBytes?: number | null;
   createdAt: string;
 }
 
@@ -479,6 +579,10 @@ export interface DocumentInput {
   /** @minLength 1 */
   type: string;
   description?: string;
+  objectPath?: string;
+  contentType?: string;
+  /** @minimum 0 */
+  sizeBytes?: number;
 }
 
 export interface Carrier {

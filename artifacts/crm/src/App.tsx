@@ -17,10 +17,12 @@ import {
   Router as WouterRouter,
 } from "wouter";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { useGetDemoStatus, useGetIdentity } from "@workspace/api-client-react";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { AppLayout } from "@/components/layout/app-layout";
+import { RoleProvider, useRole, isManagement, isExecutive, type Identity } from "@/lib/role";
 import ExecutiveDashboard from "@/pages/executive-dashboard";
 import EmployeeDashboard from "@/pages/employee-dashboard";
 import Pipeline from "@/pages/pipeline";
@@ -35,6 +37,8 @@ import CalendarPage from "@/pages/calendar";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import Carriers from "@/pages/carriers";
+import AccessPage from "@/pages/access";
+import CustomerPortal from "@/pages/portal";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -60,6 +64,14 @@ function stripBase(path: string): string {
 if (!clerkPubKey) {
   throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY in .env file");
 }
+
+const DEMO_IDENTITY: Identity = {
+  role: "executive",
+  demoMode: true,
+  agentName: null,
+  email: null,
+  clients: [],
+};
 
 const clerkAppearance = {
   theme: shadcn,
@@ -169,6 +181,18 @@ function Landing() {
   );
 }
 
+function Splash() {
+  return (
+    <div className="flex min-h-[100dvh] items-center justify-center bg-background">
+      <img
+        src={`${basePath}/logo.svg`}
+        alt="Affinity Risk"
+        className="h-10 w-auto animate-pulse opacity-70"
+      />
+    </div>
+  );
+}
+
 // Clears the query cache when the signed-in user changes so no data leaks
 // between accounts.
 function ClerkQueryClientCacheInvalidator() {
@@ -193,11 +217,19 @@ function ClerkQueryClientCacheInvalidator() {
   return null;
 }
 
-function ProtectedApp() {
+// Staff CRM. Routes are gated by role: agents are redirected away from
+// management-only screens (executive dashboard, settings, access).
+function StaffApp() {
+  const identity = useRole();
+  const management = isManagement(identity);
+  const executive = isExecutive(identity);
+
   return (
     <AppLayout>
       <Switch>
-        <Route path="/" component={ExecutiveDashboard} />
+        <Route path="/">
+          {management ? <ExecutiveDashboard /> : <Redirect to="/workspace" />}
+        </Route>
         <Route path="/workspace" component={EmployeeDashboard} />
         <Route path="/pipeline" component={Pipeline} />
         <Route path="/leads" component={LeadsList} />
@@ -211,10 +243,46 @@ function ProtectedApp() {
         <Route path="/calendar" component={CalendarPage} />
         <Route path="/reports" component={Reports} />
         <Route path="/carriers" component={Carriers} />
-        <Route path="/settings" component={Settings} />
+        <Route path="/settings">
+          {management ? <Settings /> : <Redirect to="/workspace" />}
+        </Route>
+        <Route path="/access">
+          {executive ? <AccessPage /> : <Redirect to="/workspace" />}
+        </Route>
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
+  );
+}
+
+// Signed-in live-mode router: resolves the caller's identity, then renders the
+// staff CRM or the customer portal accordingly.
+function AuthedApp() {
+  const { data: identity, isLoading, isError } = useGetIdentity();
+
+  if (isLoading) return <Splash />;
+  if (isError || !identity) return <SignedOutRoutes />;
+
+  const resolved: Identity = {
+    role: identity.role,
+    demoMode: identity.demoMode,
+    agentName: identity.agentName ?? null,
+    email: identity.email ?? null,
+    clients: identity.clients ?? [],
+  };
+
+  if (resolved.role === "customer") {
+    return (
+      <RoleProvider value={resolved}>
+        <CustomerPortal />
+      </RoleProvider>
+    );
+  }
+
+  return (
+    <RoleProvider value={resolved}>
+      <StaffApp />
+    </RoleProvider>
   );
 }
 
@@ -229,7 +297,17 @@ function SignedOutRoutes() {
   );
 }
 
-function AppContent() {
+// Demo mode (dev): no login required, full-access executive identity.
+function DemoApp() {
+  return (
+    <RoleProvider value={DEMO_IDENTITY}>
+      <StaffApp />
+    </RoleProvider>
+  );
+}
+
+// Live mode: Clerk-gated authentication with role-based routing.
+function LiveApp() {
   const [, setLocation] = useLocation();
 
   return (
@@ -256,34 +334,42 @@ function AppContent() {
       routerPush={(to) => setLocation(stripBase(to))}
       routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
-      <QueryClientProvider client={queryClient}>
-        <ClerkQueryClientCacheInvalidator />
-        <TooltipProvider>
-          <Switch>
-            <Route path="/sign-in/*?" component={SignInPage} />
-            <Route path="/sign-up/*?" component={SignUpPage} />
-            <Route>
-              <>
-                <Show when="signed-in">
-                  <ProtectedApp />
-                </Show>
-                <Show when="signed-out">
-                  <SignedOutRoutes />
-                </Show>
-              </>
-            </Route>
-          </Switch>
-          <Toaster />
-        </TooltipProvider>
-      </QueryClientProvider>
+      <ClerkQueryClientCacheInvalidator />
+      <Switch>
+        <Route path="/sign-in/*?" component={SignInPage} />
+        <Route path="/sign-up/*?" component={SignUpPage} />
+        <Route>
+          <>
+            <Show when="signed-in">
+              <AuthedApp />
+            </Show>
+            <Show when="signed-out">
+              <SignedOutRoutes />
+            </Show>
+          </>
+        </Route>
+      </Switch>
     </ClerkProvider>
   );
+}
+
+function AppContent() {
+  const { data: demoStatus, isLoading } = useGetDemoStatus();
+
+  if (isLoading) return <Splash />;
+
+  return demoStatus?.demoMode ? <DemoApp /> : <LiveApp />;
 }
 
 function App() {
   return (
     <WouterRouter base={basePath}>
-      <AppContent />
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <AppContent />
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
     </WouterRouter>
   );
 }

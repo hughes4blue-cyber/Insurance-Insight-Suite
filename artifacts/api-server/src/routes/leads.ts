@@ -13,14 +13,22 @@ import {
   UpdateLeadResponse,
   DeleteLeadParams,
 } from "@workspace/api-zod";
+import { requireStaff, isAgent, scopeLeads } from "../lib/access";
 
 const router: IRouter = Router();
+
+// Leads are staff-only; customers never reach the CRM lead surface.
+router.use(requireStaff);
 
 type LeadRow = typeof leadsTable.$inferSelect;
 const serialize = (r: LeadRow) => ({
   ...r,
   createdAt: r.createdAt.toISOString(),
 });
+
+/** Agents may only act on leads in their own book. */
+const agentBlocked = (req: { identity?: import("../lib/access").Identity }, lead: LeadRow) =>
+  isAgent(req.identity) && lead.agentName !== req.identity?.agentName;
 
 router.get("/leads", async (req, res): Promise<void> => {
   const query = ListLeadsQueryParams.safeParse(req.query);
@@ -50,7 +58,7 @@ router.get("/leads", async (req, res): Promise<void> => {
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(desc(leadsTable.createdAt));
 
-  res.json(ListLeadsResponse.parse(rows.map(serialize)));
+  res.json(ListLeadsResponse.parse(scopeLeads(req.identity, rows).map(serialize)));
 });
 
 router.post("/leads", async (req, res): Promise<void> => {
@@ -76,7 +84,7 @@ router.get("/leads/:id", async (req, res): Promise<void> => {
     .from(leadsTable)
     .where(eq(leadsTable.id, params.data.id));
 
-  if (!lead) {
+  if (!lead || agentBlocked(req, lead)) {
     res.status(404).json({ error: "Lead not found" });
     return;
   }
@@ -97,16 +105,20 @@ router.patch("/leads/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  const [existing] = await db
+    .select()
+    .from(leadsTable)
+    .where(eq(leadsTable.id, params.data.id));
+  if (!existing || agentBlocked(req, existing)) {
+    res.status(404).json({ error: "Lead not found" });
+    return;
+  }
+
   const [lead] = await db
     .update(leadsTable)
     .set(parsed.data)
     .where(eq(leadsTable.id, params.data.id))
     .returning();
-
-  if (!lead) {
-    res.status(404).json({ error: "Lead not found" });
-    return;
-  }
 
   res.json(UpdateLeadResponse.parse(serialize(lead)));
 });
@@ -115,6 +127,15 @@ router.delete("/leads/:id", async (req, res): Promise<void> => {
   const params = DeleteLeadParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [existing] = await db
+    .select()
+    .from(leadsTable)
+    .where(eq(leadsTable.id, params.data.id));
+  if (!existing || agentBlocked(req, existing)) {
+    res.status(404).json({ error: "Lead not found" });
     return;
   }
 

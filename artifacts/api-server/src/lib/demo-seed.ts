@@ -583,9 +583,17 @@ export async function seedDemoData(): Promise<DemoSeedCounts> {
   };
 }
 
-/** Whether demo mode (seed/reset endpoints and the UI banner) is enabled. */
-export const isDemoModeEnabled = (): boolean =>
-  process.env.DEMO_MODE !== "false";
+/**
+ * Whether demo mode (open access, seed/reset endpoints, UI banner) is enabled.
+ * Secure by default: never on in production unless DEMO_MODE is explicitly
+ * "true". Outside production it stays on unless explicitly disabled with
+ * DEMO_MODE="false".
+ */
+export const isDemoModeEnabled = (): boolean => {
+  if (process.env.DEMO_MODE === "true") return true;
+  if (process.env.DEMO_MODE === "false") return false;
+  return process.env.NODE_ENV !== "production";
+};
 
 /**
  * Seed the demo dataset on startup when demo mode is on and the database has no

@@ -9,6 +9,9 @@ export const documentsTable = pgTable("documents", {
   name: text("name").notNull(),
   type: text("type").notNull(),
   description: text("description"),
+  objectPath: text("object_path"),
+  contentType: text("content_type"),
+  sizeBytes: integer("size_bytes"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

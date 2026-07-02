@@ -17,8 +17,18 @@ import {
   GetRenewalReportResponse,
   GetRenewalReportQueryParams,
 } from "@workspace/api-zod";
+import { requireStaff, requireManagement, isAgent } from "../lib/access";
 
 const router: IRouter = Router();
+
+// Dashboards are staff-only; customers never see agency-wide metrics.
+router.use(requireStaff);
+
+// Sentinel agent name that matches no rows, used to fully scope out an agent
+// who has no agentName assigned yet.
+const NO_MATCH = "\u0000__no_agent__";
+const agentScope = (req: { identity?: import("../lib/access").Identity }) =>
+  req.identity?.agentName ?? NO_MATCH;
 
 const CHANNELS = ["broker", "retail", "last_mile_embedded"] as const;
 const CLIENT_TYPES = ["transportation", "traditional_commercial"] as const;
@@ -45,7 +55,7 @@ const pickCanonicalName = (counts: Map<string, number>): string =>
     (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
   )[0][0];
 
-router.get("/dashboard/executive", async (_req, res): Promise<void> => {
+router.get("/dashboard/executive", requireManagement, async (_req, res): Promise<void> => {
   const policies = await db.select().from(policiesTable);
   const leads = await db.select().from(leadsTable);
 
@@ -189,7 +199,8 @@ router.get("/dashboard/employee", async (req, res): Promise<void> => {
     return;
   }
 
-  const { agentName } = query.data;
+  // Agents are always scoped to their own book, ignoring any query override.
+  const agentName = isAgent(req.identity) ? agentScope(req) : query.data.agentName;
   const allLeads = await db
     .select()
     .from(leadsTable)
@@ -282,10 +293,13 @@ router.get("/dashboard/pipeline", async (req, res): Promise<void> => {
   if (channel) conditions.push(eq(leadsTable.channel, channel));
   if (clientType) conditions.push(eq(leadsTable.clientType, clientType));
 
-  const leads = await db
+  const allPipelineLeads = await db
     .select()
     .from(leadsTable)
     .where(conditions.length ? and(...conditions) : undefined);
+  const leads = isAgent(req.identity)
+    ? allPipelineLeads.filter((l) => l.agentName === agentScope(req))
+    : allPipelineLeads;
 
   const stages = PIPELINE_STAGES.map((stage) => {
     const stageLeads = leads.filter((l) => l.stage === stage);
@@ -321,8 +335,11 @@ router.get("/dashboard/pipeline", async (req, res): Promise<void> => {
   );
 });
 
-router.get("/dashboard/renewals", async (_req, res): Promise<void> => {
-  const policies = await db.select().from(policiesTable);
+router.get("/dashboard/renewals", async (req, res): Promise<void> => {
+  const allPolicies = await db.select().from(policiesTable);
+  const policies = isAgent(req.identity)
+    ? allPolicies.filter((p) => p.agent === agentScope(req))
+    : allPolicies;
 
   const todayStr = new Date().toISOString().slice(0, 10);
   const horizon = new Date();
@@ -385,11 +402,18 @@ router.get("/dashboard/renewal-report", async (req, res): Promise<void> => {
   }
   const { coverageLine } = query.data;
 
-  const allSuspenses = await db
+  const allSuspensesRaw = await db
     .select()
     .from(suspensesTable)
     .orderBy(asc(suspensesTable.dueDate));
-  const allPolicies = await db.select().from(policiesTable);
+  const allPoliciesRaw = await db.select().from(policiesTable);
+  const scopedAgent = isAgent(req.identity) ? agentScope(req) : null;
+  const allSuspenses = scopedAgent
+    ? allSuspensesRaw.filter((s) => s.agentName === scopedAgent)
+    : allSuspensesRaw;
+  const allPolicies = scopedAgent
+    ? allPoliciesRaw.filter((p) => p.agent === scopedAgent)
+    : allPoliciesRaw;
   const policyMap = new Map(allPolicies.map((p) => [p.id, p]));
 
   const availableCoverageLines = Array.from(

@@ -6,8 +6,12 @@ import {
   UpdateColorSettingsBody,
   UpdateColorSettingsResponse,
 } from "@workspace/api-zod";
+import { requireStaff, requireManagement } from "../lib/access";
 
 const router: IRouter = Router();
+
+// All staff can read color thresholds; only management can change them.
+router.use(requireStaff);
 
 const SETTINGS_ID = 1;
 
@@ -34,7 +38,7 @@ router.get("/settings/colors", async (_req, res): Promise<void> => {
   );
 });
 
-router.put("/settings/colors", async (req, res): Promise<void> => {
+router.put("/settings/colors", requireManagement, async (req, res): Promise<void> => {
   const parsed = UpdateColorSettingsBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });

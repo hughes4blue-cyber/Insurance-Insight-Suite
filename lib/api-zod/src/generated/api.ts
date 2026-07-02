@@ -629,6 +629,9 @@ export const ListPolicyDocumentsResponseItem = zod.object({
   "name": zod.string(),
   "type": zod.string(),
   "description": zod.string().nullish(),
+  "objectPath": zod.string().nullish(),
+  "contentType": zod.string().nullish(),
+  "sizeBytes": zod.number().nullish(),
   "createdAt": zod.string()
 })
 export const ListPolicyDocumentsResponse = zod.array(ListPolicyDocumentsResponseItem)
@@ -643,12 +646,17 @@ export const CreatePolicyDocumentParams = zod.object({
 
 
 
+export const createPolicyDocumentBodySizeBytesMin = 0;
+
 
 
 export const CreatePolicyDocumentBody = zod.object({
   "name": zod.string().min(1),
   "type": zod.string().min(1),
-  "description": zod.string().optional()
+  "description": zod.string().optional(),
+  "objectPath": zod.string().optional(),
+  "contentType": zod.string().optional(),
+  "sizeBytes": zod.number().min(createPolicyDocumentBodySizeBytesMin).optional()
 })
 
 export const CreatePolicyDocumentResponse = zod.object({
@@ -657,6 +665,9 @@ export const CreatePolicyDocumentResponse = zod.object({
   "name": zod.string(),
   "type": zod.string(),
   "description": zod.string().nullish(),
+  "objectPath": zod.string().nullish(),
+  "contentType": zod.string().nullish(),
+  "sizeBytes": zod.number().nullish(),
   "createdAt": zod.string()
 })
 
@@ -1092,5 +1103,189 @@ export const GetEmailConnectionStatusResponse = zod.object({
   "email": zod.string().nullish(),
   "name": zod.string().nullish()
 })
+
+
+/**
+ * @summary Resolved identity and role for the current session
+ */
+export const GetIdentityResponse = zod.object({
+  "role": zod.enum(['executive', 'management', 'agent', 'customer']),
+  "demoMode": zod.boolean(),
+  "agentName": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "clients": zod.array(zod.object({
+  "clientKey": zod.string(),
+  "clientName": zod.string()
+})).optional()
+})
+
+
+/**
+ * @summary List all customer-to-client access grants
+ */
+export const ListCustomerLinksResponseItem = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string(),
+  "clientKey": zod.string(),
+  "clientName": zod.string(),
+  "grantedBy": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListCustomerLinksResponse = zod.array(ListCustomerLinksResponseItem)
+
+
+/**
+ * @summary Grant a customer login access to a client account
+ */
+
+
+
+
+export const CreateCustomerLinkBody = zod.object({
+  "clerkUserId": zod.string().min(1),
+  "clientName": zod.string().min(1)
+})
+
+export const CreateCustomerLinkResponse = zod.object({
+  "id": zod.number(),
+  "clerkUserId": zod.string(),
+  "clientKey": zod.string(),
+  "clientName": zod.string(),
+  "grantedBy": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Revoke a customer's access to a client account
+ */
+export const DeleteCustomerLinkParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteCustomerLinkResponse = zod.void()
+
+
+/**
+ * @summary List agency staff and their roles
+ */
+export const ListStaffResponseItem = zod.object({
+  "userId": zod.string(),
+  "email": zod.string().nullish(),
+  "firstName": zod.string().nullish(),
+  "lastName": zod.string().nullish(),
+  "role": zod.enum(['executive', 'management', 'agent']),
+  "agentName": zod.string().nullish()
+})
+export const ListStaffResponse = zod.array(ListStaffResponseItem)
+
+
+/**
+ * @summary Assign a staff member's role and agent name
+ */
+export const SetStaffRoleParams = zod.object({
+  "userId": zod.coerce.string()
+})
+
+export const SetStaffRoleBody = zod.object({
+  "role": zod.enum(['executive', 'management', 'agent']),
+  "agentName": zod.string().nullish()
+})
+
+export const SetStaffRoleResponse = zod.object({
+  "userId": zod.string(),
+  "email": zod.string().nullish(),
+  "firstName": zod.string().nullish(),
+  "lastName": zod.string().nullish(),
+  "role": zod.enum(['executive', 'management', 'agent']),
+  "agentName": zod.string().nullish()
+})
+
+
+/**
+ * @summary Policies visible to the signed-in customer
+ */
+export const ListPortalPoliciesResponseItem = zod.object({
+  "id": zod.number(),
+  "policyNumber": zod.string(),
+  "type": zod.string(),
+  "clientName": zod.string(),
+  "leadId": zod.number().nullish(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
+  "clientType": zod.enum(['transportation', 'traditional_commercial']),
+  "classCode": zod.string().nullish(),
+  "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']),
+  "effectiveDate": zod.string().nullish(),
+  "expirationDate": zod.string().nullish(),
+  "carrier": zod.string().nullish(),
+  "agent": zod.string().nullish(),
+  "annualPremium": zod.number().nullish(),
+  "taxes": zod.number().nullish(),
+  "fees": zod.number().nullish(),
+  "surcharges": zod.number().nullish(),
+  "paymentPlan": zod.union([zod.enum(['paid_in_full', 'installments']),zod.null()]).optional(),
+  "agencyCommissionAmount": zod.number().nullish(),
+  "agencyCommissionPercent": zod.number().nullish(),
+  "premiumCollected": zod.number().nullish(),
+  "balance": zod.number().nullish(),
+  "pastDueBalance": zod.number().nullish(),
+  "limits": zod.string().nullish(),
+  "deductibles": zod.string().nullish(),
+  "endorsements": zod.string().nullish(),
+  "additionalInsureds": zod.string().nullish(),
+  "underwriter": zod.string().nullish(),
+  "underwriterEmail": zod.string().nullish(),
+  "carrierContact": zod.string().nullish(),
+  "agencyCode": zod.string().nullish(),
+  "renewalStatus": zod.union([zod.enum(['pending', 'marketing', 'renewed', 'lost']),zod.null()]).optional(),
+  "renewalPremium": zod.number().nullish(),
+  "expiringPremium": zod.number().nullish(),
+  "renewalIncreasePercent": zod.number().nullish(),
+  "renewalNotes": zod.string().nullish(),
+  "atRisk": zod.boolean().optional(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+export const ListPortalPoliciesResponse = zod.array(ListPortalPoliciesResponseItem)
+
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+
+
+
+
+
+export const RequestUploadUrlBody = zod.object({
+  "name": zod.string().min(1),
+  "size": zod.number().min(1),
+  "contentType": zod.string().min(1)
+})
+
+
+
+
+
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.string().url(),
+  "objectPath": zod.string(),
+  "metadata": zod.object({
+  "name": zod.string().min(1),
+  "size": zod.number().min(1),
+  "contentType": zod.string().min(1)
+}).optional()
+})
+
+
+/**
+ * @summary Serve an object entity from PRIVATE_OBJECT_DIR
+ */
+export const GetStorageObjectParams = zod.object({
+  "objectPath": zod.coerce.string()
+})
+
+export const GetStorageObjectResponse = zod.unknown()
 
 

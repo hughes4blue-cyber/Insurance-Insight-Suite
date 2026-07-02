@@ -44,7 +44,23 @@ A CRM for insurance agencies (a refined alternative to Nowcerts): manages the fu
 - Server: `artifacts/api-server/src/app.ts` trusts the proxy, mounts the Clerk proxy path before body parsers, applies `clerkMiddleware`, tightened CORS (Replit domains + localhost + no-origin), and a 300/min rate limiter. `src/middlewares/auth.ts` exposes `requireAuth` (via `getAuth`) and `machineIngestGuard` (x-api-key `INGEST_API_KEY`, fail-closed, allows ONLY `POST /leads` for machine ingest). `routes/index.ts`: `/healthz` public; all data routers behind `machineIngestGuard` + `requireAuth`.
 - Client: `App.tsx` wraps everything in `ClerkProvider` (verbatim `publishableKeyFromHost` + `VITE_CLERK_PROXY_URL` wiring, no NODE_ENV gates). Public Landing at `/`, `/sign-in/*?` + `/sign-up/*?` Clerk pages, CRM gated behind `<Show when="signed-in">`; signed-out users hitting protected paths redirect to `/`. Query cache is cleared on user change to prevent cross-account data leaks. Branded Clerk appearance uses `@clerk/themes` shadcn theme (`cssLayerName: "clerk"`, `optimize:false` in Tailwind); logo at `public/logo.svg`. Logout + current user shown in the sidebar footer.
 - Machine ingest (`INGEST_API_KEY`) is deferred until Fleetlytics goes live; demo mode is currently on.
-- Roles (admin/agent/insured) + insured-portal data isolation are NOT yet built — future scope, confirm before implementing customer-facing insured screens.
+
+### Roles & access control
+
+- Four roles resolved server-side per request in `artifacts/api-server/src/lib/access.ts` (`attachIdentity` middleware): `executive`, `management`, `agent`, `customer`. Staff are recognized by a verified `@affinityrisk.com` email; role/agentName overrides live in the `staff` table. Customers are non-staff users with rows in `customer_links` mapping their Clerk user id to one or more client names.
+- Demo mode (dev, `GET /api/demo/status` → `{demoMode:true}`): NO login. `attachIdentity` yields a full-access demo `executive` identity; frontend renders the CRM directly with no Clerk. Live/prod enforces Clerk auth + roles.
+- Guards (`access.ts`): `requireStaff` (blocks customers), `requireManagement` (executive/management only), and `agentScope`/NO_MATCH sentinel for agent book-of-business filtering. Applied across dashboard, suspenses, carriers, emails, settings, storage routers. Agents strictly see only policies/leads/suspenses for their own `agentName`.
+- Customer portal API: `GET /api/portal/policies` (agent-scoped to the caller's linked clients). Access admin (executive-only): `GET/POST/DELETE /api/access/customer-links`, `GET /api/access/staff` + `PUT /api/access/staff/:userId` (set role/agentName).
+- Object storage (App Storage): `POST /api/storage/uploads/request-url` returns a GCS presigned PUT URL + `objectPath`; the client PUTs the file directly to GCS (raw fetch, NOT customFetch — the URL is absolute), then attaches it via `POST /api/policies/:id/documents` with `{objectPath, contentType, sizeBytes}`. `RequestUploadUrlBody` uses `size` (not `sizeBytes`). Download proxied + access-checked at `GET /api/policies/:id/documents/:docId/download`.
+- COI: `GET /api/policies/:id/coi.pdf` serves an uploaded certificate file if present, else a generated PDF fallback (`lib/coi.ts` / `buildCoiPdf`).
+
+### Frontend role wiring
+
+- `artifacts/crm/src/App.tsx`: `QueryClientProvider` outermost; `AppContent` fetches `useGetDemoStatus`. Demo → `DemoApp` (RoleProvider with demo executive, no Clerk). Live → `LiveApp` (ClerkProvider + gating): signed-in fetches `useGetIdentity`; `customer` role → `CustomerPortal`, staff → `StaffApp`. Query cache cleared on Clerk user change.
+- `artifacts/crm/src/lib/role.tsx`: `Identity` type, `RoleProvider`/`useRole`, helpers `isManagement`/`isExecutive`/`isAgent`/`isCustomer`.
+- Clerk hooks (`useClerk`/`useUser`) must ONLY be called inside components that mount under `ClerkProvider` (live mode). In demo mode there is no provider, so isolate Clerk usage in leaf components rendered only when `!identity.demoMode` (see `LiveSidebarFooter` in `components/layout/sidebar.tsx`).
+- Sidebar filters nav by role (executive/management see Executive dashboard, Settings, Access; agents do not). `StaffApp` route guards redirect agents away from management-only screens.
+- Pages: `pages/portal.tsx` (customer portal), `pages/access.tsx` (staff roles + customer link admin, executive-only).
 
 ## Product
 

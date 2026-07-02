@@ -1,0 +1,352 @@
+import { useState } from "react";
+import {
+  useListStaff,
+  useSetStaffRole,
+  useListCustomerLinks,
+  useCreateCustomerLink,
+  useDeleteCustomerLink,
+  getListStaffQueryKey,
+  getListCustomerLinksQueryKey,
+} from "@workspace/api-client-react";
+import { format } from "date-fns";
+import { Loader2, Trash2, UserPlus, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
+
+const STAFF_ROLES = [
+  { value: "executive", label: "Executive" },
+  { value: "management", label: "Management" },
+  { value: "agent", label: "Agent" },
+] as const;
+
+function StaffRoles() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { data: staff, isLoading } = useListStaff({
+    query: { queryKey: getListStaffQueryKey() },
+  });
+  const setRole = useSetStaffRole();
+
+  const [drafts, setDrafts] = useState<
+    Record<string, { role: string; agentName: string }>
+  >({});
+
+  const draftFor = (
+    userId: string,
+    role: string,
+    agentName: string | null | undefined,
+  ) => drafts[userId] ?? { role, agentName: agentName ?? "" };
+
+  const onSave = (userId: string) => {
+    const draft = drafts[userId];
+    if (!draft) return;
+    setRole.mutate(
+      {
+        userId,
+        data: {
+          role: draft.role as "executive" | "management" | "agent",
+          agentName: draft.agentName.trim() || null,
+        },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getListStaffQueryKey() });
+          setDrafts((d) => {
+            const next = { ...d };
+            delete next[userId];
+            return next;
+          });
+          toast({ title: "Role updated" });
+        },
+        onError: () =>
+          toast({ title: "Failed to update role", variant: "destructive" }),
+      },
+    );
+  };
+
+  return (
+    <section>
+      <div className="flex items-center gap-2 mb-1">
+        <ShieldCheck className="w-5 h-5 text-primary" />
+        <h2 className="text-lg font-semibold">Staff Roles</h2>
+      </div>
+      <p className="text-sm text-muted-foreground mb-4">
+        Assign roles to agency staff. Agents are limited to their own book of
+        business; management and executives see the full agency.
+      </p>
+      <div className="bg-card rounded-md border">
+        {isLoading ? (
+          <div className="p-4 text-sm text-muted-foreground">Loading…</div>
+        ) : !staff || staff.length === 0 ? (
+          <div className="p-4 text-sm text-muted-foreground">
+            No staff members found.
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead>Agent Name</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {staff.map((member) => {
+                const draft = draftFor(
+                  member.userId,
+                  member.role,
+                  member.agentName,
+                );
+                const dirty = !!drafts[member.userId];
+                const name =
+                  [member.firstName, member.lastName]
+                    .filter(Boolean)
+                    .join(" ") || "—";
+                return (
+                  <TableRow key={member.userId}>
+                    <TableCell className="font-medium">{name}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {member.email || "—"}
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={draft.role}
+                        onValueChange={(role) =>
+                          setDrafts((d) => ({
+                            ...d,
+                            [member.userId]: { ...draft, role },
+                          }))
+                        }
+                      >
+                        <SelectTrigger className="w-36">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {STAFF_ROLES.map((r) => (
+                            <SelectItem key={r.value} value={r.value}>
+                              {r.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        className="w-44"
+                        placeholder="e.g. Jane Smith"
+                        value={draft.agentName}
+                        onChange={(e) =>
+                          setDrafts((d) => ({
+                            ...d,
+                            [member.userId]: {
+                              ...draft,
+                              agentName: e.target.value,
+                            },
+                          }))
+                        }
+                      />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        size="sm"
+                        disabled={!dirty || setRole.isPending}
+                        onClick={() => onSave(member.userId)}
+                      >
+                        {setRole.isPending ? (
+                          <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                        ) : null}
+                        Save
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function CustomerAccess() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { data: links, isLoading } = useListCustomerLinks({
+    query: { queryKey: getListCustomerLinksQueryKey() },
+  });
+  const createLink = useCreateCustomerLink();
+  const deleteLink = useDeleteCustomerLink();
+
+  const [clerkUserId, setClerkUserId] = useState("");
+  const [clientName, setClientName] = useState("");
+
+  const onGrant = () => {
+    if (!clerkUserId.trim() || !clientName.trim()) return;
+    createLink.mutate(
+      {
+        data: {
+          clerkUserId: clerkUserId.trim(),
+          clientName: clientName.trim(),
+        },
+      },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey: getListCustomerLinksQueryKey(),
+          });
+          setClerkUserId("");
+          setClientName("");
+          toast({ title: "Access granted" });
+        },
+        onError: () =>
+          toast({ title: "Failed to grant access", variant: "destructive" }),
+      },
+    );
+  };
+
+  const onRevoke = (id: number) => {
+    if (!confirm("Revoke this customer's access?")) return;
+    deleteLink.mutate(
+      { id },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({
+            queryKey: getListCustomerLinksQueryKey(),
+          });
+          toast({ title: "Access revoked" });
+        },
+        onError: () =>
+          toast({ title: "Failed to revoke access", variant: "destructive" }),
+      },
+    );
+  };
+
+  return (
+    <section className="mt-10">
+      <div className="flex items-center gap-2 mb-1">
+        <UserPlus className="w-5 h-5 text-primary" />
+        <h2 className="text-lg font-semibold">Customer Access</h2>
+      </div>
+      <p className="text-sm text-muted-foreground mb-4">
+        Grant an insured login access to their policies. Customer access is
+        invite-only: paste the customer's Clerk user ID and the exact client
+        name on their policies.
+      </p>
+
+      <div className="bg-card rounded-md border p-4 mb-4">
+        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <div>
+            <label className="text-sm font-medium">Clerk User ID</label>
+            <Input
+              className="mt-1"
+              placeholder="user_..."
+              value={clerkUserId}
+              onChange={(e) => setClerkUserId(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium">Client Name</label>
+            <Input
+              className="mt-1"
+              placeholder="Exact name on policy"
+              value={clientName}
+              onChange={(e) => setClientName(e.target.value)}
+            />
+          </div>
+          <Button
+            onClick={onGrant}
+            disabled={
+              !clerkUserId.trim() || !clientName.trim() || createLink.isPending
+            }
+          >
+            {createLink.isPending ? (
+              <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+            ) : null}
+            Grant Access
+          </Button>
+        </div>
+      </div>
+
+      <div className="bg-card rounded-md border">
+        {isLoading ? (
+          <div className="p-4 text-sm text-muted-foreground">Loading…</div>
+        ) : !links || links.length === 0 ? (
+          <div className="p-4 text-sm text-muted-foreground">
+            No customer access grants yet.
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Client Name</TableHead>
+                <TableHead>Clerk User ID</TableHead>
+                <TableHead>Granted</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {links.map((link) => (
+                <TableRow key={link.id}>
+                  <TableCell className="font-medium">
+                    {link.clientName}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground font-mono text-xs">
+                    {link.clerkUserId}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {format(new Date(link.createdAt), "MMM d, yyyy")}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => onRevoke(link.id)}
+                      className="h-8 w-8 text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default function AccessPage() {
+  return (
+    <div className="p-6 max-w-5xl">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold tracking-tight">Access Management</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Manage staff roles and customer portal access.
+        </p>
+      </div>
+      <StaffRoles />
+      <CustomerAccess />
+    </div>
+  );
+}

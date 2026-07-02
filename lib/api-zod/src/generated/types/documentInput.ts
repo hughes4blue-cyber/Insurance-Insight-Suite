@@ -12,4 +12,8 @@ export interface DocumentInput {
   /** @minLength 1 */
   type: string;
   description?: string;
+  objectPath?: string;
+  contentType?: string;
+  /** @minimum 0 */
+  sizeBytes?: number;
 }

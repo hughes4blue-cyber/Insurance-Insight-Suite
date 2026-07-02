@@ -13,8 +13,12 @@ import {
   getConnectionStatus,
   OutlookNotConnectedError,
 } from "../lib/outlook";
+import { requireStaff } from "../lib/access";
 
 const router: IRouter = Router();
+
+// Email sending/history is staff-only.
+router.use(requireStaff);
 
 type EmailRow = typeof emailsTable.$inferSelect;
 

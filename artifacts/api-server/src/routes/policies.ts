@@ -21,6 +21,12 @@ import {
   DeletePolicyParams,
 } from "@workspace/api-zod";
 import { syncPolicySuspenses } from "../lib/suspense-sync";
+import {
+  isCustomer,
+  isAgent,
+  canAccessPolicy,
+  scopePolicies,
+} from "../lib/access";
 
 const router: IRouter = Router();
 
@@ -51,6 +57,10 @@ async function canonicalClientName(name: string): Promise<string> {
 }
 
 router.get("/policies", async (req, res): Promise<void> => {
+  if (isCustomer(req.identity)) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
   const query = ListPoliciesQueryParams.safeParse(req.query);
   if (!query.success) {
     res.status(400).json({ error: query.error.message });
@@ -80,13 +90,23 @@ router.get("/policies", async (req, res): Promise<void> => {
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(desc(policiesTable.createdAt));
 
-  res.json(ListPoliciesResponse.parse(rows.map(serialize)));
+  res.json(
+    ListPoliciesResponse.parse(scopePolicies(req.identity, rows).map(serialize)),
+  );
 });
 
 router.post("/policies", async (req, res): Promise<void> => {
+  if (isCustomer(req.identity)) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
   const parsed = CreatePolicyBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  if (isAgent(req.identity) && parsed.data.agent !== req.identity?.agentName) {
+    res.status(403).json({ error: "Agents can only create policies in their own book" });
     return;
   }
 
@@ -114,7 +134,7 @@ router.get("/policies/:id", async (req, res): Promise<void> => {
     .from(policiesTable)
     .where(eq(policiesTable.id, params.data.id));
 
-  if (!policy) {
+  if (!policy || !canAccessPolicy(req.identity, policy)) {
     res.status(404).json({ error: "Policy not found" });
     return;
   }
@@ -135,6 +155,20 @@ router.patch("/policies/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  if (isCustomer(req.identity)) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+
+  const [existing] = await db
+    .select()
+    .from(policiesTable)
+    .where(eq(policiesTable.id, params.data.id));
+  if (!existing || !canAccessPolicy(req.identity, existing)) {
+    res.status(404).json({ error: "Policy not found" });
+    return;
+  }
+
   const updateData: typeof parsed.data = { ...parsed.data };
   if (typeof updateData.type === "string") {
     updateData.type = canonicalizeCoverageLine(updateData.type)!;
@@ -142,17 +176,21 @@ router.patch("/policies/:id", async (req, res): Promise<void> => {
   if (typeof updateData.clientName === "string") {
     updateData.clientName = await canonicalClientName(updateData.clientName);
   }
+  // Agents may not reassign a policy out of their own book.
+  if (
+    isAgent(req.identity) &&
+    typeof updateData.agent === "string" &&
+    updateData.agent !== req.identity?.agentName
+  ) {
+    res.status(403).json({ error: "Agents cannot reassign policies" });
+    return;
+  }
 
   const [policy] = await db
     .update(policiesTable)
     .set(updateData)
     .where(eq(policiesTable.id, params.data.id))
     .returning();
-
-  if (!policy) {
-    res.status(404).json({ error: "Policy not found" });
-    return;
-  }
 
   await syncPolicySuspenses(policy.id);
   res.json(UpdatePolicyResponse.parse(serialize(policy)));
@@ -162,6 +200,20 @@ router.delete("/policies/:id", async (req, res): Promise<void> => {
   const params = DeletePolicyParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  if (isCustomer(req.identity)) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+
+  const [existing] = await db
+    .select()
+    .from(policiesTable)
+    .where(eq(policiesTable.id, params.data.id));
+  if (!existing || !canAccessPolicy(req.identity, existing)) {
+    res.status(404).json({ error: "Policy not found" });
     return;
   }
 

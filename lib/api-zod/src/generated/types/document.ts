@@ -13,5 +13,11 @@ export interface Document {
   type: string;
   /** @nullable */
   description?: string | null;
+  /** @nullable */
+  objectPath?: string | null;
+  /** @nullable */
+  contentType?: string | null;
+  /** @nullable */
+  sizeBytes?: number | null;
   createdAt: string;
 }

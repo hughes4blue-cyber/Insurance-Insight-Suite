@@ -12,37 +12,73 @@ import {
   CalendarDays,
   BarChart3,
   Settings,
+  ShieldCheck,
   LogOut
 } from "lucide-react";
 import { useHealthCheck } from "@workspace/api-client-react";
 import { useClerk, useUser } from "@clerk/react";
+import { useRole, isManagement, isExecutive } from "@/lib/role";
 import affinityLogo from "@/assets/affinity-logo.png";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-export function Sidebar() {
-  const [location] = useLocation();
-  const { data: health } = useHealthCheck();
+type Access = "all" | "management" | "executive";
+
+// Uses Clerk hooks, so it must only be mounted inside a ClerkProvider (live mode).
+function LiveSidebarFooter({ fallbackName }: { fallbackName?: string | null }) {
   const { signOut } = useClerk();
   const { user } = useUser();
   const displayName =
     user?.fullName ||
     user?.primaryEmailAddress?.emailAddress ||
+    fallbackName ||
     "Account";
 
-  const navItems = [
-    { href: "/", label: "Executive", icon: LayoutDashboard },
-    { href: "/workspace", label: "Workspace", icon: Briefcase },
-    { href: "/pipeline", label: "Pipeline", icon: KanbanSquare },
-    { href: "/leads", label: "Leads", icon: Users },
-    { href: "/insureds", label: "Insureds", icon: FileText },
-    { href: "/renewals", label: "Renewals", icon: RefreshCcw },
-    { href: "/suspenses", label: "Suspenses", icon: ListTodo },
-    { href: "/calendar", label: "Calendar", icon: CalendarDays },
-    { href: "/reports", label: "Reports", icon: BarChart3 },
-    { href: "/carriers", label: "Carriers", icon: Building2 },
-    { href: "/settings", label: "Settings", icon: Settings },
+  return (
+    <div className="px-4 pt-3 pb-2">
+      <p
+        className="text-xs font-medium text-sidebar-foreground truncate"
+        title={displayName}
+      >
+        {displayName}
+      </p>
+      <button
+        type="button"
+        onClick={() => signOut({ redirectUrl: basePath || "/" })}
+        className="mt-2 flex items-center gap-2 text-xs font-medium text-sidebar-foreground/80 hover:text-sidebar-foreground transition-colors"
+      >
+        <LogOut className="w-3.5 h-3.5" />
+        Log out
+      </button>
+    </div>
+  );
+}
+
+export function Sidebar() {
+  const [location] = useLocation();
+  const { data: health } = useHealthCheck();
+  const identity = useRole();
+
+  const allNavItems: { href: string; label: string; icon: typeof LayoutDashboard; access: Access }[] = [
+    { href: "/", label: "Executive", icon: LayoutDashboard, access: "management" },
+    { href: "/workspace", label: "Workspace", icon: Briefcase, access: "all" },
+    { href: "/pipeline", label: "Pipeline", icon: KanbanSquare, access: "all" },
+    { href: "/leads", label: "Leads", icon: Users, access: "all" },
+    { href: "/insureds", label: "Insureds", icon: FileText, access: "all" },
+    { href: "/renewals", label: "Renewals", icon: RefreshCcw, access: "all" },
+    { href: "/suspenses", label: "Suspenses", icon: ListTodo, access: "all" },
+    { href: "/calendar", label: "Calendar", icon: CalendarDays, access: "all" },
+    { href: "/reports", label: "Reports", icon: BarChart3, access: "all" },
+    { href: "/carriers", label: "Carriers", icon: Building2, access: "all" },
+    { href: "/settings", label: "Settings", icon: Settings, access: "management" },
+    { href: "/access", label: "Access", icon: ShieldCheck, access: "executive" },
   ];
+
+  const navItems = allNavItems.filter((item) => {
+    if (item.access === "all") return true;
+    if (item.access === "management") return isManagement(identity);
+    return isExecutive(identity);
+  });
 
   return (
     <div className="w-64 bg-sidebar text-sidebar-foreground flex flex-col h-screen border-r border-sidebar-border shrink-0 sticky top-0">
@@ -75,19 +111,18 @@ export function Sidebar() {
       </div>
 
       <div className="mt-auto shrink-0 border-t border-sidebar-border">
-        <div className="px-4 pt-3 pb-2">
-          <p className="text-xs font-medium text-sidebar-foreground truncate" title={displayName}>
-            {displayName}
-          </p>
-          <button
-            type="button"
-            onClick={() => signOut({ redirectUrl: basePath || "/" })}
-            className="mt-2 flex items-center gap-2 text-xs font-medium text-sidebar-foreground/80 hover:text-sidebar-foreground transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Log out
-          </button>
-        </div>
+        {identity.demoMode ? (
+          <div className="px-4 pt-3 pb-2">
+            <p className="text-xs font-medium text-sidebar-foreground truncate">
+              Demo (Executive)
+            </p>
+            <p className="mt-1 text-xs text-sidebar-foreground/60">
+              Sign-in disabled in demo mode
+            </p>
+          </div>
+        ) : (
+          <LiveSidebarFooter fallbackName={identity.email} />
+        )}
         <div className="px-4 pb-4 flex items-center gap-2 text-xs text-sidebar-foreground/60">
           <Activity className="w-3 h-3" />
           {health?.status === 'ok' ? 'System Online' : 'Connecting...'}

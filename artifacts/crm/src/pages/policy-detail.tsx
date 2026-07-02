@@ -6,6 +6,7 @@ import {
   useListPolicyDocuments, 
   useCreatePolicyDocument, 
   useDeleteDocument,
+  useRequestUploadUrl,
   useListSuspenses,
   useGetColorSettings,
   useUpdateSuspense,
@@ -26,11 +27,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, ArrowLeft, Trash2, Save, File, Plus } from "lucide-react";
+import { Loader2, ArrowLeft, Trash2, Save, File, Plus, Upload, Download, ShieldCheck } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { POLICY_STATUS_LABELS, COVERAGE_LINE_LABELS, DOCUMENT_TYPE_LABELS, coverageLineLabel, documentTypeLabel } from "@/lib/constants";
 import { useToast } from "@/hooks/use-toast";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import type { PolicyUpdate } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { useForm } from "react-hook-form";
@@ -38,6 +39,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+const apiUrl = (path: string) => `${basePath}/api${path}`;
 
 const docFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -64,6 +68,7 @@ export default function PolicyDetail() {
   const deletePolicy = useDeletePolicy();
   const createDocument = useCreatePolicyDocument();
   const deleteDocument = useDeleteDocument();
+  const requestUploadUrl = useRequestUploadUrl();
   const updateSuspense = useUpdateSuspense();
 
   const { data: colorSettings } = useGetColorSettings();
@@ -92,6 +97,8 @@ export default function PolicyDetail() {
 
   const [formData, setFormData] = useState<PolicyUpdate>({});
   const [isDocDialogOpen, setIsDocDialogOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   useEffect(() => {
     if (policy) {
@@ -148,6 +155,45 @@ export default function PolicyDetail() {
       },
       onError: () => toast({ title: "Failed to add document", variant: "destructive" })
     });
+  };
+
+  const onUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setIsUploading(true);
+    try {
+      const contentType = file.type || "application/octet-stream";
+      const { uploadURL, objectPath } = await requestUploadUrl.mutateAsync({
+        data: {
+          name: file.name,
+          contentType,
+          size: file.size,
+        },
+      });
+      const put = await fetch(uploadURL, {
+        method: "PUT",
+        headers: { "Content-Type": contentType },
+        body: file,
+      });
+      if (!put.ok) throw new Error(`Upload failed (${put.status})`);
+      await createDocument.mutateAsync({
+        id,
+        data: {
+          name: file.name,
+          type: "other",
+          objectPath,
+          contentType,
+          sizeBytes: file.size,
+        },
+      });
+      queryClient.invalidateQueries({ queryKey: getListPolicyDocumentsQueryKey(id) });
+      toast({ title: "File uploaded" });
+    } catch {
+      toast({ title: "Failed to upload file", variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const onRemoveDoc = (docId: number) => {
@@ -298,7 +344,32 @@ export default function PolicyDetail() {
           <div className="pt-8">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg font-semibold">Documents</h2>
-              <Dialog open={isDocDialogOpen} onOpenChange={setIsDocDialogOpen}>
+              <div className="flex items-center gap-2">
+                <a href={apiUrl(`/policies/${id}/coi.pdf`)} target="_blank" rel="noreferrer">
+                  <Button variant="outline" size="sm">
+                    <ShieldCheck className="w-4 h-4 mr-1" /> COI
+                  </Button>
+                </a>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="hidden"
+                  onChange={onUploadFile}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isUploading}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {isUploading ? (
+                    <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4 mr-1" />
+                  )}
+                  Upload File
+                </Button>
+                <Dialog open={isDocDialogOpen} onOpenChange={setIsDocDialogOpen}>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="sm"><Plus className="w-4 h-4 mr-1" /> Add</Button>
                 </DialogTrigger>
@@ -356,6 +427,7 @@ export default function PolicyDetail() {
                   </Form>
                 </DialogContent>
               </Dialog>
+              </div>
             </div>
             
             <div className="bg-card rounded-md border">
@@ -383,6 +455,17 @@ export default function PolicyDetail() {
                         <TableCell className="text-muted-foreground">{doc.description || "—"}</TableCell>
                         <TableCell className="text-muted-foreground">{format(new Date(doc.createdAt), "MMM d, yyyy")}</TableCell>
                         <TableCell className="text-right">
+                          {doc.objectPath ? (
+                            <a
+                              href={apiUrl(`/policies/${id}/documents/${doc.id}/download`)}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <Download className="w-4 h-4" />
+                              </Button>
+                            </a>
+                          ) : null}
                           <Button variant="ghost" size="icon" onClick={() => onRemoveDoc(doc.id)} className="h-8 w-8 text-destructive hover:text-destructive">
                             <Trash2 className="w-4 h-4" />
                           </Button>

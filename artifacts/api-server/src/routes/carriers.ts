@@ -6,8 +6,12 @@ import {
   CreateCarrierBody,
   CreateCarrierResponse,
 } from "@workspace/api-zod";
+import { requireStaff } from "../lib/access";
 
 const router: IRouter = Router();
+
+// The carrier directory is staff-only.
+router.use(requireStaff);
 
 router.get("/carriers", async (_req, res): Promise<void> => {
   const rows = await db
