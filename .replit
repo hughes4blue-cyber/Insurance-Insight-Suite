@@ -26,3 +26,6 @@ channel = "stable-25_05"
 
 [userenv.production]
 DEMO_MODE = "true"
+
+[userenv.shared]
+EXECUTIVE_EMAILS = "ahughes@affinityrisk.com"

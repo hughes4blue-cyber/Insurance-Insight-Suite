@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, suspensesTable, policiesTable } from "@workspace/db";
 
 const MILESTONES = [
@@ -45,7 +45,12 @@ export async function syncPolicySuspenses(
   const existing = await db
     .select()
     .from(suspensesTable)
-    .where(eq(suspensesTable.policyId, policyId));
+    .where(
+      and(
+        eq(suspensesTable.scope, policy.scope),
+        eq(suspensesTable.policyId, policyId),
+      ),
+    );
 
   const eligible =
     !!policy.expirationDate && !INELIGIBLE_STATUSES.has(policy.status);
@@ -78,6 +83,7 @@ export async function syncPolicySuspenses(
       const inserted = await db
         .insert(suspensesTable)
         .values({
+          scope: policy.scope,
           policyId: policy.id,
           agentName: policy.agent,
           milestone,
@@ -95,9 +101,16 @@ export async function syncPolicySuspenses(
 }
 
 /** Reconcile suspenses across every policy. Used by the regenerate endpoint. */
-export async function syncAllSuspenses(): Promise<SyncCounts> {
+export async function syncAllSuspenses(
+  scope?: "demo" | "live",
+): Promise<SyncCounts> {
   const counts: SyncCounts = { created: 0, updated: 0, removed: 0 };
-  const policies = await db.select().from(policiesTable);
+  const policies = scope
+    ? await db
+        .select()
+        .from(policiesTable)
+        .where(eq(policiesTable.scope, scope))
+    : await db.select().from(policiesTable);
   for (const policy of policies) {
     await syncPolicySuspenses(policy.id, counts);
   }

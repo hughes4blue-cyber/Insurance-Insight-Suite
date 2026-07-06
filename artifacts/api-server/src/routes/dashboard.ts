@@ -17,7 +17,12 @@ import {
   GetRenewalReportResponse,
   GetRenewalReportQueryParams,
 } from "@workspace/api-zod";
-import { requireStaff, requireManagement, isAgent } from "../lib/access";
+import {
+  requireStaff,
+  requireManagement,
+  isAgent,
+  dataScope,
+} from "../lib/access";
 
 const router: IRouter = Router();
 
@@ -55,9 +60,16 @@ const pickCanonicalName = (counts: Map<string, number>): string =>
     (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
   )[0][0];
 
-router.get("/dashboard/executive", requireManagement, async (_req, res): Promise<void> => {
-  const policies = await db.select().from(policiesTable);
-  const leads = await db.select().from(leadsTable);
+router.get("/dashboard/executive", requireManagement, async (req, res): Promise<void> => {
+  const scope = dataScope(req.identity);
+  const policies = await db
+    .select()
+    .from(policiesTable)
+    .where(eq(policiesTable.scope, scope));
+  const leads = await db
+    .select()
+    .from(leadsTable)
+    .where(eq(leadsTable.scope, scope));
 
   const active = policies.filter((p) => p.status === "active");
   const totalActivePolicies = active.length;
@@ -204,6 +216,7 @@ router.get("/dashboard/employee", async (req, res): Promise<void> => {
   const allLeads = await db
     .select()
     .from(leadsTable)
+    .where(eq(leadsTable.scope, dataScope(req.identity)))
     .orderBy(desc(leadsTable.createdAt));
   const leads = agentName
     ? allLeads.filter((l) => l.agentName === agentName)
@@ -289,7 +302,7 @@ router.get("/dashboard/pipeline", async (req, res): Promise<void> => {
   }
 
   const { channel, clientType } = query.data;
-  const conditions: SQL[] = [];
+  const conditions: SQL[] = [eq(leadsTable.scope, dataScope(req.identity))];
   if (channel) conditions.push(eq(leadsTable.channel, channel));
   if (clientType) conditions.push(eq(leadsTable.clientType, clientType));
 
@@ -336,7 +349,10 @@ router.get("/dashboard/pipeline", async (req, res): Promise<void> => {
 });
 
 router.get("/dashboard/renewals", async (req, res): Promise<void> => {
-  const allPolicies = await db.select().from(policiesTable);
+  const allPolicies = await db
+    .select()
+    .from(policiesTable)
+    .where(eq(policiesTable.scope, dataScope(req.identity)));
   const policies = isAgent(req.identity)
     ? allPolicies.filter((p) => p.agent === agentScope(req))
     : allPolicies;
@@ -402,11 +418,16 @@ router.get("/dashboard/renewal-report", async (req, res): Promise<void> => {
   }
   const { coverageLine } = query.data;
 
+  const scope = dataScope(req.identity);
   const allSuspensesRaw = await db
     .select()
     .from(suspensesTable)
+    .where(eq(suspensesTable.scope, scope))
     .orderBy(asc(suspensesTable.dueDate));
-  const allPoliciesRaw = await db.select().from(policiesTable);
+  const allPoliciesRaw = await db
+    .select()
+    .from(policiesTable)
+    .where(eq(policiesTable.scope, scope));
   const scopedAgent = isAgent(req.identity) ? agentScope(req) : null;
   const allSuspenses = scopedAgent
     ? allSuspensesRaw.filter((s) => s.agentName === scopedAgent)
@@ -436,6 +457,7 @@ router.get("/dashboard/renewal-report", async (req, res): Promise<void> => {
   const [settingsRow] = await db
     .select()
     .from(settingsTable)
+    .where(eq(settingsTable.scope, scope))
     .orderBy(asc(settingsTable.id))
     .limit(1);
   const yellowDays = settingsRow?.yellowDays ?? 10;

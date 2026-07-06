@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import {
   db,
   leadsTable,
@@ -526,21 +527,26 @@ const DOCUMENTS: Array<{ policyNumber: string } & Omit<InsertDocument, "policyId
  * demo mirrors real behavior. Settings (color thresholds) are preserved.
  */
 export async function seedDemoData(): Promise<DemoSeedCounts> {
-  await db.delete(documentsTable);
-  await db.delete(suspensesTable);
-  await db.delete(policiesTable);
-  await db.delete(leadsTable);
-  await db.delete(carriersTable);
+  // CRITICAL: only ever touch scope="demo" rows. Real (live) client data lives
+  // in the same database and must never be deleted or overwritten by a reseed.
+  await db.delete(documentsTable).where(eq(documentsTable.scope, "demo"));
+  await db.delete(suspensesTable).where(eq(suspensesTable.scope, "demo"));
+  await db.delete(policiesTable).where(eq(policiesTable.scope, "demo"));
+  await db.delete(leadsTable).where(eq(leadsTable.scope, "demo"));
+  await db.delete(carriersTable).where(eq(carriersTable.scope, "demo"));
 
-  await db.insert(carriersTable).values(CARRIERS);
+  await db
+    .insert(carriersTable)
+    .values(CARRIERS.map((c) => ({ ...c, scope: "demo" as const })));
 
   const insertedLeads = await db
     .insert(leadsTable)
-    .values(LEADS)
+    .values(LEADS.map((l) => ({ ...l, scope: "demo" as const })))
     .returning({ id: leadsTable.id });
 
   const policyRows: InsertPolicy[] = POLICIES.map(({ leadIndex, ...rest }) => ({
     ...rest,
+    scope: "demo" as const,
     leadId:
       leadIndex != null && insertedLeads[leadIndex]
         ? insertedLeads[leadIndex].id
@@ -559,20 +565,26 @@ export async function seedDemoData(): Promise<DemoSeedCounts> {
   const documentRows: InsertDocument[] = DOCUMENTS.flatMap(
     ({ policyNumber, ...doc }) => {
       const policyId = policyIdByNumber.get(policyNumber);
-      return policyId ? [{ ...doc, policyId }] : [];
+      return policyId ? [{ ...doc, policyId, scope: "demo" as const }] : [];
     },
   );
   if (documentRows.length) {
     await db.insert(documentsTable).values(documentRows);
   }
 
-  const existingSettings = await db.select().from(settingsTable);
+  const existingSettings = await db
+    .select()
+    .from(settingsTable)
+    .where(eq(settingsTable.scope, "demo"));
   if (!existingSettings.length) {
-    await db.insert(settingsTable).values({});
+    await db.insert(settingsTable).values({ scope: "demo" });
   }
 
-  await syncAllSuspenses();
-  const suspenses = await db.select().from(suspensesTable);
+  await syncAllSuspenses("demo");
+  const suspenses = await db
+    .select()
+    .from(suspensesTable)
+    .where(eq(suspensesTable.scope, "demo"));
 
   return {
     leads: insertedLeads.length,
@@ -603,10 +615,15 @@ export const isDemoModeEnabled = (): boolean => {
 export async function seedIfEmpty(): Promise<DemoSeedCounts | null> {
   if (!isDemoModeEnabled()) return null;
 
-  const [existingLead] = await db.select({ id: leadsTable.id }).from(leadsTable).limit(1);
+  const [existingLead] = await db
+    .select({ id: leadsTable.id })
+    .from(leadsTable)
+    .where(eq(leadsTable.scope, "demo"))
+    .limit(1);
   const [existingPolicy] = await db
     .select({ id: policiesTable.id })
     .from(policiesTable)
+    .where(eq(policiesTable.scope, "demo"))
     .limit(1);
   if (existingLead || existingPolicy) return null;
 

@@ -26,6 +26,7 @@ import {
   isAgent,
   canAccessPolicy,
   scopePolicies,
+  dataScope,
 } from "../lib/access";
 
 const router: IRouter = Router();
@@ -41,14 +42,18 @@ const serialize = (r: PolicyRow) => ({
  * (same normalized key), adopt the most-common spelling so the data
  * self-heals toward one canonical name per insured.
  */
-async function canonicalClientName(name: string): Promise<string> {
+async function canonicalClientName(
+  name: string,
+  scope: string,
+): Promise<string> {
   const cleaned = cleanClientName(name);
   const key = normalizeClientNameKey(cleaned);
   if (!key) return cleaned;
 
   const rows = await db
     .select({ clientName: policiesTable.clientName })
-    .from(policiesTable);
+    .from(policiesTable)
+    .where(eq(policiesTable.scope, scope));
   const variants = rows
     .map((r) => r.clientName)
     .filter((n) => normalizeClientNameKey(n) === key);
@@ -68,7 +73,9 @@ router.get("/policies", async (req, res): Promise<void> => {
   }
 
   const { channel, clientType, status, renewalStatus, search } = query.data;
-  const conditions: SQL[] = [];
+  const conditions: SQL[] = [
+    eq(policiesTable.scope, dataScope(req.identity)),
+  ];
   if (channel) conditions.push(eq(policiesTable.channel, channel));
   if (clientType) conditions.push(eq(policiesTable.clientType, clientType));
   if (status) conditions.push(eq(policiesTable.status, status));
@@ -114,8 +121,12 @@ router.post("/policies", async (req, res): Promise<void> => {
     .insert(policiesTable)
     .values({
       ...parsed.data,
+      scope: dataScope(req.identity),
       type: canonicalizeCoverageLine(parsed.data.type)!,
-      clientName: await canonicalClientName(parsed.data.clientName),
+      clientName: await canonicalClientName(
+        parsed.data.clientName,
+        dataScope(req.identity),
+      ),
     })
     .returning();
   await syncPolicySuspenses(policy.id);
@@ -132,7 +143,12 @@ router.get("/policies/:id", async (req, res): Promise<void> => {
   const [policy] = await db
     .select()
     .from(policiesTable)
-    .where(eq(policiesTable.id, params.data.id));
+    .where(
+      and(
+        eq(policiesTable.scope, dataScope(req.identity)),
+        eq(policiesTable.id, params.data.id),
+      ),
+    );
 
   if (!policy || !canAccessPolicy(req.identity, policy)) {
     res.status(404).json({ error: "Policy not found" });
@@ -163,7 +179,12 @@ router.patch("/policies/:id", async (req, res): Promise<void> => {
   const [existing] = await db
     .select()
     .from(policiesTable)
-    .where(eq(policiesTable.id, params.data.id));
+    .where(
+      and(
+        eq(policiesTable.scope, dataScope(req.identity)),
+        eq(policiesTable.id, params.data.id),
+      ),
+    );
   if (!existing || !canAccessPolicy(req.identity, existing)) {
     res.status(404).json({ error: "Policy not found" });
     return;
@@ -174,7 +195,10 @@ router.patch("/policies/:id", async (req, res): Promise<void> => {
     updateData.type = canonicalizeCoverageLine(updateData.type)!;
   }
   if (typeof updateData.clientName === "string") {
-    updateData.clientName = await canonicalClientName(updateData.clientName);
+    updateData.clientName = await canonicalClientName(
+      updateData.clientName,
+      dataScope(req.identity),
+    );
   }
   // Agents may not reassign a policy out of their own book.
   if (
@@ -189,7 +213,12 @@ router.patch("/policies/:id", async (req, res): Promise<void> => {
   const [policy] = await db
     .update(policiesTable)
     .set(updateData)
-    .where(eq(policiesTable.id, params.data.id))
+    .where(
+      and(
+        eq(policiesTable.scope, dataScope(req.identity)),
+        eq(policiesTable.id, params.data.id),
+      ),
+    )
     .returning();
 
   await syncPolicySuspenses(policy.id);
@@ -211,7 +240,12 @@ router.delete("/policies/:id", async (req, res): Promise<void> => {
   const [existing] = await db
     .select()
     .from(policiesTable)
-    .where(eq(policiesTable.id, params.data.id));
+    .where(
+      and(
+        eq(policiesTable.scope, dataScope(req.identity)),
+        eq(policiesTable.id, params.data.id),
+      ),
+    );
   if (!existing || !canAccessPolicy(req.identity, existing)) {
     res.status(404).json({ error: "Policy not found" });
     return;
@@ -219,7 +253,12 @@ router.delete("/policies/:id", async (req, res): Promise<void> => {
 
   const [policy] = await db
     .delete(policiesTable)
-    .where(eq(policiesTable.id, params.data.id))
+    .where(
+      and(
+        eq(policiesTable.scope, dataScope(req.identity)),
+        eq(policiesTable.id, params.data.id),
+      ),
+    )
     .returning();
 
   if (!policy) {

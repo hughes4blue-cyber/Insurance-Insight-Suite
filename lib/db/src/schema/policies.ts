@@ -11,6 +11,7 @@ import { leadsTable } from "./leads";
 
 export const policiesTable = pgTable("policies", {
   id: serial("id").primaryKey(),
+  scope: text("scope").notNull().default("demo"),
   policyNumber: text("policy_number").notNull(),
   type: text("type").notNull(),
   clientName: text("client_name").notNull(),

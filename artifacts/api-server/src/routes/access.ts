@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, or, desc } from "drizzle-orm";
+import { eq, or, and, desc } from "drizzle-orm";
 import { clerkClient } from "@clerk/express";
 import {
   db,
@@ -28,6 +28,7 @@ import {
   isAffinityEmail,
   effectiveStaffRole,
   invalidateUser,
+  dataScope,
 } from "../lib/access";
 import { sendMail } from "../lib/outlook";
 import type { Request } from "express";
@@ -120,10 +121,11 @@ function isUniqueViolation(err: unknown): boolean {
   return e?.code === "23505" || e?.cause?.code === "23505";
 }
 
-router.get("/customer-links", async (_req, res): Promise<void> => {
+router.get("/customer-links", async (req, res): Promise<void> => {
   const rows = await db
     .select()
     .from(customerLinksTable)
+    .where(eq(customerLinksTable.scope, dataScope(req.identity)))
     .orderBy(desc(customerLinksTable.createdAt));
   res.json(ListCustomerLinksResponse.parse(rows.map(serializeLink)));
 });
@@ -161,12 +163,15 @@ router.post("/customer-links", async (req, res): Promise<void> => {
     .select()
     .from(customerLinksTable)
     .where(
-      clerkUserId
-        ? or(
-            eq(customerLinksTable.email, email),
-            eq(customerLinksTable.clerkUserId, clerkUserId),
-          )
-        : eq(customerLinksTable.email, email),
+      and(
+        eq(customerLinksTable.scope, dataScope(req.identity)),
+        clerkUserId
+          ? or(
+              eq(customerLinksTable.email, email),
+              eq(customerLinksTable.clerkUserId, clerkUserId),
+            )
+          : eq(customerLinksTable.email, email),
+      ),
     );
   if (existing.some((l) => l.clientKey === clientKey)) {
     res
@@ -180,6 +185,7 @@ router.post("/customer-links", async (req, res): Promise<void> => {
     [link] = await db
       .insert(customerLinksTable)
       .values({
+        scope: dataScope(req.identity),
         clerkUserId,
         email,
         clientKey,
@@ -250,7 +256,12 @@ router.patch("/customer-links/:id", async (req, res): Promise<void> => {
   const [existing] = await db
     .select()
     .from(customerLinksTable)
-    .where(eq(customerLinksTable.id, params.data.id));
+    .where(
+      and(
+        eq(customerLinksTable.scope, dataScope(req.identity)),
+        eq(customerLinksTable.id, params.data.id),
+      ),
+    );
   if (!existing) {
     res.status(404).json({ error: "Access grant not found" });
     return;
@@ -277,12 +288,15 @@ router.patch("/customer-links/:id", async (req, res): Promise<void> => {
     .select()
     .from(customerLinksTable)
     .where(
-      clerkUserId
-        ? or(
-            eq(customerLinksTable.email, email),
-            eq(customerLinksTable.clerkUserId, clerkUserId),
-          )
-        : eq(customerLinksTable.email, email),
+      and(
+        eq(customerLinksTable.scope, dataScope(req.identity)),
+        clerkUserId
+          ? or(
+              eq(customerLinksTable.email, email),
+              eq(customerLinksTable.clerkUserId, clerkUserId),
+            )
+          : eq(customerLinksTable.email, email),
+      ),
     );
   if (
     dupes.some(
@@ -330,7 +344,12 @@ router.post("/customer-links/:id/resend", async (req, res): Promise<void> => {
   const [existing] = await db
     .select()
     .from(customerLinksTable)
-    .where(eq(customerLinksTable.id, params.data.id));
+    .where(
+      and(
+        eq(customerLinksTable.scope, dataScope(req.identity)),
+        eq(customerLinksTable.id, params.data.id),
+      ),
+    );
   if (!existing) {
     res.status(404).json({ error: "Access grant not found" });
     return;
@@ -381,7 +400,12 @@ router.delete("/customer-links/:id", async (req, res): Promise<void> => {
 
   await db
     .delete(customerLinksTable)
-    .where(eq(customerLinksTable.id, params.data.id));
+    .where(
+      and(
+        eq(customerLinksTable.scope, dataScope(req.identity)),
+        eq(customerLinksTable.id, params.data.id),
+      ),
+    );
 
   res.sendStatus(204);
 });

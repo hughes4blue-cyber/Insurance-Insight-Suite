@@ -3,6 +3,7 @@ import { policiesTable } from "./policies";
 
 export const documentsTable = pgTable("documents", {
   id: serial("id").primaryKey(),
+  scope: text("scope").notNull().default("demo"),
   policyId: integer("policy_id")
     .notNull()
     .references(() => policiesTable.id, { onDelete: "cascade" }),

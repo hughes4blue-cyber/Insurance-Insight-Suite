@@ -1,8 +1,8 @@
 import { Router, type IRouter } from "express";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db, policiesTable } from "@workspace/db";
 import { ListPortalPoliciesResponse } from "@workspace/api-zod";
-import { scopePolicies } from "../lib/access";
+import { scopePolicies, dataScope } from "../lib/access";
 
 const router: IRouter = Router();
 
@@ -21,6 +21,7 @@ router.get("/portal/policies", async (req, res): Promise<void> => {
   const rows = await db
     .select()
     .from(policiesTable)
+    .where(eq(policiesTable.scope, dataScope(req.identity)))
     .orderBy(desc(policiesTable.createdAt));
 
   res.json(

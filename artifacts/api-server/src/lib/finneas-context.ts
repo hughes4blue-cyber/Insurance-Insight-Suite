@@ -1,4 +1,4 @@
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import {
   db,
   leadsTable,
@@ -11,6 +11,7 @@ import {
   scopeLeads,
   scopeSuspenses,
   isManagement,
+  dataScope,
   type Identity,
 } from "./access";
 
@@ -25,11 +26,16 @@ const money = (v: number | null | undefined): string =>
  * is allowed to see (management sees everything; an agent sees only their book).
  */
 export async function buildFinneasContext(identity: Identity): Promise<string> {
+  const scope = dataScope(identity);
   const [allPolicies, allLeads, allSuspenses, carriers] = await Promise.all([
-    db.select().from(policiesTable),
-    db.select().from(leadsTable),
-    db.select().from(suspensesTable).orderBy(asc(suspensesTable.dueDate)),
-    db.select().from(carriersTable),
+    db.select().from(policiesTable).where(eq(policiesTable.scope, scope)),
+    db.select().from(leadsTable).where(eq(leadsTable.scope, scope)),
+    db
+      .select()
+      .from(suspensesTable)
+      .where(eq(suspensesTable.scope, scope))
+      .orderBy(asc(suspensesTable.dueDate)),
+    db.select().from(carriersTable).where(eq(carriersTable.scope, scope)),
   ]);
 
   const policies = scopePolicies(identity, allPolicies);

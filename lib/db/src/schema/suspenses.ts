@@ -12,6 +12,7 @@ export const suspensesTable = pgTable(
   "suspenses",
   {
     id: serial("id").primaryKey(),
+    scope: text("scope").notNull().default("demo"),
     policyId: integer("policy_id")
       .notNull()
       .references(() => policiesTable.id, { onDelete: "cascade" }),

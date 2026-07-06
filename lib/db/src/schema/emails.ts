@@ -4,6 +4,7 @@ import { suspensesTable } from "./suspenses";
 
 export const emailsTable = pgTable("emails", {
   id: serial("id").primaryKey(),
+  scope: text("scope").notNull().default("demo"),
   policyId: integer("policy_id").references(() => policiesTable.id, {
     onDelete: "cascade",
   }),

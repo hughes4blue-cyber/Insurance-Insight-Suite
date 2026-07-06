@@ -9,6 +9,7 @@ import {
 
 export const leadsTable = pgTable("leads", {
   id: serial("id").primaryKey(),
+  scope: text("scope").notNull().default("demo"),
   companyName: text("company_name").notNull(),
   contactName: text("contact_name"),
   phone: text("phone"),

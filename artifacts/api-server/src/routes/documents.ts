@@ -15,7 +15,7 @@ import {
   CreatePolicyDocumentResponse,
   DeleteDocumentParams,
 } from "@workspace/api-zod";
-import { canAccessPolicy, isCustomer } from "../lib/access";
+import { canAccessPolicy, isCustomer, dataScope } from "../lib/access";
 import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage";
 import { buildCoiPdf } from "../lib/coi";
 
@@ -39,7 +39,12 @@ async function loadAccessiblePolicy(
   const [policy] = await db
     .select()
     .from(policiesTable)
-    .where(eq(policiesTable.id, policyId));
+    .where(
+      and(
+        eq(policiesTable.scope, dataScope(req.identity)),
+        eq(policiesTable.id, policyId),
+      ),
+    );
   if (!policy || !canAccessPolicy(req.identity, policy)) {
     res.status(404).json({ error: "Policy not found" });
     return null;
@@ -60,7 +65,12 @@ router.get("/policies/:id/documents", async (req, res): Promise<void> => {
   const rows = await db
     .select()
     .from(documentsTable)
-    .where(eq(documentsTable.policyId, params.data.id))
+    .where(
+      and(
+        eq(documentsTable.scope, dataScope(req.identity)),
+        eq(documentsTable.policyId, params.data.id),
+      ),
+    )
     .orderBy(desc(documentsTable.createdAt));
 
   res.json(ListPolicyDocumentsResponse.parse(rows.map(serialize)));
@@ -91,6 +101,7 @@ router.post("/policies/:id/documents", async (req, res): Promise<void> => {
     .insert(documentsTable)
     .values({
       ...parsed.data,
+      scope: policy.scope,
       type: canonicalizeDocumentType(parsed.data.type)!,
       policyId: params.data.id,
     })
@@ -119,7 +130,12 @@ router.get(
     const [doc] = await db
       .select()
       .from(documentsTable)
-      .where(eq(documentsTable.id, docId));
+      .where(
+        and(
+          eq(documentsTable.scope, dataScope(req.identity)),
+          eq(documentsTable.id, docId),
+        ),
+      );
     if (!doc || doc.policyId !== policyId || !doc.objectPath) {
       res.status(404).json({ error: "Document not found" });
       return;
@@ -176,6 +192,7 @@ router.get(
       .from(documentsTable)
       .where(
         and(
+          eq(documentsTable.scope, dataScope(req.identity)),
           eq(documentsTable.policyId, policyId),
           eq(documentsTable.type, "certificate_of_insurance"),
         ),
@@ -247,7 +264,12 @@ router.delete("/documents/:id", async (req, res): Promise<void> => {
   const [doc] = await db
     .select()
     .from(documentsTable)
-    .where(eq(documentsTable.id, params.data.id));
+    .where(
+      and(
+        eq(documentsTable.scope, dataScope(req.identity)),
+        eq(documentsTable.id, params.data.id),
+      ),
+    );
   if (!doc) {
     res.status(404).json({ error: "Document not found" });
     return;
@@ -255,7 +277,14 @@ router.delete("/documents/:id", async (req, res): Promise<void> => {
   const policy = await loadAccessiblePolicy(req, res, doc.policyId);
   if (!policy) return;
 
-  await db.delete(documentsTable).where(eq(documentsTable.id, params.data.id));
+  await db
+    .delete(documentsTable)
+    .where(
+      and(
+        eq(documentsTable.scope, dataScope(req.identity)),
+        eq(documentsTable.id, params.data.id),
+      ),
+    );
 
   res.sendStatus(204);
 });

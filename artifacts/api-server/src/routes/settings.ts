@@ -6,30 +6,30 @@ import {
   UpdateColorSettingsBody,
   UpdateColorSettingsResponse,
 } from "@workspace/api-zod";
-import { requireStaff, requireManagement } from "../lib/access";
+import { requireStaff, requireManagement, dataScope } from "../lib/access";
 
 const router: IRouter = Router();
 
 // All staff can read color thresholds; only management can change them.
 router.use(requireStaff);
 
-const SETTINGS_ID = 1;
-
-const getOrCreateSettings = async () => {
+const getOrCreateSettings = async (scope: string) => {
+  // Atomic get-or-create: relies on the unique index on settings.scope so
+  // concurrent first-loads can't create duplicate rows for the same scope.
   await db
     .insert(settingsTable)
-    .values({ id: SETTINGS_ID })
-    .onConflictDoNothing();
+    .values({ scope })
+    .onConflictDoNothing({ target: settingsTable.scope });
   const [existing] = await db
     .select()
     .from(settingsTable)
-    .where(eq(settingsTable.id, SETTINGS_ID))
+    .where(eq(settingsTable.scope, scope))
     .limit(1);
   return existing;
 };
 
-router.get("/settings/colors", async (_req, res): Promise<void> => {
-  const settings = await getOrCreateSettings();
+router.get("/settings/colors", async (req, res): Promise<void> => {
+  const settings = await getOrCreateSettings(dataScope(req.identity));
   res.json(
     GetColorSettingsResponse.parse({
       redDays: settings.redDays,
@@ -45,7 +45,7 @@ router.put("/settings/colors", requireManagement, async (req, res): Promise<void
     return;
   }
 
-  const settings = await getOrCreateSettings();
+  const settings = await getOrCreateSettings(dataScope(req.identity));
   const [updated] = await db
     .update(settingsTable)
     .set({

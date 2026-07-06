@@ -13,7 +13,7 @@ import {
   getConnectionStatus,
   OutlookNotConnectedError,
 } from "../lib/outlook";
-import { requireStaff } from "../lib/access";
+import { requireStaff, dataScope } from "../lib/access";
 
 const router: IRouter = Router();
 
@@ -48,7 +48,7 @@ router.get("/emails", async (req, res): Promise<void> => {
   }
 
   const { policyId, suspenseId } = query.data;
-  const conditions: SQL[] = [];
+  const conditions: SQL[] = [eq(emailsTable.scope, dataScope(req.identity))];
   if (policyId != null) conditions.push(eq(emailsTable.policyId, policyId));
   if (suspenseId != null)
     conditions.push(eq(emailsTable.suspenseId, suspenseId));
@@ -92,6 +92,7 @@ router.post("/emails", async (req, res): Promise<void> => {
   const [email] = await db
     .insert(emailsTable)
     .values({
+      scope: dataScope(req.identity),
       policyId: policyId ?? null,
       suspenseId: suspenseId ?? null,
       recipient,

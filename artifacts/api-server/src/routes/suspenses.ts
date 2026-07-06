@@ -10,7 +10,12 @@ import {
   UpdateSuspenseResponse,
 } from "@workspace/api-zod";
 import { syncAllSuspenses } from "../lib/suspense-sync";
-import { requireStaff, requireManagement, isAgent } from "../lib/access";
+import {
+  requireStaff,
+  requireManagement,
+  isAgent,
+  dataScope,
+} from "../lib/access";
 
 const router: IRouter = Router();
 
@@ -58,7 +63,9 @@ router.get("/suspenses", async (req, res): Promise<void> => {
   const agentName = isAgent(req.identity)
     ? req.identity?.agentName
     : query.data.agentName;
-  const conditions: SQL[] = [];
+  const conditions: SQL[] = [
+    eq(suspensesTable.scope, dataScope(req.identity)),
+  ];
   if (agentName) conditions.push(eq(suspensesTable.agentName, agentName));
   if (status) conditions.push(eq(suspensesTable.status, status));
   if (milestone) conditions.push(eq(suspensesTable.milestone, milestone));
@@ -71,7 +78,10 @@ router.get("/suspenses", async (req, res): Promise<void> => {
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(asc(suspensesTable.dueDate));
 
-  const policies = await db.select().from(policiesTable);
+  const policies = await db
+    .select()
+    .from(policiesTable)
+    .where(eq(policiesTable.scope, dataScope(req.identity)));
   const policyMap = new Map(policies.map((p) => [p.id, p]));
 
   res.json(
@@ -81,9 +91,13 @@ router.get("/suspenses", async (req, res): Promise<void> => {
   );
 });
 
-router.post("/suspenses/regenerate", requireManagement, async (_req, res): Promise<void> => {
-  const { created, updated, removed } = await syncAllSuspenses();
-  const total = await db.select().from(suspensesTable);
+router.post("/suspenses/regenerate", requireManagement, async (req, res): Promise<void> => {
+  const scope = dataScope(req.identity);
+  const { created, updated, removed } = await syncAllSuspenses(scope);
+  const total = await db
+    .select()
+    .from(suspensesTable)
+    .where(eq(suspensesTable.scope, scope));
 
   res.json(
     RegenerateSuspensesResponse.parse({
@@ -112,7 +126,12 @@ router.patch("/suspenses/:id", async (req, res): Promise<void> => {
     const [existing] = await db
       .select()
       .from(suspensesTable)
-      .where(eq(suspensesTable.id, params.data.id));
+      .where(
+        and(
+          eq(suspensesTable.scope, dataScope(req.identity)),
+          eq(suspensesTable.id, params.data.id),
+        ),
+      );
     if (!existing) {
       res.status(404).json({ error: "Suspense not found" });
       return;
@@ -135,7 +154,12 @@ router.patch("/suspenses/:id", async (req, res): Promise<void> => {
   const [suspense] = await db
     .update(suspensesTable)
     .set(updates)
-    .where(eq(suspensesTable.id, params.data.id))
+    .where(
+      and(
+        eq(suspensesTable.scope, dataScope(req.identity)),
+        eq(suspensesTable.id, params.data.id),
+      ),
+    )
     .returning();
 
   if (!suspense) {
@@ -146,7 +170,12 @@ router.patch("/suspenses/:id", async (req, res): Promise<void> => {
   const [policy] = await db
     .select()
     .from(policiesTable)
-    .where(eq(policiesTable.id, suspense.policyId));
+    .where(
+      and(
+        eq(policiesTable.scope, dataScope(req.identity)),
+        eq(policiesTable.id, suspense.policyId),
+      ),
+    );
 
   res.json(UpdateSuspenseResponse.parse(serialize(suspense, policy)));
 });

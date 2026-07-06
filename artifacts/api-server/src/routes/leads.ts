@@ -13,7 +13,7 @@ import {
   UpdateLeadResponse,
   DeleteLeadParams,
 } from "@workspace/api-zod";
-import { requireStaff, isAgent, scopeLeads } from "../lib/access";
+import { requireStaff, isAgent, scopeLeads, dataScope } from "../lib/access";
 
 const router: IRouter = Router();
 
@@ -38,7 +38,7 @@ router.get("/leads", async (req, res): Promise<void> => {
   }
 
   const { channel, clientType, stage, search } = query.data;
-  const conditions: SQL[] = [];
+  const conditions: SQL[] = [eq(leadsTable.scope, dataScope(req.identity))];
   if (channel) conditions.push(eq(leadsTable.channel, channel));
   if (clientType) conditions.push(eq(leadsTable.clientType, clientType));
   if (stage) conditions.push(eq(leadsTable.stage, stage));
@@ -68,7 +68,10 @@ router.post("/leads", async (req, res): Promise<void> => {
     return;
   }
 
-  const [lead] = await db.insert(leadsTable).values(parsed.data).returning();
+  const [lead] = await db
+    .insert(leadsTable)
+    .values({ ...parsed.data, scope: dataScope(req.identity) })
+    .returning();
   res.status(201).json(CreateLeadResponse.parse(serialize(lead)));
 });
 
@@ -82,7 +85,12 @@ router.get("/leads/:id", async (req, res): Promise<void> => {
   const [lead] = await db
     .select()
     .from(leadsTable)
-    .where(eq(leadsTable.id, params.data.id));
+    .where(
+      and(
+        eq(leadsTable.scope, dataScope(req.identity)),
+        eq(leadsTable.id, params.data.id),
+      ),
+    );
 
   if (!lead || agentBlocked(req, lead)) {
     res.status(404).json({ error: "Lead not found" });
@@ -108,7 +116,12 @@ router.patch("/leads/:id", async (req, res): Promise<void> => {
   const [existing] = await db
     .select()
     .from(leadsTable)
-    .where(eq(leadsTable.id, params.data.id));
+    .where(
+      and(
+        eq(leadsTable.scope, dataScope(req.identity)),
+        eq(leadsTable.id, params.data.id),
+      ),
+    );
   if (!existing || agentBlocked(req, existing)) {
     res.status(404).json({ error: "Lead not found" });
     return;
@@ -117,7 +130,12 @@ router.patch("/leads/:id", async (req, res): Promise<void> => {
   const [lead] = await db
     .update(leadsTable)
     .set(parsed.data)
-    .where(eq(leadsTable.id, params.data.id))
+    .where(
+      and(
+        eq(leadsTable.scope, dataScope(req.identity)),
+        eq(leadsTable.id, params.data.id),
+      ),
+    )
     .returning();
 
   res.json(UpdateLeadResponse.parse(serialize(lead)));
@@ -133,7 +151,12 @@ router.delete("/leads/:id", async (req, res): Promise<void> => {
   const [existing] = await db
     .select()
     .from(leadsTable)
-    .where(eq(leadsTable.id, params.data.id));
+    .where(
+      and(
+        eq(leadsTable.scope, dataScope(req.identity)),
+        eq(leadsTable.id, params.data.id),
+      ),
+    );
   if (!existing || agentBlocked(req, existing)) {
     res.status(404).json({ error: "Lead not found" });
     return;
@@ -142,7 +165,12 @@ router.delete("/leads/:id", async (req, res): Promise<void> => {
   const [linkedPolicy] = await db
     .select({ id: policiesTable.id })
     .from(policiesTable)
-    .where(eq(policiesTable.leadId, params.data.id))
+    .where(
+      and(
+        eq(policiesTable.scope, dataScope(req.identity)),
+        eq(policiesTable.leadId, params.data.id),
+      ),
+    )
     .limit(1);
 
   if (linkedPolicy) {
@@ -155,7 +183,12 @@ router.delete("/leads/:id", async (req, res): Promise<void> => {
 
   const [lead] = await db
     .delete(leadsTable)
-    .where(eq(leadsTable.id, params.data.id))
+    .where(
+      and(
+        eq(leadsTable.scope, dataScope(req.identity)),
+        eq(leadsTable.id, params.data.id),
+      ),
+    )
     .returning();
 
   if (!lead) {

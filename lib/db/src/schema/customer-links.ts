@@ -16,6 +16,7 @@ export const customerLinksTable = pgTable(
   "customer_links",
   {
     id: serial("id").primaryKey(),
+    scope: text("scope").notNull().default("demo"),
     clerkUserId: text("clerk_user_id"),
     email: text("email"),
     clientKey: text("client_key").notNull(),

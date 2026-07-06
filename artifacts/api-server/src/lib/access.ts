@@ -137,6 +137,7 @@ async function claimPendingInvites(userId: string, email: string): Promise<void>
     .from(customerLinksTable)
     .where(
       and(
+        eq(customerLinksTable.scope, "live"),
         isNull(customerLinksTable.clerkUserId),
         eq(customerLinksTable.email, email),
       ),
@@ -146,7 +147,12 @@ async function claimPendingInvites(userId: string, email: string): Promise<void>
   const existing = await db
     .select({ clientKey: customerLinksTable.clientKey })
     .from(customerLinksTable)
-    .where(eq(customerLinksTable.clerkUserId, userId));
+    .where(
+      and(
+        eq(customerLinksTable.scope, "live"),
+        eq(customerLinksTable.clerkUserId, userId),
+      ),
+    );
   const activeKeys = new Set(existing.map((r) => r.clientKey));
 
   for (const invite of pending) {
@@ -176,7 +182,12 @@ async function resolveIdentity(userId: string): Promise<Identity> {
     const links = await db
       .select()
       .from(customerLinksTable)
-      .where(eq(customerLinksTable.clerkUserId, userId));
+      .where(
+        and(
+          eq(customerLinksTable.scope, "live"),
+          eq(customerLinksTable.clerkUserId, userId),
+        ),
+      );
     clients = links.map((l) => ({
       clientKey: l.clientKey,
       clientName: l.clientName,
@@ -248,6 +259,18 @@ export const isExecutive = (id?: Identity): boolean =>
 export const isAgent = (id?: Identity): boolean => !!id && id.role === "agent";
 export const isCustomer = (id?: Identity): boolean =>
   !!id && id.role === "customer";
+
+/**
+ * Data partition for the caller. Demo mode is a fully isolated sandbox: demo
+ * identities only ever read and write rows tagged scope="demo"; every real
+ * (live) caller — staff, customers, and machine ingest — operates on
+ * scope="live". Every query against a tenant table MUST filter by this and
+ * every insert MUST stamp it, or demo and real client data would bleed
+ * together in the shared database.
+ */
+export type DataScope = "demo" | "live";
+export const dataScope = (id?: Identity): DataScope =>
+  id?.demoMode ? "demo" : "live";
 
 /** Router guard: any staff role (blocks customers). */
 export function requireStaff(
