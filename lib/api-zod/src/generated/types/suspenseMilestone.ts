@@ -13,4 +13,5 @@ export const SuspenseMilestone = {
   info_90: 'info_90',
   carrier_60: 'carrier_60',
   quote_30: 'quote_30',
+  manual: 'manual',
 } as const;

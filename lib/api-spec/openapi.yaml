@@ -547,6 +547,11 @@ paths:
           required: false
           schema:
             type: integer
+        - name: leadId
+          in: query
+          required: false
+          schema:
+            type: integer
       responses:
         "200":
           description: A list of suspenses
@@ -556,6 +561,29 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Suspense"
+    post:
+      operationId: createSuspense
+      tags: [suspenses]
+      summary: Create a manual suspense (e.g. a follow-up attached to a lead)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuspenseCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Suspense"
+        "404":
+          description: Referenced lead or policy not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /suspenses/regenerate:
     post:
       operationId: regenerateSuspenses
@@ -1221,7 +1249,7 @@ components:
 
     SuspenseMilestone:
       type: string
-      enum: [info_90, carrier_60, quote_30]
+      enum: [info_90, carrier_60, quote_30, manual]
 
     SuspenseStatus:
       type: string
@@ -2129,7 +2157,6 @@ components:
       type: object
       required:
         - id
-        - policyId
         - policyNumber
         - clientName
         - milestone
@@ -2141,7 +2168,9 @@ components:
         id:
           type: integer
         policyId:
-          type: integer
+          type: ["integer", "null"]
+        leadId:
+          type: ["integer", "null"]
         policyNumber:
           type: string
         clientName:
@@ -2177,6 +2206,26 @@ components:
         status:
           $ref: "#/components/schemas/SuspenseStatus"
         note:
+          type: string
+
+    SuspenseCreate:
+      type: object
+      required:
+        - title
+        - dueDate
+      properties:
+        leadId:
+          type: integer
+        policyId:
+          type: integer
+        title:
+          type: string
+        dueDate:
+          type: string
+          description: Follow-up date, YYYY-MM-DD
+        note:
+          type: string
+        agentName:
           type: string
 
     RegenerateSuspensesResult:

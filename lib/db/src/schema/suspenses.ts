@@ -7,15 +7,19 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { policiesTable } from "./policies";
+import { leadsTable } from "./leads";
 
 export const suspensesTable = pgTable(
   "suspenses",
   {
     id: serial("id").primaryKey(),
     scope: text("scope").notNull().default("demo"),
-    policyId: integer("policy_id")
-      .notNull()
-      .references(() => policiesTable.id, { onDelete: "cascade" }),
+    policyId: integer("policy_id").references(() => policiesTable.id, {
+      onDelete: "cascade",
+    }),
+    leadId: integer("lead_id").references(() => leadsTable.id, {
+      onDelete: "cascade",
+    }),
     agentName: text("agent_name"),
     milestone: text("milestone").notNull(),
     title: text("title").notNull(),

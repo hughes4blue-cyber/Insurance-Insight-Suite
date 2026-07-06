@@ -60,6 +60,7 @@ import type {
   StaffRoleInput,
   StaffUser,
   Suspense,
+  SuspenseCreate,
   SuspenseUpdate,
   UploadUrlRequest,
   UploadUrlResponse
@@ -1986,6 +1987,76 @@ export function useListSuspenses<TData = Awaited<ReturnType<typeof listSuspenses
 
 
 
+
+export const getCreateSuspenseUrl = () => {
+
+
+
+
+  return `/api/suspenses`
+}
+
+/**
+ * @summary Create a manual suspense (e.g. a follow-up attached to a lead)
+ */
+export const createSuspense = async (suspenseCreate: SuspenseCreate, options?: RequestInit): Promise<Suspense> => {
+
+  return customFetch<Suspense>(getCreateSuspenseUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(suspenseCreate)
+  }
+);}
+
+
+
+
+export const getCreateSuspenseMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSuspense>>, TError,{data: BodyType<SuspenseCreate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSuspense>>, TError,{data: BodyType<SuspenseCreate>}, TContext> => {
+
+const mutationKey = ['createSuspense'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSuspense>>, {data: BodyType<SuspenseCreate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSuspense(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSuspenseMutationResult = NonNullable<Awaited<ReturnType<typeof createSuspense>>>
+    export type CreateSuspenseMutationBody = BodyType<SuspenseCreate>
+    export type CreateSuspenseMutationError = ErrorType<Error>
+
+    /**
+ * @summary Create a manual suspense (e.g. a follow-up attached to a lead)
+ */
+export const useCreateSuspense = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSuspense>>, TError,{data: BodyType<SuspenseCreate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSuspense>>,
+        TError,
+        {data: BodyType<SuspenseCreate>},
+        TContext
+      > => {
+      return useMutation(getCreateSuspenseMutationOptions(options));
+    }
 
 export const getRegenerateSuspensesUrl = () => {
 

@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, and, asc, type SQL } from "drizzle-orm";
-import { db, suspensesTable, policiesTable } from "@workspace/db";
+import { db, suspensesTable, policiesTable, leadsTable } from "@workspace/db";
 import {
   ListSuspensesQueryParams,
   ListSuspensesResponse,
@@ -8,6 +8,8 @@ import {
   UpdateSuspenseParams,
   UpdateSuspenseBody,
   UpdateSuspenseResponse,
+  CreateSuspenseBody,
+  CreateSuspenseResponse,
 } from "@workspace/api-zod";
 import { syncAllSuspenses } from "../lib/suspense-sync";
 import {
@@ -24,14 +26,16 @@ router.use(requireStaff);
 
 type SuspenseRow = typeof suspensesTable.$inferSelect;
 type PolicyRow = typeof policiesTable.$inferSelect;
+type LeadRow = typeof leadsTable.$inferSelect;
 
-const serialize = (s: SuspenseRow, p?: PolicyRow) => ({
+const serialize = (s: SuspenseRow, p?: PolicyRow, l?: LeadRow) => ({
   id: s.id,
   policyId: s.policyId,
+  leadId: s.leadId,
   policyNumber: p?.policyNumber ?? "",
-  clientName: p?.clientName ?? "",
-  channel: p?.channel,
-  clientType: p?.clientType,
+  clientName: p?.clientName ?? l?.companyName ?? "",
+  channel: p?.channel ?? l?.channel,
+  clientType: p?.clientType ?? l?.clientType,
   type: p?.type ?? null,
   expirationDate: p?.expirationDate ?? null,
   agentName: s.agentName,
@@ -51,7 +55,7 @@ router.get("/suspenses", async (req, res): Promise<void> => {
     return;
   }
 
-  const { status, milestone, policyId } = query.data;
+  const { status, milestone, policyId, leadId } = query.data;
   // Agents are locked to their own suspenses regardless of any query override.
   // An agent with no agentName assigned yet owns nothing, so return empty
   // rather than filtering on a sentinel (a NUL-byte sentinel would also make
@@ -71,6 +75,7 @@ router.get("/suspenses", async (req, res): Promise<void> => {
   if (milestone) conditions.push(eq(suspensesTable.milestone, milestone));
   if (policyId != null)
     conditions.push(eq(suspensesTable.policyId, policyId));
+  if (leadId != null) conditions.push(eq(suspensesTable.leadId, leadId));
 
   const rows = await db
     .select()
@@ -84,11 +89,88 @@ router.get("/suspenses", async (req, res): Promise<void> => {
     .where(eq(policiesTable.scope, dataScope(req.identity)));
   const policyMap = new Map(policies.map((p) => [p.id, p]));
 
+  const leads = await db
+    .select()
+    .from(leadsTable)
+    .where(eq(leadsTable.scope, dataScope(req.identity)));
+  const leadMap = new Map(leads.map((l) => [l.id, l]));
+
   res.json(
     ListSuspensesResponse.parse(
-      rows.map((s) => serialize(s, policyMap.get(s.policyId))),
+      rows.map((s) =>
+        serialize(
+          s,
+          s.policyId != null ? policyMap.get(s.policyId) : undefined,
+          s.leadId != null ? leadMap.get(s.leadId) : undefined,
+        ),
+      ),
     ),
   );
+});
+
+// Manual suspense creation (e.g. a follow-up attached to a lead). Auto
+// 90/60/30 suspenses come from syncPolicySuspenses; these are user-created and
+// use the "manual" milestone with a custom title, so the sync engine (which
+// only touches policy-keyed rows) never removes them.
+router.post("/suspenses", async (req, res): Promise<void> => {
+  const parsed = CreateSuspenseBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const scope = dataScope(req.identity);
+  const { leadId, policyId, title, dueDate, note } = parsed.data;
+
+  let lead: LeadRow | undefined;
+  if (leadId != null) {
+    [lead] = await db
+      .select()
+      .from(leadsTable)
+      .where(and(eq(leadsTable.scope, scope), eq(leadsTable.id, leadId)));
+    if (!lead) {
+      res.status(404).json({ error: "Lead not found" });
+      return;
+    }
+  }
+
+  let policy: PolicyRow | undefined;
+  if (policyId != null) {
+    [policy] = await db
+      .select()
+      .from(policiesTable)
+      .where(
+        and(eq(policiesTable.scope, scope), eq(policiesTable.id, policyId)),
+      );
+    if (!policy) {
+      res.status(404).json({ error: "Policy not found" });
+      return;
+    }
+  }
+
+  // Agents can only create items in their own book; managers may assign.
+  const agentName = isAgent(req.identity)
+    ? (req.identity?.agentName ?? null)
+    : (parsed.data.agentName ?? lead?.agentName ?? policy?.agent ?? null);
+
+  const [created] = await db
+    .insert(suspensesTable)
+    .values({
+      scope,
+      leadId: leadId ?? null,
+      policyId: policyId ?? null,
+      agentName,
+      milestone: "manual",
+      title,
+      dueDate: dueDate.slice(0, 10),
+      status: "open",
+      note: note ?? null,
+    })
+    .returning();
+
+  res
+    .status(201)
+    .json(CreateSuspenseResponse.parse(serialize(created, policy, lead)));
 });
 
 router.post("/suspenses/regenerate", requireManagement, async (req, res): Promise<void> => {
@@ -167,17 +249,33 @@ router.patch("/suspenses/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [policy] = await db
-    .select()
-    .from(policiesTable)
-    .where(
-      and(
-        eq(policiesTable.scope, dataScope(req.identity)),
-        eq(policiesTable.id, suspense.policyId),
-      ),
-    );
+  let policy: PolicyRow | undefined;
+  if (suspense.policyId != null) {
+    [policy] = await db
+      .select()
+      .from(policiesTable)
+      .where(
+        and(
+          eq(policiesTable.scope, dataScope(req.identity)),
+          eq(policiesTable.id, suspense.policyId),
+        ),
+      );
+  }
 
-  res.json(UpdateSuspenseResponse.parse(serialize(suspense, policy)));
+  let lead: LeadRow | undefined;
+  if (suspense.leadId != null) {
+    [lead] = await db
+      .select()
+      .from(leadsTable)
+      .where(
+        and(
+          eq(leadsTable.scope, dataScope(req.identity)),
+          eq(leadsTable.id, suspense.leadId),
+        ),
+      );
+  }
+
+  res.json(UpdateSuspenseResponse.parse(serialize(suspense, policy, lead)));
 });
 
 export default router;

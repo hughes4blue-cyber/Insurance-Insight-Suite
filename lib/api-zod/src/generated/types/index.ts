@@ -70,6 +70,7 @@ export * from './staffRoleInputRole';
 export * from './staffUser';
 export * from './staffUserRole';
 export * from './suspense';
+export * from './suspenseCreate';
 export * from './suspenseMilestone';
 export * from './suspenseStatus';
 export * from './suspenseUpdate';

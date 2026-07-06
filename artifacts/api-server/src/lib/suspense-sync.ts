@@ -57,7 +57,10 @@ export async function syncPolicySuspenses(
 
   if (!eligible) {
     for (const s of existing) {
-      if (s.status !== "complete") {
+      // Never remove manual (user-created) suspenses; the sync engine only
+      // manages the auto 90/60/30 milestones. Completed rows are kept as
+      // history.
+      if (s.status !== "complete" && s.milestone !== "manual") {
         await db.delete(suspensesTable).where(eq(suspensesTable.id, s.id));
         counts.removed += 1;
       }

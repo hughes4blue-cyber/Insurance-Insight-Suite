@@ -52,6 +52,7 @@ export const SUSPENSE_MILESTONE_LABELS: Record<string, string> = {
   info_90: "Work on information",
   carrier_60: "Information to carrier",
   quote_30: "Where is my quote",
+  manual: "Follow-up",
 };
 
 export const SUSPENSE_MILESTONE_DAYS: Record<string, number> = {

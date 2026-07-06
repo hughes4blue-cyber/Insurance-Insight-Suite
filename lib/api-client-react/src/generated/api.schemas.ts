@@ -250,6 +250,7 @@ export const SuspenseMilestone = {
   info_90: 'info_90',
   carrier_60: 'carrier_60',
   quote_30: 'quote_30',
+  manual: 'manual',
 } as const;
 
 export type SuspenseStatus = typeof SuspenseStatus[keyof typeof SuspenseStatus];
@@ -759,7 +760,10 @@ export interface RenewalsSummary {
 
 export interface Suspense {
   id: number;
-  policyId: number;
+  /** @nullable */
+  policyId?: number | null;
+  /** @nullable */
+  leadId?: number | null;
   policyNumber: string;
   clientName: string;
   channel?: Channel;
@@ -784,6 +788,16 @@ export interface Suspense {
 export interface SuspenseUpdate {
   status?: SuspenseStatus;
   note?: string;
+}
+
+export interface SuspenseCreate {
+  leadId?: number;
+  policyId?: number;
+  title: string;
+  /** Follow-up date, YYYY-MM-DD */
+  dueDate: string;
+  note?: string;
+  agentName?: string;
 }
 
 export interface RegenerateSuspensesResult {
@@ -879,6 +893,7 @@ agentName?: string;
 status?: SuspenseStatus;
 milestone?: SuspenseMilestone;
 policyId?: number;
+leadId?: number;
 };
 
 export type ListEmailsParams = {

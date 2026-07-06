@@ -13,4 +13,5 @@ agentName?: string;
 status?: SuspenseStatus;
 milestone?: SuspenseMilestone;
 policyId?: number;
+leadId?: number;
 };

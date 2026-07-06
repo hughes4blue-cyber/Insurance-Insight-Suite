@@ -408,7 +408,12 @@ router.get("/dashboard/renewals", async (req, res): Promise<void> => {
   );
 });
 
-const SUSPENSE_MILESTONES = ["info_90", "carrier_60", "quote_30"] as const;
+const SUSPENSE_MILESTONES = [
+  "info_90",
+  "carrier_60",
+  "quote_30",
+  "manual",
+] as const;
 
 router.get("/dashboard/renewal-report", async (req, res): Promise<void> => {
   const query = GetRenewalReportQueryParams.safeParse(req.query);
@@ -437,18 +442,29 @@ router.get("/dashboard/renewal-report", async (req, res): Promise<void> => {
     : allPoliciesRaw;
   const policyMap = new Map(allPolicies.map((p) => [p.id, p]));
 
+  const leadRows = await db
+    .select()
+    .from(leadsTable)
+    .where(eq(leadsTable.scope, scope));
+  const leadMap = new Map(leadRows.map((l) => [l.id, l]));
+
+  // Manual (lead-linked) suspenses have no policy; guard the lookups so they
+  // still flow into the report rollups (they simply carry no coverage line).
+  const policyOf = (s: { policyId: number | null }) =>
+    s.policyId != null ? policyMap.get(s.policyId) : undefined;
+  const leadOf = (s: { leadId: number | null }) =>
+    s.leadId != null ? leadMap.get(s.leadId) : undefined;
+
   const availableCoverageLines = Array.from(
     new Set(
       allSuspenses
-        .map((s) => policyMap.get(s.policyId)?.type)
+        .map((s) => policyOf(s)?.type)
         .filter((t): t is string => t != null),
     ),
   ).sort();
 
   const suspenses = coverageLine
-    ? allSuspenses.filter(
-        (s) => policyMap.get(s.policyId)?.type === coverageLine,
-      )
+    ? allSuspenses.filter((s) => policyOf(s)?.type === coverageLine)
     : allSuspenses;
   const policies = coverageLine
     ? allPolicies.filter((p) => p.type === coverageLine)
@@ -468,14 +484,16 @@ router.get("/dashboard/renewal-report", async (req, res): Promise<void> => {
   const soonStr = soonDate.toISOString().slice(0, 10);
 
   const serialize = (s: (typeof suspenses)[number]) => {
-    const p = policyMap.get(s.policyId);
+    const p = policyOf(s);
+    const l = leadOf(s);
     return {
       id: s.id,
       policyId: s.policyId,
+      leadId: s.leadId,
       policyNumber: p?.policyNumber ?? "",
-      clientName: p?.clientName ?? "",
-      channel: p?.channel,
-      clientType: p?.clientType,
+      clientName: p?.clientName ?? l?.companyName ?? "",
+      channel: p?.channel ?? l?.channel,
+      clientType: p?.clientType ?? l?.clientType,
       type: p?.type ?? null,
       expirationDate: p?.expirationDate ?? null,
       agentName: s.agentName,
@@ -531,11 +549,11 @@ router.get("/dashboard/renewal-report", async (req, res): Promise<void> => {
   });
 
   const coverageLines = Array.from(
-    new Set(suspenses.map((s) => policyMap.get(s.policyId)?.type ?? null)),
+    new Set(suspenses.map((s) => policyOf(s)?.type ?? null)),
   ).sort((a, b) => (a ?? "").localeCompare(b ?? ""));
   const byCoverageLine = coverageLines.map((type) => {
     const forLine = suspenses.filter(
-      (s) => (policyMap.get(s.policyId)?.type ?? null) === type,
+      (s) => (policyOf(s)?.type ?? null) === type,
     );
     return {
       type,

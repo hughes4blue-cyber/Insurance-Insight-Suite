@@ -17,3 +17,7 @@ Urgency colors (red/yellow/green) are driven by a single-row settings table (red
 
 ## dueDate is a text date
 Suspense `dueDate` is stored/served as a plain date string (YYYY-MM-DD), not a timestamp. `daysUntil` compares against today's UTC midnight to avoid off-by-one from timezones.
+
+## Manual suspenses (lead follow-ups)
+Besides the auto 90/60/30 rows, users can create ad-hoc suspenses with milestone `manual` (custom title). These attach to a lead (nullable `leadId` FK) rather than a policy — `policyId` is now nullable, so a suspense is keyed to a lead OR a policy. Created via `POST /suspenses`; listed with `?leadId=`. They flow through the same list/calendar/reports/complete-reopen machinery.
+**Why:** the sync engine only manages policy-keyed auto milestones, so manual rows must be a distinct milestone the sync never touches. **How to apply:** `syncPolicySuspenses` must skip `milestone==='manual'` in its ineligible-policy cleanup (it already ignores them in the upsert loop, which only iterates the 3 auto milestones). Any report/list/calendar aggregation that dereferences `policyMap.get(s.policyId)` must guard `policyId==null` (use a `policyOf(s)` helper) and fall back to the lead for clientName/channel/clientType. The (policy_id, milestone) unique index still allows many manual rows per lead because NULL policyId is distinct in Postgres.

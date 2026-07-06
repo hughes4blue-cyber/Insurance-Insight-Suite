@@ -128,11 +128,15 @@ export default function CalendarPage() {
                     return (
                       <Link
                         key={s.id}
-                        href={`/policies/${s.policyId}`}
+                        href={
+                          s.leadId != null
+                            ? `/leads/${s.leadId}`
+                            : `/policies/${s.policyId}`
+                        }
                         className={`text-[11px] leading-tight rounded px-1 py-0.5 truncate ${TONE_STYLES[tone].badge} ${
                           s.status === "complete" ? "line-through" : ""
                         }`}
-                        title={`${SUSPENSE_MILESTONE_LABELS[s.milestone]} — ${s.clientName} (${s.agentName ?? "Unassigned"})`}
+                        title={`${s.milestone === "manual" ? s.title : SUSPENSE_MILESTONE_LABELS[s.milestone]} — ${s.clientName} (${s.agentName ?? "Unassigned"})`}
                       >
                         {s.clientName}
                       </Link>

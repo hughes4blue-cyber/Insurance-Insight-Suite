@@ -905,7 +905,7 @@ export const GetRenewalReportResponse = zod.object({
   "complete": zod.number()
 })),
   "byMilestone": zod.array(zod.object({
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']),
   "open": zod.number(),
   "overdue": zod.number(),
   "complete": zod.number()
@@ -918,7 +918,8 @@ export const GetRenewalReportResponse = zod.object({
 })),
   "overdueItems": zod.array(zod.object({
   "id": zod.number(),
-  "policyId": zod.number(),
+  "policyId": zod.number().nullish(),
+  "leadId": zod.number().nullish(),
   "policyNumber": zod.string(),
   "clientName": zod.string(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
@@ -926,7 +927,7 @@ export const GetRenewalReportResponse = zod.object({
   "type": zod.string().nullish(),
   "expirationDate": zod.string().nullish(),
   "agentName": zod.string().nullish(),
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']),
   "title": zod.string(),
   "dueDate": zod.string(),
   "status": zod.enum(['open', 'complete']),
@@ -936,7 +937,8 @@ export const GetRenewalReportResponse = zod.object({
 })),
   "upcomingItems": zod.array(zod.object({
   "id": zod.number(),
-  "policyId": zod.number(),
+  "policyId": zod.number().nullish(),
+  "leadId": zod.number().nullish(),
   "policyNumber": zod.string(),
   "clientName": zod.string(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
@@ -944,7 +946,7 @@ export const GetRenewalReportResponse = zod.object({
   "type": zod.string().nullish(),
   "expirationDate": zod.string().nullish(),
   "agentName": zod.string().nullish(),
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']),
   "title": zod.string(),
   "dueDate": zod.string(),
   "status": zod.enum(['open', 'complete']),
@@ -961,13 +963,15 @@ export const GetRenewalReportResponse = zod.object({
 export const ListSuspensesQueryParams = zod.object({
   "agentName": zod.coerce.string().optional(),
   "status": zod.enum(['open', 'complete']).optional(),
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']).optional(),
-  "policyId": zod.coerce.number().optional()
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']).optional(),
+  "policyId": zod.coerce.number().optional(),
+  "leadId": zod.coerce.number().optional()
 })
 
 export const ListSuspensesResponseItem = zod.object({
   "id": zod.number(),
-  "policyId": zod.number(),
+  "policyId": zod.number().nullish(),
+  "leadId": zod.number().nullish(),
   "policyNumber": zod.string(),
   "clientName": zod.string(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
@@ -975,7 +979,7 @@ export const ListSuspensesResponseItem = zod.object({
   "type": zod.string().nullish(),
   "expirationDate": zod.string().nullish(),
   "agentName": zod.string().nullish(),
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']),
   "title": zod.string(),
   "dueDate": zod.string(),
   "status": zod.enum(['open', 'complete']),
@@ -984,6 +988,39 @@ export const ListSuspensesResponseItem = zod.object({
   "createdAt": zod.string()
 })
 export const ListSuspensesResponse = zod.array(ListSuspensesResponseItem)
+
+
+/**
+ * @summary Create a manual suspense (e.g. a follow-up attached to a lead)
+ */
+export const CreateSuspenseBody = zod.object({
+  "leadId": zod.number().optional(),
+  "policyId": zod.number().optional(),
+  "title": zod.string(),
+  "dueDate": zod.string().describe('Follow-up date, YYYY-MM-DD'),
+  "note": zod.string().optional(),
+  "agentName": zod.string().optional()
+})
+
+export const CreateSuspenseResponse = zod.object({
+  "id": zod.number(),
+  "policyId": zod.number().nullish(),
+  "leadId": zod.number().nullish(),
+  "policyNumber": zod.string(),
+  "clientName": zod.string(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
+  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
+  "type": zod.string().nullish(),
+  "expirationDate": zod.string().nullish(),
+  "agentName": zod.string().nullish(),
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']),
+  "title": zod.string(),
+  "dueDate": zod.string(),
+  "status": zod.enum(['open', 'complete']),
+  "note": zod.string().nullish(),
+  "completedAt": zod.string().nullish(),
+  "createdAt": zod.string()
+})
 
 
 /**
@@ -1011,7 +1048,8 @@ export const UpdateSuspenseBody = zod.object({
 
 export const UpdateSuspenseResponse = zod.object({
   "id": zod.number(),
-  "policyId": zod.number(),
+  "policyId": zod.number().nullish(),
+  "leadId": zod.number().nullish(),
   "policyNumber": zod.string(),
   "clientName": zod.string(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
@@ -1019,7 +1057,7 @@ export const UpdateSuspenseResponse = zod.object({
   "type": zod.string().nullish(),
   "expirationDate": zod.string().nullish(),
   "agentName": zod.string().nullish(),
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30']),
+  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']),
   "title": zod.string(),
   "dueDate": zod.string(),
   "status": zod.enum(['open', 'complete']),

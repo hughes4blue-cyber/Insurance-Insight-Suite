@@ -12,7 +12,10 @@ import type { SuspenseStatus } from './suspenseStatus';
 
 export interface Suspense {
   id: number;
-  policyId: number;
+  /** @nullable */
+  policyId?: number | null;
+  /** @nullable */
+  leadId?: number | null;
   policyNumber: string;
   clientName: string;
   channel?: Channel;

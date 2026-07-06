@@ -208,17 +208,30 @@ export default function Suspenses() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium">
-                        {SUSPENSE_MILESTONE_LABELS[s.milestone]}
+                        {s.milestone === "manual"
+                          ? s.title
+                          : SUSPENSE_MILESTONE_LABELS[s.milestone]}
                       </span>
-                      <Link
-                        href={`/policies/${s.policyId}`}
-                        className="text-sm text-primary hover:underline"
-                      >
-                        {s.policyNumber}
-                      </Link>
-                      <span className="text-sm text-muted-foreground truncate">
-                        {s.clientName}
-                      </span>
+                      {s.leadId != null ? (
+                        <Link
+                          href={`/leads/${s.leadId}`}
+                          className="text-sm text-primary hover:underline"
+                        >
+                          {s.clientName}
+                        </Link>
+                      ) : (
+                        <>
+                          <Link
+                            href={`/policies/${s.policyId}`}
+                            className="text-sm text-primary hover:underline"
+                          >
+                            {s.policyNumber}
+                          </Link>
+                          <span className="text-sm text-muted-foreground truncate">
+                            {s.clientName}
+                          </span>
+                        </>
+                      )}
                     </div>
                     <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground flex-wrap">
                       <span>Due {format(new Date(s.dueDate), "MMM d, yyyy")}</span>
@@ -242,7 +255,7 @@ export default function Suspenses() {
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <ComposeEmailDialog
-                      policyId={s.policyId}
+                      policyId={s.policyId ?? undefined}
                       suspenseId={s.id}
                       milestone={s.milestone}
                       policyNumber={s.policyNumber}
