@@ -16,6 +16,7 @@ import {
   requireStaff,
   requireManagement,
   isAgent,
+  canAccessPolicy,
   dataScope,
 } from "../lib/access";
 
@@ -122,6 +123,16 @@ router.post("/suspenses", async (req, res): Promise<void> => {
   const scope = dataScope(req.identity);
   const { leadId, policyId, title, dueDate, note } = parsed.data;
 
+  // Agents are strictly confined to their own book: they may only attach a
+  // manual suspense to a lead/policy they own. An agent with no agentName owns
+  // nothing. Managers/executives may attach to anything in scope.
+  const agentOnly = isAgent(req.identity);
+  const ownName = req.identity?.agentName ?? null;
+  if (agentOnly && !ownName) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+
   let lead: LeadRow | undefined;
   if (leadId != null) {
     [lead] = await db
@@ -129,6 +140,10 @@ router.post("/suspenses", async (req, res): Promise<void> => {
       .from(leadsTable)
       .where(and(eq(leadsTable.scope, scope), eq(leadsTable.id, leadId)));
     if (!lead) {
+      res.status(404).json({ error: "Lead not found" });
+      return;
+    }
+    if (agentOnly && lead.agentName !== ownName) {
       res.status(404).json({ error: "Lead not found" });
       return;
     }
@@ -146,11 +161,15 @@ router.post("/suspenses", async (req, res): Promise<void> => {
       res.status(404).json({ error: "Policy not found" });
       return;
     }
+    if (agentOnly && !canAccessPolicy(req.identity, policy)) {
+      res.status(404).json({ error: "Policy not found" });
+      return;
+    }
   }
 
   // Agents can only create items in their own book; managers may assign.
-  const agentName = isAgent(req.identity)
-    ? (req.identity?.agentName ?? null)
+  const agentName = agentOnly
+    ? ownName
     : (parsed.data.agentName ?? lead?.agentName ?? policy?.agent ?? null);
 
   const [created] = await db
