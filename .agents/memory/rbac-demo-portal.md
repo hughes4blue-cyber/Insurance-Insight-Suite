@@ -32,6 +32,14 @@ description: How roles, demo-no-login mode, Clerk provider isolation, presigned 
 **Why:** `GET /suspenses` filtered at the DB level with the sentinel and returned 500 for any agent lacking an assigned agentName (a valid least-privilege state).
 **How to apply:** In DB-filtered list routes, detect `isAgent(id) && !id.agentName` and return empty early; reserve sentinel comparisons for JS `.filter()`/`===` paths only.
 
+## Production demo mode is intentional, not a leak
+**Rule:** `.replit` sets `[userenv.production] DEMO_MODE="true"` on purpose — the published app is currently a public no-login demo. Do NOT "fix" this by flipping it to false; that would wall the whole app behind Clerk and show an empty app (the `live` scope starts empty).
+**Why:** It is not a real-data leak: the demo identity is confined to `scope='demo'` rows; real client data lives in `scope='live'` and requires a Clerk session + `x-affinity-live: 1` header. A code review flagged this as "production runs demo-open" — technically true but the scope isolation means no live data is exposed. It stays on until machine ingest / go-live.
+**How to apply:** Treat demo-mode-in-prod as a product decision. Only turn it off when the agency is ready to go live, and confirm with the user first (it changes the entire published experience).
+
+## public-objects route is not truly public in live mode
+**Rule:** `GET /storage/public-objects/*` is mounted after `attachIdentity`, so despite the "public" name it still requires a session in live mode (demo identity satisfies it in demo mode). Keep the comment accurate; don't add a truly-unauthenticated public handler unless something actually needs it (mount it before the auth boundary if so).
+
 ## COI serving precedence
 **Rule:** `GET /policies/:id/coi.pdf` must serve an uploaded COI first (most-recent document of type `certificate_of_insurance` with an `objectPath`), and only fall back to the generated PDF (`buildCoiPdf`) when none exists or the object is missing.
 **Why:** Requirement is "uploaded file if present, else generated fallback"; an always-generate implementation silently ignores real uploaded certificates.

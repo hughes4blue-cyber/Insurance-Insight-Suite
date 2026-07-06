@@ -46,9 +46,12 @@ router.post("/storage/uploads/request-url", requireStaff, async (req: Request, r
 /**
  * GET /storage/public-objects/*
  *
- * Serve public assets from PUBLIC_OBJECT_SEARCH_PATHS.
- * These are unconditionally public — no authentication or ACL checks.
- * IMPORTANT: Always provide this endpoint when object storage is set up.
+ * Serve public assets from PUBLIC_OBJECT_SEARCH_PATHS. There is no per-object
+ * ACL check here (any asset under the public search paths is returnable), but
+ * this router is mounted AFTER `attachIdentity` in routes/index.ts, so in live
+ * mode a valid session is still required (401 otherwise); in demo mode the
+ * demo identity satisfies it. If a genuinely unauthenticated public asset
+ * endpoint is ever needed, mount a dedicated handler BEFORE the auth boundary.
  */
 router.get("/storage/public-objects/*filePath", async (req: Request, res: Response) => {
   try {
