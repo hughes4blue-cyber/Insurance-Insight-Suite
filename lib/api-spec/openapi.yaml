@@ -1062,6 +1062,11 @@ components:
           type: ["string", "null"]
         createdAt:
           type: string
+        lastSentAt:
+          description: >-
+            When the invitation email for a pending invite was last sent
+            (initial send or resend). Null when no invite email has been sent.
+          type: ["string", "null"]
         inviteEmailStatus:
           description: >-
             Set only on the create response for a pending invite: "sent" when the

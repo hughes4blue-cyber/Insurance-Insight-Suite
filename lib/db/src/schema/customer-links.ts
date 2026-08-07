@@ -22,6 +22,8 @@ export const customerLinksTable = pgTable(
     clientKey: text("client_key").notNull(),
     clientName: text("client_name").notNull(),
     grantedBy: text("granted_by"),
+    /** When the invite email was last (re)sent; null if never sent. */
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

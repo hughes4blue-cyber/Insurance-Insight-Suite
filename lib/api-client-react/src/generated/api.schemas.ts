@@ -71,6 +71,11 @@ export interface CustomerLink {
   grantedBy?: string | null;
   createdAt: string;
   /**
+     * When the invitation email for a pending invite was last sent (initial send or resend). Null when no invite email has been sent.
+     * @nullable
+     */
+  lastSentAt?: string | null;
+  /**
      * Set only on the create response for a pending invite: "sent" when the invitation email was delivered, "failed" when it could not be sent (the invite is still recorded). Null/absent when no email was needed (e.g. the grant was activated immediately).
      * @nullable
      */

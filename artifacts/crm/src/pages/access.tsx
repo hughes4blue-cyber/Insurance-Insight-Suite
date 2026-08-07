@@ -435,7 +435,17 @@ function CustomerAccess() {
                     </span>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {format(new Date(link.createdAt), "MMM d, yyyy")}
+                    <div>{format(new Date(link.createdAt), "MMM d, yyyy")}</div>
+                    {link.status === "pending" && (
+                      <div className="text-xs">
+                        {link.lastSentAt
+                          ? `Invite last sent ${format(
+                              new Date(link.lastSentAt),
+                              "MMM d, yyyy h:mm a",
+                            )}`
+                          : "Invite not yet sent"}
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     {editingId === link.id ? (

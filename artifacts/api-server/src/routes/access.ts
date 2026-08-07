@@ -90,6 +90,7 @@ const serializeLink = (r: LinkRow) => ({
   ...r,
   status: r.clerkUserId ? ("active" as const) : ("pending" as const),
   createdAt: r.createdAt.toISOString(),
+  lastSentAt: r.lastSentAt ? r.lastSentAt.toISOString() : null,
 });
 
 /**
@@ -219,6 +220,14 @@ router.post("/customer-links", async (req, res): Promise<void> => {
     try {
       await sendInviteEmail(req, { email, clientName });
       inviteEmailStatus = "sent";
+      // Record when the invite email went out so staff can see "last sent"
+      // on the pending row. Best-effort: the send already succeeded.
+      const [stamped] = await db
+        .update(customerLinksTable)
+        .set({ lastSentAt: new Date() })
+        .where(eq(customerLinksTable.id, link.id))
+        .returning();
+      if (stamped) link = stamped;
     } catch (err) {
       req.log.error({ err }, "Failed to send customer invitation email");
       inviteEmailStatus = "failed";
@@ -379,10 +388,29 @@ router.post("/customer-links/:id/resend", async (req, res): Promise<void> => {
     if (claimed) link = claimed;
   }
 
-  // Dispatch of the actual invitation email is handled by the invitation-email
-  // flow (a separate concern); this endpoint is the trigger point for it. Until
-  // that exists, resending re-checks for a claimable account and confirms the
-  // pending invite is still in place.
+  // Still pending: actually resend the invitation email and record when it
+  // went out so staff can see the "last sent" time on the pending row. A send
+  // failure surfaces as an error rather than silently stamping a send that
+  // never happened.
+  if (!clerkUserId && link.email) {
+    try {
+      await sendInviteEmail(req, {
+        email: link.email,
+        clientName: link.clientName,
+      });
+    } catch (err) {
+      req.log.error({ err }, "Failed to resend customer invitation email");
+      res.status(502).json({ error: "Failed to send the invitation email" });
+      return;
+    }
+    const [stamped] = await db
+      .update(customerLinksTable)
+      .set({ lastSentAt: new Date() })
+      .where(eq(customerLinksTable.id, link.id))
+      .returning();
+    if (stamped) link = stamped;
+  }
+
   req.log.info(
     { linkId: existing.id, claimed: Boolean(clerkUserId) },
     "customer invite resend requested",
