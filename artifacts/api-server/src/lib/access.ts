@@ -108,18 +108,20 @@ export const isAffinityEmail = (email: string | null): boolean =>
   !!email && email.endsWith(AFFINITY_DOMAIN);
 
 /**
- * Effective staff role for a verified @affinityrisk.com user: an explicit
- * publicMetadata.role wins; otherwise executives are bootstrapped from
- * EXECUTIVE_EMAILS; everyone else defaults to agent (least privilege).
+ * Effective staff role for a verified @affinityrisk.com user. Bootstrap
+ * executives always remain executives, even if stale Clerk metadata contains a
+ * lower role; otherwise valid publicMetadata.role wins and everyone else
+ * defaults to agent (least privilege).
  */
 export function effectiveStaffRole(
   email: string | null,
   metaRole: string | null,
+  bootstrapEmails: ReadonlySet<string> = EXECUTIVE_EMAILS,
 ): Extract<Role, "executive" | "management" | "agent"> {
+  if (email && bootstrapEmails.has(email)) return "executive";
   if (metaRole && STAFF_ROLES.has(metaRole as Role)) {
     return metaRole as "executive" | "management" | "agent";
   }
-  if (email && EXECUTIVE_EMAILS.has(email)) return "executive";
   return "agent";
 }
 

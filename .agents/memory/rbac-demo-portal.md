@@ -6,9 +6,9 @@ description: How roles, demo-no-login mode, Clerk provider isolation, presigned 
 # Roles, demo mode, portal
 
 ## Least-privilege role defaulting and escalation control
-**Rule:** A verified staff-domain user with no explicit role must default to the LEAST-privileged staff role (agent), never executive — even when the bootstrap executive list is empty. Executives come only from an explicit bootstrap list or explicit metadata. A staff-role mutation endpoint must not let a non-executive assign the executive role or modify anyone who currently resolves to executive (server-side check, not just UI).
+**Rule:** A verified staff-domain user with no explicit role must default to the LEAST-privileged staff role (agent), never executive — even when the bootstrap executive list is empty. Bootstrap executive emails always resolve to executive and cannot be demoted by stale/lower Clerk metadata. Other executives come from explicit metadata. A staff-role mutation endpoint must not let a non-executive assign the executive role or modify anyone who currently resolves to executive (server-side check, not just UI).
 **Why:** A prior implementation defaulted everyone to executive when the bootstrap list was unset, and let management escalate themselves/peers to executive — both broken access control. UI hiding is not sufficient; enforce server-side.
-**How to apply:** In production, ensure at least one bootstrap executive exists (env list or Clerk metadata) or the agency locks itself out of role management.
+**How to apply:** In production, ensure at least one bootstrap executive email exists or the agency can lock itself out of role management. Evaluate that bootstrap list before metadata when resolving roles.
 
 ## Unscoped object routes are management-only
 **Rule:** A generic private-object accessor with no per-object ACL (e.g. `GET /storage/objects/*`) must be management/executive-only. Agents and customers download files exclusively through the policy-scoped, access-checked document route so they cannot reach files outside their book by guessing object paths.
@@ -36,6 +36,11 @@ description: How roles, demo-no-login mode, Clerk provider isolation, presigned 
 **Rule:** `.replit` sets `[userenv.production] DEMO_MODE="true"` on purpose — the published app is currently a public no-login demo. Do NOT "fix" this by flipping it to false; that would wall the whole app behind Clerk and show an empty app (the `live` scope starts empty).
 **Why:** It is not a real-data leak: the demo identity is confined to `scope='demo'` rows; real client data lives in `scope='live'` and requires a Clerk session + `x-affinity-live: 1` header. A code review flagged this as "production runs demo-open" — technically true but the scope isolation means no live data is exposed. It stays on until machine ingest / go-live.
 **How to apply:** Treat demo-mode-in-prod as a product decision. Only turn it off when the agency is ready to go live, and confirm with the user first (it changes the entire published experience).
+
+## Existing Clerk sessions automatically select live scope
+**Rule:** When demo mode is globally enabled, any valid signed-in Clerk session must automatically enable the browser's live override, clear cached demo queries, and wait until the live request header is ready before mounting authenticated API consumers.
+**Why:** Users may sign in through a parent or combined application rather than the CRM's demo-sidebar button. Requiring that one button left already-authenticated users looking at demo data and could also reuse cached demo dashboard responses.
+**How to apply:** Keep signed-out visitors in the public demo. Treat either the explicit override or an authenticated Clerk session as live intent, and preserve the `x-affinity-live: 1` server requirement so a forged header without a session remains unauthorized.
 
 ## public-objects route is not truly public in live mode
 **Rule:** `GET /storage/public-objects/*` is mounted after `attachIdentity`, so despite the "public" name it still requires a session in live mode (demo identity satisfies it in demo mode). Keep the comment accurate; don't add a truly-unauthenticated public handler unless something actually needs it (mount it before the auth boundary if so).

@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ClerkProvider,
   SignIn,
   SignUp,
   Show,
+  useAuth,
   useClerk,
 } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
@@ -22,7 +23,11 @@ import {
   useGetIdentity,
   setHeaderGetter,
 } from "@workspace/api-client-react";
-import { isLiveOverride, liveOverrideHeaders } from "@/lib/live-mode";
+import {
+  isLiveOverride,
+  liveOverrideHeaders,
+  setLiveOverride,
+} from "@/lib/live-mode";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -340,12 +345,39 @@ function LiveApp() {
 
 function AppContent() {
   const { data: demoStatus, isLoading } = useGetDemoStatus();
+  const { isLoaded: isAuthLoaded, isSignedIn } = useAuth();
+  const qc = useQueryClient();
+  const [liveSessionReady, setLiveSessionReady] = useState(isLiveOverride);
 
-  if (isLoading) return <Splash />;
+  useEffect(() => {
+    if (!isAuthLoaded) return;
 
-  // Demo mode is a global server toggle, but an individual user can opt into
-  // the live (Clerk-authenticated) experience for their own session.
-  const useDemo = demoStatus?.demoMode && !isLiveOverride();
+    const hasOverride = isLiveOverride();
+    if (isSignedIn && !hasOverride) {
+      // A user may have signed in through a parent/combined app instead of the
+      // demo sidebar. Promote that existing Clerk session to live mode before
+      // mounting API consumers, and discard any demo responses already cached.
+      setLiveOverride(true);
+      qc.clear();
+      setLiveSessionReady(true);
+      return;
+    }
+
+    setLiveSessionReady(hasOverride);
+  }, [isAuthLoaded, isSignedIn, qc]);
+
+  if (
+    isLoading ||
+    !isAuthLoaded ||
+    (isSignedIn && !liveSessionReady)
+  ) {
+    return <Splash />;
+  }
+
+  // Signed-out visitors stay in the public demo. Any valid Clerk session
+  // automatically receives live identity/data, including sessions established
+  // by the combined Tow Hub rather than this CRM's own sign-in button.
+  const useDemo = demoStatus?.demoMode && !liveSessionReady;
   return useDemo ? <DemoApp /> : <LiveApp />;
 }
 

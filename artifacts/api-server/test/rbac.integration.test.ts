@@ -142,6 +142,7 @@ beforeAll(async () => {
   const [pA] = await db
     .insert(policiesTable)
     .values({
+      scope: "live",
       policyNumber: `${MARK}-A`,
       type: "commercial_auto",
       clientName: CLIENT_A,
@@ -157,6 +158,7 @@ beforeAll(async () => {
   const [pB] = await db
     .insert(policiesTable)
     .values({
+      scope: "live",
       policyNumber: `${MARK}-B`,
       type: "commercial_auto",
       clientName: CLIENT_B,
@@ -172,6 +174,7 @@ beforeAll(async () => {
   const [lA] = await db
     .insert(leadsTable)
     .values({
+      scope: "live",
       companyName: `${MARK} Lead A`,
       channel: "broker",
       clientType: "transportation",
@@ -184,6 +187,7 @@ beforeAll(async () => {
   const [lB] = await db
     .insert(leadsTable)
     .values({
+      scope: "live",
       companyName: `${MARK} Lead B`,
       channel: "retail",
       clientType: "traditional_commercial",
@@ -195,6 +199,7 @@ beforeAll(async () => {
 
   await db.insert(suspensesTable).values([
     {
+      scope: "live",
       policyId: policyAId,
       agentName: AGENT_A,
       milestone: "info_90",
@@ -203,6 +208,7 @@ beforeAll(async () => {
       status: "open",
     },
     {
+      scope: "live",
       policyId: policyBId,
       agentName: AGENT_B,
       milestone: "info_90",
@@ -213,11 +219,13 @@ beforeAll(async () => {
   ]);
 
   await db.insert(customerLinksTable).values({
+    scope: "live",
     clerkUserId: "u_cust1",
     clientKey: normalizeClientNameKey(CLIENT_A),
     clientName: CLIENT_A,
   });
   await db.insert(customerLinksTable).values({
+    scope: "live",
     clerkUserId: "u_cust2",
     clientKey: normalizeClientNameKey(CLIENT_B),
     clientName: CLIENT_B,

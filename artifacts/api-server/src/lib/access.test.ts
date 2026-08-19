@@ -15,6 +15,7 @@ import {
   isExecutive,
   isAgent,
   isCustomer,
+  effectiveStaffRole,
 } from "./access";
 
 /** Build a minimal Identity for a given role with optional bindings. */
@@ -69,6 +70,47 @@ describe("role helpers", () => {
     expect(isStaff(undefined)).toBe(false);
     expect(isManagement(undefined)).toBe(false);
     expect(isCustomer(undefined)).toBe(false);
+  });
+});
+
+describe("effectiveStaffRole", () => {
+  const bootstrapEmails = new Set(["owner@affinityrisk.com"]);
+
+  it("keeps a bootstrap executive as executive despite stale lower-role metadata", () => {
+    expect(
+      effectiveStaffRole(
+        "owner@affinityrisk.com",
+        "agent",
+        bootstrapEmails,
+      ),
+    ).toBe("executive");
+    expect(
+      effectiveStaffRole(
+        "owner@affinityrisk.com",
+        "management",
+        bootstrapEmails,
+      ),
+    ).toBe("executive");
+  });
+
+  it("uses valid metadata for non-bootstrap staff", () => {
+    expect(
+      effectiveStaffRole(
+        "manager@affinityrisk.com",
+        "management",
+        bootstrapEmails,
+      ),
+    ).toBe("management");
+  });
+
+  it("defaults non-bootstrap staff without valid metadata to agent", () => {
+    expect(
+      effectiveStaffRole(
+        "staff@affinityrisk.com",
+        "invalid",
+        bootstrapEmails,
+      ),
+    ).toBe("agent");
   });
 });
 

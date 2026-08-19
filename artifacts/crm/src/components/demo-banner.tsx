@@ -1,16 +1,17 @@
-import { useGetDemoStatus, useResetDemoData } from "@workspace/api-client-react";
+import { useResetDemoData } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { useRole } from "@/lib/role";
 import { Loader2, RotateCcw } from "lucide-react";
 
 export function DemoBanner() {
-  const { data: status } = useGetDemoStatus();
+  const identity = useRole();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const reset = useResetDemoData();
 
-  if (!status?.demoMode) return null;
+  if (!identity.demoMode) return null;
 
   const onReset = () => {
     reset.mutate(undefined, {
