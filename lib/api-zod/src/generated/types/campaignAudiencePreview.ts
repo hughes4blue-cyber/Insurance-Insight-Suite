@@ -11,4 +11,5 @@ export interface CampaignAudiencePreview {
   recipients: CampaignRecipient[];
   excludedWithoutEmail: number;
   duplicatesRemoved: number;
+  suppressedCount: number;
 }

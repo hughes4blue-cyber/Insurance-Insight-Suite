@@ -1,5 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { and, eq, isNull } from "drizzle-orm";
+import { randomUUID } from "crypto";
 import {
   campaignFlyersTable,
   campaignRecipientsTable,
@@ -29,17 +30,55 @@ import {
   deliverCampaign,
   resolveAudience,
   type CampaignAudience,
+  unsubscribeRecipient,
   verifyCampaignFlyer,
 } from "../lib/campaigns";
-import { OutlookNotConnectedError } from "../lib/outlook";
 import { ObjectStorageService } from "../lib/objectStorage";
+import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
-router.use("/campaigns", requireManagement);
-
 const scopeFor = (req: Request) => (req.identity?.demoMode ? "demo" : "live");
 const iso = (value: Date | null) => value?.toISOString() ?? null;
 const storage = new ObjectStorageService();
+
+function publicBaseUrl(req: Request) {
+  const allowed = (process.env.REPLIT_DOMAINS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const forwardedHost = req.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const requestHost = forwardedHost ?? req.get("host") ?? "";
+  const host = allowed.includes(requestHost) ? requestHost : allowed[0] ?? requestHost;
+  if (!host) throw new Error("Unable to determine the public campaign URL");
+  const protocol = host.includes("localhost") ? "http" : "https";
+  return `${protocol}://${host}`;
+}
+
+function unsubscribePage(complete = false) {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+  <title>${complete ? "Unsubscribed" : "Unsubscribe"}</title></head>
+  <body style="font-family:Arial,sans-serif;max-width:560px;margin:80px auto;padding:24px;color:#0f172a">
+  <h1>${complete ? "You are unsubscribed" : "Stop marketing emails?"}</h1>
+  <p>${complete ? "This address will no longer receive marketing campaigns from Apex Risk Insurance." : "Confirm that you no longer want marketing campaigns from Apex Risk Insurance."}</p>
+  ${complete ? "" : `<form method="post"><button style="background:#0f172a;color:white;border:0;border-radius:6px;padding:12px 18px;font-weight:600">Unsubscribe</button></form>`}
+  </body></html>`;
+}
+
+router.get("/campaigns/unsubscribe/:token", (req: Request, res: Response): void => {
+  res.type("html").send(unsubscribePage());
+});
+
+router.post("/campaigns/unsubscribe/:token", async (req: Request, res: Response): Promise<void> => {
+  const token = Array.isArray(req.params.token) ? req.params.token[0] : req.params.token;
+  const removed = await unsubscribeRecipient(token);
+  if (!removed) {
+    res.status(404).type("html").send("<h1>Unsubscribe link not found</h1>");
+    return;
+  }
+  res.type("html").send(unsubscribePage(true));
+});
+
+router.use("/campaigns", requireManagement);
 
 function campaignDto(row: Awaited<ReturnType<typeof campaignWithCounts>>[number]) {
   const c = row.campaign;
@@ -148,6 +187,8 @@ router.post("/campaigns", async (req: Request, res: Response): Promise<void> => 
         flyerContentType: flyer?.contentType,
         flyerSize: flyer?.size,
         scheduledAt,
+        dailyLimit: 500,
+        publicBaseUrl: publicBaseUrl(req),
         createdBy: req.identity?.email,
       })
       .returning();
@@ -173,6 +214,7 @@ router.post("/campaigns", async (req: Request, res: Response): Promise<void> => 
         name: recipient.name,
         source: recipient.source,
         sourceId: recipient.sourceId,
+        unsubscribeToken: randomUUID(),
       })),
     );
     return inserted;
@@ -219,22 +261,24 @@ router.post("/campaigns/:id/send", async (req: Request, res: Response): Promise<
     res.status(400).json({ error: params.error.message });
     return;
   }
-  try {
-    const result = await deliverCampaign(params.data.id, scopeFor(req));
-    if (!result) {
+  const scope = scopeFor(req);
+  if (scope === "demo") {
+    res.status(400).json({ error: "Campaign delivery is disabled in demo mode" });
+    return;
+  }
+  const [existing] = await db
+    .select({ id: campaignsTable.id })
+    .from(campaignsTable)
+    .where(and(eq(campaignsTable.id, params.data.id), eq(campaignsTable.scope, scope)));
+  if (!existing) {
       res.status(404).json({ error: "Campaign not found" });
       return;
-    }
-    const [row] = await campaignWithCounts(scopeFor(req), params.data.id);
-    res.json(SendCampaignResponse.parse(campaignDto(row)));
-  } catch (error) {
-    if (error instanceof OutlookNotConnectedError) {
-      res.status(503).json({ error: error.message });
-      return;
-    }
-    const message = error instanceof Error ? error.message : "Campaign send failed";
-    res.status(400).json({ error: message });
   }
+  void deliverCampaign(params.data.id, scope).catch((error) => {
+    logger.error({ err: error, campaignId: params.data.id }, "Queued campaign delivery failed");
+  });
+  const [row] = await campaignWithCounts(scope, params.data.id);
+  res.json(SendCampaignResponse.parse(campaignDto(row)));
 });
 
 router.post("/campaigns/:id/cancel", async (req: Request, res: Response): Promise<void> => {

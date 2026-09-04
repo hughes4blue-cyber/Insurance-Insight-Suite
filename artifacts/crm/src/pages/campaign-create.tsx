@@ -8,7 +8,6 @@ import {
   useSendCampaign,
   usePreviewCampaignAudience,
   useRequestCampaignFlyerUpload,
-  useGetEmailConnectionStatus,
   getListCampaignsQueryKey,
   CampaignAudience,
   CampaignRecipient
@@ -66,9 +65,9 @@ export default function CampaignCreate() {
   const sendCampaign = useSendCampaign();
   const previewAudience = usePreviewCampaignAudience();
   const requestUpload = useRequestCampaignFlyerUpload();
-  const { data: emailStatus } = useGetEmailConnectionStatus();
 
   const [previewData, setPreviewData] = useState<CampaignRecipient[]>([]);
+  const [suppressedCount, setSuppressedCount] = useState(0);
   const [selectedEmails, setSelectedEmails] = useState<Set<string>>(new Set());
   const [isUploading, setIsUploading] = useState(false);
   const [flyerFile, setFlyerFile] = useState<File | null>(null);
@@ -92,6 +91,7 @@ export default function CampaignCreate() {
       try {
         const result = await previewAudience.mutateAsync({ data: { audience: selectedAudience as CampaignAudience } });
         setPreviewData(result.recipients);
+        setSuppressedCount(result.suppressedCount);
         // Auto-select all valid recipients
         const allEmails = new Set(result.recipients.map(r => r.email));
         setSelectedEmails(allEmails);
@@ -252,16 +252,16 @@ export default function CampaignCreate() {
         </div>
       </div>
 
-      {!emailStatus?.connected && (
-        <Alert className="mb-6 border-amber-500/50 bg-amber-500/10 text-amber-800 dark:text-amber-300">
-          <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-          <AlertTitle>Microsoft Account Not Connected</AlertTitle>
+      <Alert className="mb-6 border-blue-500/50 bg-blue-500/10 text-blue-900 dark:text-blue-200">
+          <AlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+          <AlertTitle>Protected Resend delivery</AlertTitle>
           <AlertDescription>
-            You must connect a Microsoft 365 account in Settings before campaigns can be delivered. 
-            You can still draft or schedule this campaign, but it will not send until connected.
+            Campaigns send through Resend in batches of no more than 500 per UTC day.
+            Unsubscribed, bounced, and complaint addresses are excluded automatically.
+            New sending domains warm up at 100 messages on day one and 250 on day two before reaching 500 per day.
+            {suppressedCount > 0 ? ` ${suppressedCount} suppressed address${suppressedCount === 1 ? " was" : "es were"} removed from this audience.` : ""}
           </AlertDescription>
         </Alert>
-      )}
 
       <Form {...form}>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -499,7 +499,7 @@ export default function CampaignCreate() {
                 type="button" 
                 variant="outline"
                 onClick={form.handleSubmit(v => submitCampaign(v, false))}
-                disabled={isWorking || !emailStatus?.connected}
+                disabled={isWorking}
               >
                 Save Draft
               </Button>

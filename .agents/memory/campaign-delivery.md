@@ -9,6 +9,18 @@ Campaign sends must operate from an immutable recipient snapshot and use a datab
 
 **How to apply:** Any future campaign retry, batching, throttling, or worker change must preserve lease ownership on both the campaign and recipient rows. A successor may retry only known failures and pending recipients.
 
+Marketing delivery is capped per live-data scope and UTC day, with a 100-message first sending day, 250-message second day, then a 500-message daily ceiling. Unknown transport outcomes consume a quota slot and require manual review rather than retry.
+
+**Why:** New-domain warm-up protects sender reputation, and a timeout or provider 5xx does not prove that an email was not accepted.
+
+**How to apply:** Only authoritative provider rejections may release quota and become retryable. Preserve stable provider idempotency keys as defense in depth.
+
+Unsubscribe and delivery must acquire the same transaction-scoped lock for the recipient's normalized scope/email key. Delivery holds it across the final suppression check and provider submission.
+
+**Why:** A suppression check performed immediately before an external send still has a race unless unsubscribe and submission are serialized.
+
+**How to apply:** Any alternate delivery path must use the shared lock protocol. Resend's send-only connector automatically suppresses hard bounces and complaints; local suppression learns those addresses from provider rejections.
+
 Flyer uploads must be reserved specifically for a campaign scope, claimed once, and checked against actual storage metadata and file signatures before delivery.
 
 **Why:** Trusting a caller-provided object path or MIME type can attach another private document, cross demo/live scope, or load an oversized object.

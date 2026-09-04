@@ -1554,7 +1554,7 @@ components:
 
     CampaignAudiencePreview:
       type: object
-      required: [recipients, excludedWithoutEmail, duplicatesRemoved]
+      required: [recipients, excludedWithoutEmail, duplicatesRemoved, suppressedCount]
       properties:
         recipients:
           type: array
@@ -1563,6 +1563,8 @@ components:
         excludedWithoutEmail:
           type: integer
         duplicatesRemoved:
+          type: integer
+        suppressedCount:
           type: integer
 
     CampaignFlyerUpload:

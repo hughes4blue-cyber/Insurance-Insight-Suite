@@ -1180,7 +1180,8 @@ export const PreviewCampaignAudienceResponse = zod.object({
   "sentAt": zod.string().nullish()
 })),
   "excludedWithoutEmail": zod.number(),
-  "duplicatesRemoved": zod.number()
+  "duplicatesRemoved": zod.number(),
+  "suppressedCount": zod.number()
 })
 
 
