@@ -93,6 +93,11 @@ export interface SendMailParams {
   to: string;
   subject: string;
   body: string;
+  attachment?: {
+    name: string;
+    contentType: string;
+    contentBytes: string;
+  };
 }
 
 export interface SendMailResult {
@@ -115,6 +120,18 @@ export async function sendMail(params: SendMailParams): Promise<SendMailResult> 
         subject: params.subject,
         body: { contentType: "Text", content: params.body },
         toRecipients: [{ emailAddress: { address: params.to } }],
+        ...(params.attachment
+          ? {
+              attachments: [
+                {
+                  "@odata.type": "#microsoft.graph.fileAttachment",
+                  name: params.attachment.name,
+                  contentType: params.attachment.contentType,
+                  contentBytes: params.attachment.contentBytes,
+                },
+              ],
+            }
+          : {}),
       },
       saveToSentItems: true,
     }),

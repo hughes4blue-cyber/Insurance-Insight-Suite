@@ -14,6 +14,7 @@ import meRouter from "./me";
 import portalRouter from "./portal";
 import accessRouter from "./access";
 import storageRouter from "./storage";
+import campaignsRouter from "./campaigns";
 import { machineIngestGuard } from "../middlewares/auth";
 import { attachIdentity } from "../lib/access";
 
@@ -51,6 +52,7 @@ router.use(dashboardRouter);
 router.use(suspensesRouter);
 router.use(settingsRouter);
 router.use(emailsRouter);
+router.use(campaignsRouter);
 router.use(finneasRouter);
 
 // Access management (customer links + staff roles); management-only internally.

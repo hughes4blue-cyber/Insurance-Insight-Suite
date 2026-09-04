@@ -44,6 +44,9 @@ import PolicyDetail from "@/pages/policy-detail";
 import Renewals from "@/pages/renewals";
 import Suspenses from "@/pages/suspenses";
 import CalendarPage from "@/pages/calendar";
+import CampaignsList from "@/pages/campaigns";
+import CampaignCreate from "@/pages/campaign-create";
+import CampaignDetail from "@/pages/campaign-detail";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import Carriers from "@/pages/carriers";
@@ -255,6 +258,15 @@ function StaffApp() {
         <Route path="/renewals" component={Renewals} />
         <Route path="/suspenses" component={Suspenses} />
         <Route path="/calendar" component={CalendarPage} />
+        <Route path="/campaigns">
+          {management ? <CampaignsList /> : <Redirect to="/workspace" />}
+        </Route>
+        <Route path="/campaigns/new">
+          {management ? <CampaignCreate /> : <Redirect to="/workspace" />}
+        </Route>
+        <Route path="/campaigns/:id">
+          {management ? <CampaignDetail /> : <Redirect to="/workspace" />}
+        </Route>
         <Route path="/reports" component={Reports} />
         <Route path="/carriers" component={Carriers} />
         <Route path="/finneas" component={Finneas} />

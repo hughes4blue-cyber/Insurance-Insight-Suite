@@ -26,6 +26,8 @@ tags:
     description: Agency settings operations
   - name: emails
     description: Outbound email (Microsoft Outlook) operations
+  - name: campaigns
+    description: Bulk email campaign operations
   - name: demo
     description: Demo mode (sample data seeding and reset) operations
   - name: finneas
@@ -731,6 +733,181 @@ paths:
               schema:
                 $ref: "#/components/schemas/EmailConnectionStatus"
 
+  /campaigns/audience-preview:
+    post:
+      operationId: previewCampaignAudience
+      tags: [campaigns]
+      summary: Preview deduplicated campaign recipients
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignAudienceInput"
+      responses:
+        "200":
+          description: Matching recipients
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignAudiencePreview"
+        "400":
+          description: Invalid audience
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /campaigns/flyers/request-url:
+    post:
+      operationId: requestCampaignFlyerUpload
+      tags: [campaigns]
+      summary: Request a campaign-scoped flyer upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Campaign flyer upload reserved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignFlyerUpload"
+        "400":
+          description: Invalid flyer metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /campaigns:
+    get:
+      operationId: listCampaigns
+      tags: [campaigns]
+      summary: List campaign history
+      responses:
+        "200":
+          description: Campaign history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Campaign"
+    post:
+      operationId: createCampaign
+      tags: [campaigns]
+      summary: Create and optionally schedule an email campaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignInput"
+      responses:
+        "201":
+          description: Campaign created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+        "400":
+          description: Invalid campaign
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /campaigns/{id}:
+    get:
+      operationId: getCampaign
+      tags: [campaigns]
+      summary: Get a campaign and its recipient delivery history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignDetail"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /campaigns/{id}/send:
+    post:
+      operationId: sendCampaign
+      tags: [campaigns]
+      summary: Send a draft or scheduled campaign now
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign delivery completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+        "400":
+          description: Campaign cannot be sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /campaigns/{id}/cancel:
+    post:
+      operationId: cancelCampaign
+      tags: [campaigns]
+      summary: Cancel a scheduled campaign
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Campaign cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+        "400":
+          description: Campaign cannot be cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Campaign not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   /me:
     get:
       operationId: getIdentity
@@ -1332,6 +1509,157 @@ components:
           type: ["string", "null"]
         name:
           type: ["string", "null"]
+
+    CampaignAudience:
+      type: string
+      enum: [all_contacts, active_insureds, leads, renewals]
+
+    CampaignStatus:
+      type: string
+      enum: [draft, scheduled, sending, sent, partial, failed, cancelled]
+
+    CampaignRecipientStatus:
+      type: string
+      enum: [pending, sending, sent, failed, skipped]
+
+    CampaignRecipient:
+      type: object
+      required: [id, email, source, status]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        name:
+          type: ["string", "null"]
+        source:
+          type: string
+          enum: [lead, insured]
+        sourceId:
+          type: ["integer", "null"]
+        status:
+          $ref: "#/components/schemas/CampaignRecipientStatus"
+        error:
+          type: ["string", "null"]
+        sentAt:
+          type: ["string", "null"]
+
+    CampaignAudienceInput:
+      type: object
+      required: [audience]
+      properties:
+        audience:
+          $ref: "#/components/schemas/CampaignAudience"
+
+    CampaignAudiencePreview:
+      type: object
+      required: [recipients, excludedWithoutEmail, duplicatesRemoved]
+      properties:
+        recipients:
+          type: array
+          items:
+            $ref: "#/components/schemas/CampaignRecipient"
+        excludedWithoutEmail:
+          type: integer
+        duplicatesRemoved:
+          type: integer
+
+    CampaignFlyerUpload:
+      type: object
+      required: [flyerId, uploadURL, objectPath]
+      properties:
+        flyerId:
+          type: integer
+        uploadURL:
+          type: string
+          format: uri
+        objectPath:
+          type: string
+
+    Campaign:
+      type: object
+      required:
+        [id, name, subject, body, audience, status, recipientCount, sentCount,
+         failedCount, pendingCount, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        subject:
+          type: string
+        body:
+          type: string
+        audience:
+          $ref: "#/components/schemas/CampaignAudience"
+        status:
+          $ref: "#/components/schemas/CampaignStatus"
+        flyerObjectPath:
+          type: ["string", "null"]
+        flyerName:
+          type: ["string", "null"]
+        flyerContentType:
+          type: ["string", "null"]
+        flyerSize:
+          type: ["integer", "null"]
+        scheduledAt:
+          type: ["string", "null"]
+        sentAt:
+          type: ["string", "null"]
+        createdBy:
+          type: ["string", "null"]
+        recipientCount:
+          type: integer
+        sentCount:
+          type: integer
+        failedCount:
+          type: integer
+        pendingCount:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    CampaignDetail:
+      allOf:
+        - $ref: "#/components/schemas/Campaign"
+        - type: object
+          required: [recipients]
+          properties:
+            recipients:
+              type: array
+              items:
+                $ref: "#/components/schemas/CampaignRecipient"
+
+    CampaignInput:
+      type: object
+      required: [name, subject, body, audience, recipientEmails]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        subject:
+          type: string
+          minLength: 1
+        body:
+          type: string
+          minLength: 1
+        audience:
+          $ref: "#/components/schemas/CampaignAudience"
+        recipientEmails:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: email
+        flyerId:
+          type: integer
+          minimum: 1
+        scheduledAt:
+          type: string
+          format: date-time
 
     Lead:
       type: object

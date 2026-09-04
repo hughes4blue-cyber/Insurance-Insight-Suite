@@ -1162,6 +1162,221 @@ export const GetEmailConnectionStatusResponse = zod.object({
 
 
 /**
+ * @summary Preview deduplicated campaign recipients
+ */
+export const PreviewCampaignAudienceBody = zod.object({
+  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals'])
+})
+
+export const PreviewCampaignAudienceResponse = zod.object({
+  "recipients": zod.array(zod.object({
+  "id": zod.number(),
+  "email": zod.string().email(),
+  "name": zod.string().nullish(),
+  "source": zod.enum(['lead', 'insured']),
+  "sourceId": zod.number().nullish(),
+  "status": zod.enum(['pending', 'sending', 'sent', 'failed', 'skipped']),
+  "error": zod.string().nullish(),
+  "sentAt": zod.string().nullish()
+})),
+  "excludedWithoutEmail": zod.number(),
+  "duplicatesRemoved": zod.number()
+})
+
+
+/**
+ * @summary Request a campaign-scoped flyer upload URL
+ */
+
+
+
+
+
+export const RequestCampaignFlyerUploadBody = zod.object({
+  "name": zod.string().min(1),
+  "size": zod.number().min(1),
+  "contentType": zod.string().min(1)
+})
+
+export const RequestCampaignFlyerUploadResponse = zod.object({
+  "flyerId": zod.number(),
+  "uploadURL": zod.string().url(),
+  "objectPath": zod.string()
+})
+
+
+/**
+ * @summary List campaign history
+ */
+export const ListCampaignsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "subject": zod.string(),
+  "body": zod.string(),
+  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals']),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed', 'cancelled']),
+  "flyerObjectPath": zod.string().nullish(),
+  "flyerName": zod.string().nullish(),
+  "flyerContentType": zod.string().nullish(),
+  "flyerSize": zod.number().nullish(),
+  "scheduledAt": zod.string().nullish(),
+  "sentAt": zod.string().nullish(),
+  "createdBy": zod.string().nullish(),
+  "recipientCount": zod.number(),
+  "sentCount": zod.number(),
+  "failedCount": zod.number(),
+  "pendingCount": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListCampaignsResponse = zod.array(ListCampaignsResponseItem)
+
+
+/**
+ * @summary Create and optionally schedule an email campaign
+ */
+
+
+
+
+
+
+
+export const CreateCampaignBody = zod.object({
+  "name": zod.string().min(1),
+  "subject": zod.string().min(1),
+  "body": zod.string().min(1),
+  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals']),
+  "recipientEmails": zod.array(zod.string().email()).min(1),
+  "flyerId": zod.number().min(1).optional(),
+  "scheduledAt": zod.coerce.date().optional()
+})
+
+export const CreateCampaignResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "subject": zod.string(),
+  "body": zod.string(),
+  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals']),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed', 'cancelled']),
+  "flyerObjectPath": zod.string().nullish(),
+  "flyerName": zod.string().nullish(),
+  "flyerContentType": zod.string().nullish(),
+  "flyerSize": zod.number().nullish(),
+  "scheduledAt": zod.string().nullish(),
+  "sentAt": zod.string().nullish(),
+  "createdBy": zod.string().nullish(),
+  "recipientCount": zod.number(),
+  "sentCount": zod.number(),
+  "failedCount": zod.number(),
+  "pendingCount": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Get a campaign and its recipient delivery history
+ */
+export const GetCampaignParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetCampaignResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "subject": zod.string(),
+  "body": zod.string(),
+  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals']),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed', 'cancelled']),
+  "flyerObjectPath": zod.string().nullish(),
+  "flyerName": zod.string().nullish(),
+  "flyerContentType": zod.string().nullish(),
+  "flyerSize": zod.number().nullish(),
+  "scheduledAt": zod.string().nullish(),
+  "sentAt": zod.string().nullish(),
+  "createdBy": zod.string().nullish(),
+  "recipientCount": zod.number(),
+  "sentCount": zod.number(),
+  "failedCount": zod.number(),
+  "pendingCount": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}).and(zod.object({
+  "recipients": zod.array(zod.object({
+  "id": zod.number(),
+  "email": zod.string().email(),
+  "name": zod.string().nullish(),
+  "source": zod.enum(['lead', 'insured']),
+  "sourceId": zod.number().nullish(),
+  "status": zod.enum(['pending', 'sending', 'sent', 'failed', 'skipped']),
+  "error": zod.string().nullish(),
+  "sentAt": zod.string().nullish()
+}))
+}))
+
+
+/**
+ * @summary Send a draft or scheduled campaign now
+ */
+export const SendCampaignParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const SendCampaignResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "subject": zod.string(),
+  "body": zod.string(),
+  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals']),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed', 'cancelled']),
+  "flyerObjectPath": zod.string().nullish(),
+  "flyerName": zod.string().nullish(),
+  "flyerContentType": zod.string().nullish(),
+  "flyerSize": zod.number().nullish(),
+  "scheduledAt": zod.string().nullish(),
+  "sentAt": zod.string().nullish(),
+  "createdBy": zod.string().nullish(),
+  "recipientCount": zod.number(),
+  "sentCount": zod.number(),
+  "failedCount": zod.number(),
+  "pendingCount": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Cancel a scheduled campaign
+ */
+export const CancelCampaignParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const CancelCampaignResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "subject": zod.string(),
+  "body": zod.string(),
+  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals']),
+  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed', 'cancelled']),
+  "flyerObjectPath": zod.string().nullish(),
+  "flyerName": zod.string().nullish(),
+  "flyerContentType": zod.string().nullish(),
+  "flyerSize": zod.number().nullish(),
+  "scheduledAt": zod.string().nullish(),
+  "sentAt": zod.string().nullish(),
+  "createdBy": zod.string().nullish(),
+  "recipientCount": zod.number(),
+  "sentCount": zod.number(),
+  "failedCount": zod.number(),
+  "pendingCount": zod.number(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
  * @summary Resolved identity and role for the current session
  */
 export const GetIdentityResponse = zod.object({

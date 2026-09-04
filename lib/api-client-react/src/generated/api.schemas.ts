@@ -313,6 +313,127 @@ export interface EmailConnectionStatus {
   name?: string | null;
 }
 
+export type CampaignAudience = typeof CampaignAudience[keyof typeof CampaignAudience];
+
+
+export const CampaignAudience = {
+  all_contacts: 'all_contacts',
+  active_insureds: 'active_insureds',
+  leads: 'leads',
+  renewals: 'renewals',
+} as const;
+
+export type CampaignStatus = typeof CampaignStatus[keyof typeof CampaignStatus];
+
+
+export const CampaignStatus = {
+  draft: 'draft',
+  scheduled: 'scheduled',
+  sending: 'sending',
+  sent: 'sent',
+  partial: 'partial',
+  failed: 'failed',
+  cancelled: 'cancelled',
+} as const;
+
+export type CampaignRecipientStatus = typeof CampaignRecipientStatus[keyof typeof CampaignRecipientStatus];
+
+
+export const CampaignRecipientStatus = {
+  pending: 'pending',
+  sending: 'sending',
+  sent: 'sent',
+  failed: 'failed',
+  skipped: 'skipped',
+} as const;
+
+export type CampaignRecipientSource = typeof CampaignRecipientSource[keyof typeof CampaignRecipientSource];
+
+
+export const CampaignRecipientSource = {
+  lead: 'lead',
+  insured: 'insured',
+} as const;
+
+export interface CampaignRecipient {
+  id: number;
+  email: string;
+  /** @nullable */
+  name?: string | null;
+  source: CampaignRecipientSource;
+  /** @nullable */
+  sourceId?: number | null;
+  status: CampaignRecipientStatus;
+  /** @nullable */
+  error?: string | null;
+  /** @nullable */
+  sentAt?: string | null;
+}
+
+export interface CampaignAudienceInput {
+  audience: CampaignAudience;
+}
+
+export interface CampaignAudiencePreview {
+  recipients: CampaignRecipient[];
+  excludedWithoutEmail: number;
+  duplicatesRemoved: number;
+}
+
+export interface CampaignFlyerUpload {
+  flyerId: number;
+  uploadURL: string;
+  objectPath: string;
+}
+
+export interface Campaign {
+  id: number;
+  name: string;
+  subject: string;
+  body: string;
+  audience: CampaignAudience;
+  status: CampaignStatus;
+  /** @nullable */
+  flyerObjectPath?: string | null;
+  /** @nullable */
+  flyerName?: string | null;
+  /** @nullable */
+  flyerContentType?: string | null;
+  /** @nullable */
+  flyerSize?: number | null;
+  /** @nullable */
+  scheduledAt?: string | null;
+  /** @nullable */
+  sentAt?: string | null;
+  /** @nullable */
+  createdBy?: string | null;
+  recipientCount: number;
+  sentCount: number;
+  failedCount: number;
+  pendingCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CampaignDetail = Campaign & {
+  recipients: CampaignRecipient[];
+};
+
+export interface CampaignInput {
+  /** @minLength 1 */
+  name: string;
+  /** @minLength 1 */
+  subject: string;
+  /** @minLength 1 */
+  body: string;
+  audience: CampaignAudience;
+  /** @minItems 1 */
+  recipientEmails: string[];
+  /** @minimum 1 */
+  flyerId?: number;
+  scheduledAt?: string;
+}
+
 export interface Lead {
   id: number;
   companyName: string;

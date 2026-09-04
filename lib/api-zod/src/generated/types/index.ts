@@ -8,6 +8,17 @@
 
 export * from './activityItem';
 export * from './businessType';
+export * from './campaign';
+export * from './campaignAudience';
+export * from './campaignAudienceInput';
+export * from './campaignAudiencePreview';
+export * from './campaignDetail';
+export * from './campaignFlyerUpload';
+export * from './campaignInput';
+export * from './campaignRecipient';
+export * from './campaignRecipientSource';
+export * from './campaignRecipientStatus';
+export * from './campaignStatus';
 export * from './carrier';
 export * from './carrierInput';
 export * from './channel';

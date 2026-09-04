@@ -8,3 +8,4 @@
 - [Customer invites by email](customer-invites.md) — customer_links doubles as pending-invite store (null clerkUserId = pending); claimed by email on first sign-in.
 - [Demo/live scope isolation](scope-isolation.md) — every tenant table has a `scope` col; INSERTs must stamp it, READs + id-based UPDATE/DELETE must filter by dataScope, demo-seed only touches demo.
 - [Finneas AI + live override](finneas-live-override.md) — SSE chat needs raw fetch (customFetch can't stream); x-affinity-live header opts one session out of global demo (can only reduce access).
+- [Bulk campaign delivery](campaign-delivery.md) — snapshot recipients; lease every send; never retry an unknown-outcome recipient; validate flyers against their reserved scope.

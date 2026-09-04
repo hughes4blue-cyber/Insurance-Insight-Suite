@@ -6,3 +6,4 @@ export * from "./carriers";
 export * from "./suspenses";
 export * from "./settings";
 export * from "./emails";
+export * from "./campaigns";

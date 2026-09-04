@@ -15,7 +15,8 @@ import {
   ShieldCheck,
   Sparkles,
   LogIn,
-  LogOut
+  LogOut,
+  Mail
 } from "lucide-react";
 import { useHealthCheck } from "@workspace/api-client-react";
 import { useClerk, useUser } from "@clerk/react";
@@ -101,6 +102,7 @@ export function Sidebar() {
     { href: "/renewals", label: "Renewals", icon: RefreshCcw, access: "all" },
     { href: "/suspenses", label: "Suspenses", icon: ListTodo, access: "all" },
     { href: "/calendar", label: "Calendar", icon: CalendarDays, access: "all" },
+    { href: "/campaigns", label: "Campaigns", icon: Mail, access: "management" },
     { href: "/reports", label: "Reports", icon: BarChart3, access: "all" },
     { href: "/carriers", label: "Carriers", icon: Building2, access: "all" },
     { href: "/finneas", label: "Finneas", icon: Sparkles, access: "all" },
