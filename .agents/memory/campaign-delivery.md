@@ -21,6 +21,12 @@ Unsubscribe and delivery must acquire the same transaction-scoped lock for the r
 
 **How to apply:** Any alternate delivery path must use the shared lock protocol. Resend's send-only connector automatically suppresses hard bounces and complaints; local suppression learns those addresses from provider rejections.
 
+The Resend sandbox sender successfully delivered a controlled test, confirming the connector works independently of custom-domain verification.
+
+**Why:** A successful sandbox delivery isolates connector health from DNS/domain authorization; failure from the branded sender should not trigger unnecessary connector replacement.
+
+**How to apply:** Until the branded domain is verified, use the sandbox sender only for controlled connection tests. Never interpret sandbox success as approval to launch branded campaigns.
+
 Flyer uploads must be reserved specifically for a campaign scope, claimed once, and checked against actual storage metadata and file signatures before delivery.
 
 **Why:** Trusting a caller-provided object path or MIME type can attach another private document, cross demo/live scope, or load an oversized object.
