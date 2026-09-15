@@ -132,13 +132,13 @@ router.post("/revenue-imports/preview", requireManagement, async (req, res): Pro
     return;
   }
   const scope = dataScope(req.identity);
-  const settings = await getOrCreateSettings(scope);
+  const settings = await getSettings(scope);
   const source = parsed.data.source.trim();
   if (!source) {
     res.status(400).json({ error: "Source is required" });
     return;
   }
-  if (settings.financialSource && settings.financialSource !== source) {
+  if (settings?.financialSource && settings.financialSource !== source) {
     res.status(400).json({
       error: "Import source must match the authoritative financial source confirmed for this scope",
     });
@@ -288,11 +288,7 @@ router.post("/revenue-imports/preview", requireManagement, async (req, res): Pro
   );
 });
 
-async function getOrCreateSettings(scope: string) {
-  await db
-    .insert(settingsTable)
-    .values({ scope })
-    .onConflictDoNothing({ target: settingsTable.scope });
+async function getSettings(scope: string) {
   return (
     await db
       .select()
@@ -300,6 +296,14 @@ async function getOrCreateSettings(scope: string) {
       .where(eq(settingsTable.scope, scope))
       .limit(1)
   )[0];
+}
+
+async function getOrCreateSettings(scope: string) {
+  await db
+    .insert(settingsTable)
+    .values({ scope })
+    .onConflictDoNothing({ target: settingsTable.scope });
+  return getSettings(scope);
 }
 
 router.get("/revenue-source", requireManagement, async (req, res): Promise<void> => {
