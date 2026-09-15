@@ -5,1448 +5,1800 @@
  * Insurance CRM API specification
  * OpenAPI spec version: 0.1.0
  */
-import * as zod from 'zod';
-
+import * as zod from "zod";
 
 /**
  * Sends the conversation so far and streams back the assistant reply as Server-Sent Events. The response is not JSON; clients should read the SSE stream directly rather than using a generated hook.
  * @summary Stream a chat response from the Finneas AI assistant
  */
 
-
-
-
 export const FinneasChatBody = zod.object({
-  "messages": zod.array(zod.object({
-  "role": zod.enum(['user', 'assistant']),
-  "content": zod.string().min(1)
-})).min(1)
-})
+  messages: zod
+    .array(
+      zod.object({
+        role: zod.enum(["user", "assistant"]),
+        content: zod.string().min(1),
+      }),
+    )
+    .min(1),
+});
 
-export const FinneasChatResponse = zod.unknown()
-
+export const FinneasChatResponse = zod.unknown();
 
 /**
  * @summary Report whether demo mode is enabled
  */
 export const GetDemoStatusResponse = zod.object({
-  "demoMode": zod.boolean()
-})
-
+  demoMode: zod.boolean(),
+});
 
 /**
  * @summary Wipe and reseed the database with fresh sample data
  */
 export const ResetDemoDataResponse = zod.object({
-  "leads": zod.number(),
-  "policies": zod.number(),
-  "carriers": zod.number(),
-  "documents": zod.number(),
-  "suspenses": zod.number()
-})
-
+  leads: zod.number(),
+  policies: zod.number(),
+  carriers: zod.number(),
+  documents: zod.number(),
+  suspenses: zod.number(),
+});
 
 /**
  * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
-  "status": zod.string()
-})
-
+  status: zod.string(),
+});
 
 /**
  * @summary List leads
  */
 export const ListLeadsQueryParams = zod.object({
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
-  "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']).optional(),
-  "search": zod.coerce.string().optional()
-})
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]).optional(),
+  clientType: zod.enum(["transportation", "traditional_commercial"]).optional(),
+  stage: zod
+    .enum([
+      "new_lead",
+      "contact_attempted",
+      "qualified",
+      "data_gathered",
+      "quote",
+      "proposal",
+      "negotiation",
+      "bound",
+      "lost",
+    ])
+    .optional(),
+  search: zod.coerce.string().optional(),
+});
 
 export const ListLeadsResponseItem = zod.object({
-  "id": zod.number(),
-  "companyName": zod.string(),
-  "contactName": zod.string().nullish(),
-  "phone": zod.string().nullish(),
-  "email": zod.string().nullish(),
-  "address": zod.string().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']),
-  "insuranceTypes": zod.array(zod.string()).optional(),
-  "businessType": zod.union([zod.enum(['new', 'renewal']),zod.null()]).optional(),
-  "classCode": zod.string().nullish(),
-  "currentCarrier": zod.string().nullish(),
-  "currentPremium": zod.number().nullish(),
-  "renewalDate": zod.string().nullish(),
-  "industry": zod.string().nullish(),
-  "yearsInBusiness": zod.number().nullish(),
-  "annualRevenue": zod.number().nullish(),
-  "numberOfEmployees": zod.number().nullish(),
-  "annualPayroll": zod.number().nullish(),
-  "claimsHistory": zod.string().nullish(),
-  "fleetSize": zod.number().nullish(),
-  "subcontractors": zod.string().nullish(),
-  "leadSource": zod.string().nullish(),
-  "agentName": zod.string().nullish(),
-  "estimatedPremium": zod.number().nullish(),
-  "closeProbability": zod.number().nullish(),
-  "crossSellOpportunities": zod.string().nullish(),
-  "followUpDate": zod.string().nullish(),
-  "concerns": zod.string().nullish(),
-  "quoteDate": zod.string().nullish(),
-  "bindingDate": zod.string().nullish(),
-  "lossDate": zod.string().nullish(),
-  "lossReason": zod.string().nullish(),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-export const ListLeadsResponse = zod.array(ListLeadsResponseItem)
-
+  id: zod.number(),
+  companyName: zod.string(),
+  contactName: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  address: zod.string().nullish(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+  clientType: zod.enum(["transportation", "traditional_commercial"]),
+  stage: zod.enum([
+    "new_lead",
+    "contact_attempted",
+    "qualified",
+    "data_gathered",
+    "quote",
+    "proposal",
+    "negotiation",
+    "bound",
+    "lost",
+  ]),
+  insuranceTypes: zod.array(zod.string()).optional(),
+  businessType: zod
+    .union([zod.enum(["new", "renewal"]), zod.null()])
+    .optional(),
+  classCode: zod.string().nullish(),
+  currentCarrier: zod.string().nullish(),
+  currentPremium: zod.number().nullish(),
+  renewalDate: zod.string().nullish(),
+  industry: zod.string().nullish(),
+  yearsInBusiness: zod.number().nullish(),
+  annualRevenue: zod.number().nullish(),
+  numberOfEmployees: zod.number().nullish(),
+  annualPayroll: zod.number().nullish(),
+  claimsHistory: zod.string().nullish(),
+  fleetSize: zod.number().nullish(),
+  subcontractors: zod.string().nullish(),
+  leadSource: zod.string().nullish(),
+  agentName: zod.string().nullish(),
+  estimatedPremium: zod.number().nullish(),
+  closeProbability: zod.number().nullish(),
+  crossSellOpportunities: zod.string().nullish(),
+  followUpDate: zod.string().nullish(),
+  concerns: zod.string().nullish(),
+  quoteDate: zod.string().nullish(),
+  bindingDate: zod.string().nullish(),
+  lossDate: zod.string().nullish(),
+  lossReason: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListLeadsResponse = zod.array(ListLeadsResponseItem);
 
 /**
  * @summary Create a lead
  */
 
-
-
 export const CreateLeadBody = zod.object({
-  "companyName": zod.string().min(1),
-  "contactName": zod.string().optional(),
-  "phone": zod.string().optional(),
-  "email": zod.string().optional(),
-  "address": zod.string().optional(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']).optional(),
-  "insuranceTypes": zod.array(zod.string()).optional(),
-  "businessType": zod.enum(['new', 'renewal']).optional(),
-  "classCode": zod.string().nullish(),
-  "currentCarrier": zod.string().optional(),
-  "currentPremium": zod.number().optional(),
-  "renewalDate": zod.string().optional(),
-  "industry": zod.string().optional(),
-  "yearsInBusiness": zod.number().optional(),
-  "annualRevenue": zod.number().optional(),
-  "numberOfEmployees": zod.number().optional(),
-  "annualPayroll": zod.number().optional(),
-  "claimsHistory": zod.string().optional(),
-  "fleetSize": zod.number().optional(),
-  "subcontractors": zod.string().optional(),
-  "leadSource": zod.string().optional(),
-  "agentName": zod.string().optional(),
-  "estimatedPremium": zod.number().optional(),
-  "closeProbability": zod.number().optional(),
-  "crossSellOpportunities": zod.string().optional(),
-  "followUpDate": zod.string().optional(),
-  "concerns": zod.string().optional(),
-  "quoteDate": zod.string().optional(),
-  "bindingDate": zod.string().optional(),
-  "lossDate": zod.string().optional(),
-  "lossReason": zod.string().optional(),
-  "notes": zod.string().optional()
-})
+  companyName: zod.string().min(1),
+  contactName: zod.string().optional(),
+  phone: zod.string().optional(),
+  email: zod.string().optional(),
+  address: zod.string().optional(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+  clientType: zod.enum(["transportation", "traditional_commercial"]),
+  stage: zod
+    .enum([
+      "new_lead",
+      "contact_attempted",
+      "qualified",
+      "data_gathered",
+      "quote",
+      "proposal",
+      "negotiation",
+      "bound",
+      "lost",
+    ])
+    .optional(),
+  insuranceTypes: zod.array(zod.string()).optional(),
+  businessType: zod.enum(["new", "renewal"]).optional(),
+  classCode: zod.string().nullish(),
+  currentCarrier: zod.string().optional(),
+  currentPremium: zod.number().optional(),
+  renewalDate: zod.string().optional(),
+  industry: zod.string().optional(),
+  yearsInBusiness: zod.number().optional(),
+  annualRevenue: zod.number().optional(),
+  numberOfEmployees: zod.number().optional(),
+  annualPayroll: zod.number().optional(),
+  claimsHistory: zod.string().optional(),
+  fleetSize: zod.number().optional(),
+  subcontractors: zod.string().optional(),
+  leadSource: zod.string().optional(),
+  agentName: zod.string().optional(),
+  estimatedPremium: zod.number().optional(),
+  closeProbability: zod.number().optional(),
+  crossSellOpportunities: zod.string().optional(),
+  followUpDate: zod.string().optional(),
+  concerns: zod.string().optional(),
+  quoteDate: zod.string().optional(),
+  bindingDate: zod.string().optional(),
+  lossDate: zod.string().optional(),
+  lossReason: zod.string().optional(),
+  notes: zod.string().optional(),
+});
 
 export const CreateLeadResponse = zod.object({
-  "id": zod.number(),
-  "companyName": zod.string(),
-  "contactName": zod.string().nullish(),
-  "phone": zod.string().nullish(),
-  "email": zod.string().nullish(),
-  "address": zod.string().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']),
-  "insuranceTypes": zod.array(zod.string()).optional(),
-  "businessType": zod.union([zod.enum(['new', 'renewal']),zod.null()]).optional(),
-  "classCode": zod.string().nullish(),
-  "currentCarrier": zod.string().nullish(),
-  "currentPremium": zod.number().nullish(),
-  "renewalDate": zod.string().nullish(),
-  "industry": zod.string().nullish(),
-  "yearsInBusiness": zod.number().nullish(),
-  "annualRevenue": zod.number().nullish(),
-  "numberOfEmployees": zod.number().nullish(),
-  "annualPayroll": zod.number().nullish(),
-  "claimsHistory": zod.string().nullish(),
-  "fleetSize": zod.number().nullish(),
-  "subcontractors": zod.string().nullish(),
-  "leadSource": zod.string().nullish(),
-  "agentName": zod.string().nullish(),
-  "estimatedPremium": zod.number().nullish(),
-  "closeProbability": zod.number().nullish(),
-  "crossSellOpportunities": zod.string().nullish(),
-  "followUpDate": zod.string().nullish(),
-  "concerns": zod.string().nullish(),
-  "quoteDate": zod.string().nullish(),
-  "bindingDate": zod.string().nullish(),
-  "lossDate": zod.string().nullish(),
-  "lossReason": zod.string().nullish(),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-
+  id: zod.number(),
+  companyName: zod.string(),
+  contactName: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  address: zod.string().nullish(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+  clientType: zod.enum(["transportation", "traditional_commercial"]),
+  stage: zod.enum([
+    "new_lead",
+    "contact_attempted",
+    "qualified",
+    "data_gathered",
+    "quote",
+    "proposal",
+    "negotiation",
+    "bound",
+    "lost",
+  ]),
+  insuranceTypes: zod.array(zod.string()).optional(),
+  businessType: zod
+    .union([zod.enum(["new", "renewal"]), zod.null()])
+    .optional(),
+  classCode: zod.string().nullish(),
+  currentCarrier: zod.string().nullish(),
+  currentPremium: zod.number().nullish(),
+  renewalDate: zod.string().nullish(),
+  industry: zod.string().nullish(),
+  yearsInBusiness: zod.number().nullish(),
+  annualRevenue: zod.number().nullish(),
+  numberOfEmployees: zod.number().nullish(),
+  annualPayroll: zod.number().nullish(),
+  claimsHistory: zod.string().nullish(),
+  fleetSize: zod.number().nullish(),
+  subcontractors: zod.string().nullish(),
+  leadSource: zod.string().nullish(),
+  agentName: zod.string().nullish(),
+  estimatedPremium: zod.number().nullish(),
+  closeProbability: zod.number().nullish(),
+  crossSellOpportunities: zod.string().nullish(),
+  followUpDate: zod.string().nullish(),
+  concerns: zod.string().nullish(),
+  quoteDate: zod.string().nullish(),
+  bindingDate: zod.string().nullish(),
+  lossDate: zod.string().nullish(),
+  lossReason: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+});
 
 /**
  * @summary Get a lead
  */
 export const GetLeadParams = zod.object({
-  "id": zod.coerce.number()
-})
+  id: zod.coerce.number(),
+});
 
 export const GetLeadResponse = zod.object({
-  "id": zod.number(),
-  "companyName": zod.string(),
-  "contactName": zod.string().nullish(),
-  "phone": zod.string().nullish(),
-  "email": zod.string().nullish(),
-  "address": zod.string().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']),
-  "insuranceTypes": zod.array(zod.string()).optional(),
-  "businessType": zod.union([zod.enum(['new', 'renewal']),zod.null()]).optional(),
-  "classCode": zod.string().nullish(),
-  "currentCarrier": zod.string().nullish(),
-  "currentPremium": zod.number().nullish(),
-  "renewalDate": zod.string().nullish(),
-  "industry": zod.string().nullish(),
-  "yearsInBusiness": zod.number().nullish(),
-  "annualRevenue": zod.number().nullish(),
-  "numberOfEmployees": zod.number().nullish(),
-  "annualPayroll": zod.number().nullish(),
-  "claimsHistory": zod.string().nullish(),
-  "fleetSize": zod.number().nullish(),
-  "subcontractors": zod.string().nullish(),
-  "leadSource": zod.string().nullish(),
-  "agentName": zod.string().nullish(),
-  "estimatedPremium": zod.number().nullish(),
-  "closeProbability": zod.number().nullish(),
-  "crossSellOpportunities": zod.string().nullish(),
-  "followUpDate": zod.string().nullish(),
-  "concerns": zod.string().nullish(),
-  "quoteDate": zod.string().nullish(),
-  "bindingDate": zod.string().nullish(),
-  "lossDate": zod.string().nullish(),
-  "lossReason": zod.string().nullish(),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-
+  id: zod.number(),
+  companyName: zod.string(),
+  contactName: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  address: zod.string().nullish(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+  clientType: zod.enum(["transportation", "traditional_commercial"]),
+  stage: zod.enum([
+    "new_lead",
+    "contact_attempted",
+    "qualified",
+    "data_gathered",
+    "quote",
+    "proposal",
+    "negotiation",
+    "bound",
+    "lost",
+  ]),
+  insuranceTypes: zod.array(zod.string()).optional(),
+  businessType: zod
+    .union([zod.enum(["new", "renewal"]), zod.null()])
+    .optional(),
+  classCode: zod.string().nullish(),
+  currentCarrier: zod.string().nullish(),
+  currentPremium: zod.number().nullish(),
+  renewalDate: zod.string().nullish(),
+  industry: zod.string().nullish(),
+  yearsInBusiness: zod.number().nullish(),
+  annualRevenue: zod.number().nullish(),
+  numberOfEmployees: zod.number().nullish(),
+  annualPayroll: zod.number().nullish(),
+  claimsHistory: zod.string().nullish(),
+  fleetSize: zod.number().nullish(),
+  subcontractors: zod.string().nullish(),
+  leadSource: zod.string().nullish(),
+  agentName: zod.string().nullish(),
+  estimatedPremium: zod.number().nullish(),
+  closeProbability: zod.number().nullish(),
+  crossSellOpportunities: zod.string().nullish(),
+  followUpDate: zod.string().nullish(),
+  concerns: zod.string().nullish(),
+  quoteDate: zod.string().nullish(),
+  bindingDate: zod.string().nullish(),
+  lossDate: zod.string().nullish(),
+  lossReason: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+});
 
 /**
  * @summary Update a lead
  */
 export const UpdateLeadParams = zod.object({
-  "id": zod.coerce.number()
-})
-
-
-
+  id: zod.coerce.number(),
+});
 
 export const UpdateLeadBody = zod.object({
-  "companyName": zod.string().min(1).optional(),
-  "contactName": zod.string().optional(),
-  "phone": zod.string().optional(),
-  "email": zod.string().optional(),
-  "address": zod.string().optional(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
-  "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']).optional(),
-  "insuranceTypes": zod.array(zod.string()).optional(),
-  "businessType": zod.enum(['new', 'renewal']).optional(),
-  "classCode": zod.string().nullish(),
-  "currentCarrier": zod.string().optional(),
-  "currentPremium": zod.number().optional(),
-  "renewalDate": zod.string().optional(),
-  "industry": zod.string().optional(),
-  "yearsInBusiness": zod.number().optional(),
-  "annualRevenue": zod.number().optional(),
-  "numberOfEmployees": zod.number().optional(),
-  "annualPayroll": zod.number().optional(),
-  "claimsHistory": zod.string().optional(),
-  "fleetSize": zod.number().optional(),
-  "subcontractors": zod.string().optional(),
-  "leadSource": zod.string().optional(),
-  "agentName": zod.string().optional(),
-  "estimatedPremium": zod.number().optional(),
-  "closeProbability": zod.number().optional(),
-  "crossSellOpportunities": zod.string().optional(),
-  "followUpDate": zod.string().optional(),
-  "concerns": zod.string().optional(),
-  "quoteDate": zod.string().optional(),
-  "bindingDate": zod.string().optional(),
-  "lossDate": zod.string().optional(),
-  "lossReason": zod.string().optional(),
-  "notes": zod.string().optional()
-})
+  companyName: zod.string().min(1).optional(),
+  contactName: zod.string().optional(),
+  phone: zod.string().optional(),
+  email: zod.string().optional(),
+  address: zod.string().optional(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]).optional(),
+  clientType: zod.enum(["transportation", "traditional_commercial"]).optional(),
+  stage: zod
+    .enum([
+      "new_lead",
+      "contact_attempted",
+      "qualified",
+      "data_gathered",
+      "quote",
+      "proposal",
+      "negotiation",
+      "bound",
+      "lost",
+    ])
+    .optional(),
+  insuranceTypes: zod.array(zod.string()).optional(),
+  businessType: zod.enum(["new", "renewal"]).optional(),
+  classCode: zod.string().nullish(),
+  currentCarrier: zod.string().optional(),
+  currentPremium: zod.number().optional(),
+  renewalDate: zod.string().optional(),
+  industry: zod.string().optional(),
+  yearsInBusiness: zod.number().optional(),
+  annualRevenue: zod.number().optional(),
+  numberOfEmployees: zod.number().optional(),
+  annualPayroll: zod.number().optional(),
+  claimsHistory: zod.string().optional(),
+  fleetSize: zod.number().optional(),
+  subcontractors: zod.string().optional(),
+  leadSource: zod.string().optional(),
+  agentName: zod.string().optional(),
+  estimatedPremium: zod.number().optional(),
+  closeProbability: zod.number().optional(),
+  crossSellOpportunities: zod.string().optional(),
+  followUpDate: zod.string().optional(),
+  concerns: zod.string().optional(),
+  quoteDate: zod.string().optional(),
+  bindingDate: zod.string().optional(),
+  lossDate: zod.string().optional(),
+  lossReason: zod.string().optional(),
+  notes: zod.string().optional(),
+});
 
 export const UpdateLeadResponse = zod.object({
-  "id": zod.number(),
-  "companyName": zod.string(),
-  "contactName": zod.string().nullish(),
-  "phone": zod.string().nullish(),
-  "email": zod.string().nullish(),
-  "address": zod.string().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']),
-  "insuranceTypes": zod.array(zod.string()).optional(),
-  "businessType": zod.union([zod.enum(['new', 'renewal']),zod.null()]).optional(),
-  "classCode": zod.string().nullish(),
-  "currentCarrier": zod.string().nullish(),
-  "currentPremium": zod.number().nullish(),
-  "renewalDate": zod.string().nullish(),
-  "industry": zod.string().nullish(),
-  "yearsInBusiness": zod.number().nullish(),
-  "annualRevenue": zod.number().nullish(),
-  "numberOfEmployees": zod.number().nullish(),
-  "annualPayroll": zod.number().nullish(),
-  "claimsHistory": zod.string().nullish(),
-  "fleetSize": zod.number().nullish(),
-  "subcontractors": zod.string().nullish(),
-  "leadSource": zod.string().nullish(),
-  "agentName": zod.string().nullish(),
-  "estimatedPremium": zod.number().nullish(),
-  "closeProbability": zod.number().nullish(),
-  "crossSellOpportunities": zod.string().nullish(),
-  "followUpDate": zod.string().nullish(),
-  "concerns": zod.string().nullish(),
-  "quoteDate": zod.string().nullish(),
-  "bindingDate": zod.string().nullish(),
-  "lossDate": zod.string().nullish(),
-  "lossReason": zod.string().nullish(),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-
+  id: zod.number(),
+  companyName: zod.string(),
+  contactName: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  email: zod.string().nullish(),
+  address: zod.string().nullish(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+  clientType: zod.enum(["transportation", "traditional_commercial"]),
+  stage: zod.enum([
+    "new_lead",
+    "contact_attempted",
+    "qualified",
+    "data_gathered",
+    "quote",
+    "proposal",
+    "negotiation",
+    "bound",
+    "lost",
+  ]),
+  insuranceTypes: zod.array(zod.string()).optional(),
+  businessType: zod
+    .union([zod.enum(["new", "renewal"]), zod.null()])
+    .optional(),
+  classCode: zod.string().nullish(),
+  currentCarrier: zod.string().nullish(),
+  currentPremium: zod.number().nullish(),
+  renewalDate: zod.string().nullish(),
+  industry: zod.string().nullish(),
+  yearsInBusiness: zod.number().nullish(),
+  annualRevenue: zod.number().nullish(),
+  numberOfEmployees: zod.number().nullish(),
+  annualPayroll: zod.number().nullish(),
+  claimsHistory: zod.string().nullish(),
+  fleetSize: zod.number().nullish(),
+  subcontractors: zod.string().nullish(),
+  leadSource: zod.string().nullish(),
+  agentName: zod.string().nullish(),
+  estimatedPremium: zod.number().nullish(),
+  closeProbability: zod.number().nullish(),
+  crossSellOpportunities: zod.string().nullish(),
+  followUpDate: zod.string().nullish(),
+  concerns: zod.string().nullish(),
+  quoteDate: zod.string().nullish(),
+  bindingDate: zod.string().nullish(),
+  lossDate: zod.string().nullish(),
+  lossReason: zod.string().nullish(),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+});
 
 /**
  * @summary Delete a lead
  */
 export const DeleteLeadParams = zod.object({
-  "id": zod.coerce.number()
-})
+  id: zod.coerce.number(),
+});
 
-export const DeleteLeadResponse = zod.void()
-
+export const DeleteLeadResponse = zod.void();
 
 /**
  * @summary List policies
  */
 export const ListPoliciesQueryParams = zod.object({
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
-  "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']).optional(),
-  "renewalStatus": zod.enum(['pending', 'marketing', 'renewed', 'lost']).optional(),
-  "search": zod.coerce.string().optional()
-})
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]).optional(),
+  clientType: zod.enum(["transportation", "traditional_commercial"]).optional(),
+  status: zod
+    .enum([
+      "active",
+      "cancelled",
+      "reinstated",
+      "expired",
+      "rewrite",
+      "renewed",
+      "non_renewal",
+    ])
+    .optional(),
+  renewalStatus: zod
+    .enum(["pending", "marketing", "renewed", "lost"])
+    .optional(),
+  search: zod.coerce.string().optional(),
+});
 
 export const ListPoliciesResponseItem = zod.object({
-  "id": zod.number(),
-  "policyNumber": zod.string(),
-  "type": zod.string(),
-  "clientName": zod.string(),
-  "leadId": zod.number().nullish(),
-  "brokerId": zod.number().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "classCode": zod.string().nullish(),
-  "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']),
-  "effectiveDate": zod.string().nullish(),
-  "expirationDate": zod.string().nullish(),
-  "carrier": zod.string().nullish(),
-  "agent": zod.string().nullish(),
-  "annualPremium": zod.number().nullish(),
-  "taxes": zod.number().nullish(),
-  "fees": zod.number().nullish(),
-  "surcharges": zod.number().nullish(),
-  "paymentPlan": zod.union([zod.enum(['paid_in_full', 'installments']),zod.null()]).optional(),
-  "agencyCommissionAmount": zod.number().nullish(),
-  "agencyCommissionPercent": zod.number().nullish(),
-  "premiumCollected": zod.number().nullish(),
-  "balance": zod.number().nullish(),
-  "pastDueBalance": zod.number().nullish(),
-  "limits": zod.string().nullish(),
-  "deductibles": zod.string().nullish(),
-  "endorsements": zod.string().nullish(),
-  "additionalInsureds": zod.string().nullish(),
-  "underwriter": zod.string().nullish(),
-  "underwriterEmail": zod.string().nullish(),
-  "carrierContact": zod.string().nullish(),
-  "agencyCode": zod.string().nullish(),
-  "renewalStatus": zod.union([zod.enum(['pending', 'marketing', 'renewed', 'lost']),zod.null()]).optional(),
-  "renewalPremium": zod.number().nullish(),
-  "expiringPremium": zod.number().nullish(),
-  "renewalIncreasePercent": zod.number().nullish(),
-  "renewalNotes": zod.string().nullish(),
-  "atRisk": zod.boolean().optional(),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-export const ListPoliciesResponse = zod.array(ListPoliciesResponseItem)
-
+  id: zod.number(),
+  policyNumber: zod.string(),
+  type: zod.string(),
+  clientName: zod.string(),
+  leadId: zod.number().nullish(),
+  brokerId: zod.number().nullish(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+  clientType: zod.enum(["transportation", "traditional_commercial"]),
+  classCode: zod.string().nullish(),
+  status: zod.enum([
+    "active",
+    "cancelled",
+    "reinstated",
+    "expired",
+    "rewrite",
+    "renewed",
+    "non_renewal",
+  ]),
+  effectiveDate: zod.string().nullish(),
+  expirationDate: zod.string().nullish(),
+  carrier: zod.string().nullish(),
+  agent: zod.string().nullish(),
+  annualPremium: zod.number().nullish(),
+  taxes: zod.number().nullish(),
+  fees: zod.number().nullish(),
+  surcharges: zod.number().nullish(),
+  paymentPlan: zod
+    .union([zod.enum(["paid_in_full", "installments"]), zod.null()])
+    .optional(),
+  agencyCommissionAmount: zod.number().nullish(),
+  agencyCommissionPercent: zod.number().nullish(),
+  premiumCollected: zod.number().nullish(),
+  balance: zod.number().nullish(),
+  pastDueBalance: zod.number().nullish(),
+  limits: zod.string().nullish(),
+  deductibles: zod.string().nullish(),
+  endorsements: zod.string().nullish(),
+  additionalInsureds: zod.string().nullish(),
+  underwriter: zod.string().nullish(),
+  underwriterEmail: zod.string().nullish(),
+  carrierContact: zod.string().nullish(),
+  agencyCode: zod.string().nullish(),
+  renewalStatus: zod
+    .union([zod.enum(["pending", "marketing", "renewed", "lost"]), zod.null()])
+    .optional(),
+  renewalPremium: zod.number().nullish(),
+  expiringPremium: zod.number().nullish(),
+  renewalIncreasePercent: zod.number().nullish(),
+  renewalNotes: zod.string().nullish(),
+  atRisk: zod.boolean().optional(),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListPoliciesResponse = zod.array(ListPoliciesResponseItem);
 
 /**
  * @summary Create a policy
  */
 
-
-
-
-
 export const CreatePolicyBody = zod.object({
-  "policyNumber": zod.string().min(1),
-  "type": zod.string().min(1),
-  "clientName": zod.string().min(1),
-  "leadId": zod.number().optional(),
-  "brokerId": zod.number().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "classCode": zod.string().nullish(),
-  "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']).optional(),
-  "effectiveDate": zod.string().optional(),
-  "expirationDate": zod.string().optional(),
-  "carrier": zod.string().optional(),
-  "agent": zod.string().optional(),
-  "annualPremium": zod.number().optional(),
-  "taxes": zod.number().optional(),
-  "fees": zod.number().optional(),
-  "surcharges": zod.number().optional(),
-  "paymentPlan": zod.enum(['paid_in_full', 'installments']).optional(),
-  "agencyCommissionAmount": zod.number().optional(),
-  "agencyCommissionPercent": zod.number().optional(),
-  "premiumCollected": zod.number().optional(),
-  "balance": zod.number().optional(),
-  "pastDueBalance": zod.number().optional(),
-  "limits": zod.string().optional(),
-  "deductibles": zod.string().optional(),
-  "endorsements": zod.string().optional(),
-  "additionalInsureds": zod.string().optional(),
-  "underwriter": zod.string().optional(),
-  "underwriterEmail": zod.string().optional(),
-  "carrierContact": zod.string().optional(),
-  "agencyCode": zod.string().optional(),
-  "renewalStatus": zod.enum(['pending', 'marketing', 'renewed', 'lost']).optional(),
-  "renewalPremium": zod.number().optional(),
-  "expiringPremium": zod.number().optional(),
-  "renewalIncreasePercent": zod.number().optional(),
-  "renewalNotes": zod.string().optional(),
-  "atRisk": zod.boolean().optional(),
-  "notes": zod.string().optional()
-})
+  policyNumber: zod.string().min(1),
+  type: zod.string().min(1),
+  clientName: zod.string().min(1),
+  leadId: zod.number().optional(),
+  brokerId: zod.number().nullish(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+  clientType: zod.enum(["transportation", "traditional_commercial"]),
+  classCode: zod.string().nullish(),
+  status: zod
+    .enum([
+      "active",
+      "cancelled",
+      "reinstated",
+      "expired",
+      "rewrite",
+      "renewed",
+      "non_renewal",
+    ])
+    .optional(),
+  effectiveDate: zod.string().optional(),
+  expirationDate: zod.string().optional(),
+  carrier: zod.string().optional(),
+  agent: zod.string().optional(),
+  annualPremium: zod.number().optional(),
+  taxes: zod.number().optional(),
+  fees: zod.number().optional(),
+  surcharges: zod.number().optional(),
+  paymentPlan: zod.enum(["paid_in_full", "installments"]).optional(),
+  agencyCommissionAmount: zod.number().optional(),
+  agencyCommissionPercent: zod.number().optional(),
+  premiumCollected: zod.number().optional(),
+  balance: zod.number().optional(),
+  pastDueBalance: zod.number().optional(),
+  limits: zod.string().optional(),
+  deductibles: zod.string().optional(),
+  endorsements: zod.string().optional(),
+  additionalInsureds: zod.string().optional(),
+  underwriter: zod.string().optional(),
+  underwriterEmail: zod.string().optional(),
+  carrierContact: zod.string().optional(),
+  agencyCode: zod.string().optional(),
+  renewalStatus: zod
+    .enum(["pending", "marketing", "renewed", "lost"])
+    .optional(),
+  renewalPremium: zod.number().optional(),
+  expiringPremium: zod.number().optional(),
+  renewalIncreasePercent: zod.number().optional(),
+  renewalNotes: zod.string().optional(),
+  atRisk: zod.boolean().optional(),
+  notes: zod.string().optional(),
+});
 
 export const CreatePolicyResponse = zod.object({
-  "id": zod.number(),
-  "policyNumber": zod.string(),
-  "type": zod.string(),
-  "clientName": zod.string(),
-  "leadId": zod.number().nullish(),
-  "brokerId": zod.number().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "classCode": zod.string().nullish(),
-  "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']),
-  "effectiveDate": zod.string().nullish(),
-  "expirationDate": zod.string().nullish(),
-  "carrier": zod.string().nullish(),
-  "agent": zod.string().nullish(),
-  "annualPremium": zod.number().nullish(),
-  "taxes": zod.number().nullish(),
-  "fees": zod.number().nullish(),
-  "surcharges": zod.number().nullish(),
-  "paymentPlan": zod.union([zod.enum(['paid_in_full', 'installments']),zod.null()]).optional(),
-  "agencyCommissionAmount": zod.number().nullish(),
-  "agencyCommissionPercent": zod.number().nullish(),
-  "premiumCollected": zod.number().nullish(),
-  "balance": zod.number().nullish(),
-  "pastDueBalance": zod.number().nullish(),
-  "limits": zod.string().nullish(),
-  "deductibles": zod.string().nullish(),
-  "endorsements": zod.string().nullish(),
-  "additionalInsureds": zod.string().nullish(),
-  "underwriter": zod.string().nullish(),
-  "underwriterEmail": zod.string().nullish(),
-  "carrierContact": zod.string().nullish(),
-  "agencyCode": zod.string().nullish(),
-  "renewalStatus": zod.union([zod.enum(['pending', 'marketing', 'renewed', 'lost']),zod.null()]).optional(),
-  "renewalPremium": zod.number().nullish(),
-  "expiringPremium": zod.number().nullish(),
-  "renewalIncreasePercent": zod.number().nullish(),
-  "renewalNotes": zod.string().nullish(),
-  "atRisk": zod.boolean().optional(),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-
+  id: zod.number(),
+  policyNumber: zod.string(),
+  type: zod.string(),
+  clientName: zod.string(),
+  leadId: zod.number().nullish(),
+  brokerId: zod.number().nullish(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+  clientType: zod.enum(["transportation", "traditional_commercial"]),
+  classCode: zod.string().nullish(),
+  status: zod.enum([
+    "active",
+    "cancelled",
+    "reinstated",
+    "expired",
+    "rewrite",
+    "renewed",
+    "non_renewal",
+  ]),
+  effectiveDate: zod.string().nullish(),
+  expirationDate: zod.string().nullish(),
+  carrier: zod.string().nullish(),
+  agent: zod.string().nullish(),
+  annualPremium: zod.number().nullish(),
+  taxes: zod.number().nullish(),
+  fees: zod.number().nullish(),
+  surcharges: zod.number().nullish(),
+  paymentPlan: zod
+    .union([zod.enum(["paid_in_full", "installments"]), zod.null()])
+    .optional(),
+  agencyCommissionAmount: zod.number().nullish(),
+  agencyCommissionPercent: zod.number().nullish(),
+  premiumCollected: zod.number().nullish(),
+  balance: zod.number().nullish(),
+  pastDueBalance: zod.number().nullish(),
+  limits: zod.string().nullish(),
+  deductibles: zod.string().nullish(),
+  endorsements: zod.string().nullish(),
+  additionalInsureds: zod.string().nullish(),
+  underwriter: zod.string().nullish(),
+  underwriterEmail: zod.string().nullish(),
+  carrierContact: zod.string().nullish(),
+  agencyCode: zod.string().nullish(),
+  renewalStatus: zod
+    .union([zod.enum(["pending", "marketing", "renewed", "lost"]), zod.null()])
+    .optional(),
+  renewalPremium: zod.number().nullish(),
+  expiringPremium: zod.number().nullish(),
+  renewalIncreasePercent: zod.number().nullish(),
+  renewalNotes: zod.string().nullish(),
+  atRisk: zod.boolean().optional(),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+});
 
 /**
  * @summary Get a policy
  */
 export const GetPolicyParams = zod.object({
-  "id": zod.coerce.number()
-})
+  id: zod.coerce.number(),
+});
 
 export const GetPolicyResponse = zod.object({
-  "id": zod.number(),
-  "policyNumber": zod.string(),
-  "type": zod.string(),
-  "clientName": zod.string(),
-  "leadId": zod.number().nullish(),
-  "brokerId": zod.number().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "classCode": zod.string().nullish(),
-  "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']),
-  "effectiveDate": zod.string().nullish(),
-  "expirationDate": zod.string().nullish(),
-  "carrier": zod.string().nullish(),
-  "agent": zod.string().nullish(),
-  "annualPremium": zod.number().nullish(),
-  "taxes": zod.number().nullish(),
-  "fees": zod.number().nullish(),
-  "surcharges": zod.number().nullish(),
-  "paymentPlan": zod.union([zod.enum(['paid_in_full', 'installments']),zod.null()]).optional(),
-  "agencyCommissionAmount": zod.number().nullish(),
-  "agencyCommissionPercent": zod.number().nullish(),
-  "premiumCollected": zod.number().nullish(),
-  "balance": zod.number().nullish(),
-  "pastDueBalance": zod.number().nullish(),
-  "limits": zod.string().nullish(),
-  "deductibles": zod.string().nullish(),
-  "endorsements": zod.string().nullish(),
-  "additionalInsureds": zod.string().nullish(),
-  "underwriter": zod.string().nullish(),
-  "underwriterEmail": zod.string().nullish(),
-  "carrierContact": zod.string().nullish(),
-  "agencyCode": zod.string().nullish(),
-  "renewalStatus": zod.union([zod.enum(['pending', 'marketing', 'renewed', 'lost']),zod.null()]).optional(),
-  "renewalPremium": zod.number().nullish(),
-  "expiringPremium": zod.number().nullish(),
-  "renewalIncreasePercent": zod.number().nullish(),
-  "renewalNotes": zod.string().nullish(),
-  "atRisk": zod.boolean().optional(),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-
+  id: zod.number(),
+  policyNumber: zod.string(),
+  type: zod.string(),
+  clientName: zod.string(),
+  leadId: zod.number().nullish(),
+  brokerId: zod.number().nullish(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+  clientType: zod.enum(["transportation", "traditional_commercial"]),
+  classCode: zod.string().nullish(),
+  status: zod.enum([
+    "active",
+    "cancelled",
+    "reinstated",
+    "expired",
+    "rewrite",
+    "renewed",
+    "non_renewal",
+  ]),
+  effectiveDate: zod.string().nullish(),
+  expirationDate: zod.string().nullish(),
+  carrier: zod.string().nullish(),
+  agent: zod.string().nullish(),
+  annualPremium: zod.number().nullish(),
+  taxes: zod.number().nullish(),
+  fees: zod.number().nullish(),
+  surcharges: zod.number().nullish(),
+  paymentPlan: zod
+    .union([zod.enum(["paid_in_full", "installments"]), zod.null()])
+    .optional(),
+  agencyCommissionAmount: zod.number().nullish(),
+  agencyCommissionPercent: zod.number().nullish(),
+  premiumCollected: zod.number().nullish(),
+  balance: zod.number().nullish(),
+  pastDueBalance: zod.number().nullish(),
+  limits: zod.string().nullish(),
+  deductibles: zod.string().nullish(),
+  endorsements: zod.string().nullish(),
+  additionalInsureds: zod.string().nullish(),
+  underwriter: zod.string().nullish(),
+  underwriterEmail: zod.string().nullish(),
+  carrierContact: zod.string().nullish(),
+  agencyCode: zod.string().nullish(),
+  renewalStatus: zod
+    .union([zod.enum(["pending", "marketing", "renewed", "lost"]), zod.null()])
+    .optional(),
+  renewalPremium: zod.number().nullish(),
+  expiringPremium: zod.number().nullish(),
+  renewalIncreasePercent: zod.number().nullish(),
+  renewalNotes: zod.string().nullish(),
+  atRisk: zod.boolean().optional(),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+});
 
 /**
  * @summary Update a policy
  */
 export const UpdatePolicyParams = zod.object({
-  "id": zod.coerce.number()
-})
-
-
-
-
-
+  id: zod.coerce.number(),
+});
 
 export const UpdatePolicyBody = zod.object({
-  "policyNumber": zod.string().min(1).optional(),
-  "type": zod.string().min(1).optional(),
-  "clientName": zod.string().min(1).optional(),
-  "leadId": zod.number().optional(),
-  "brokerId": zod.number().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
-  "classCode": zod.string().nullish(),
-  "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']).optional(),
-  "effectiveDate": zod.string().optional(),
-  "expirationDate": zod.string().optional(),
-  "carrier": zod.string().optional(),
-  "agent": zod.string().optional(),
-  "annualPremium": zod.number().optional(),
-  "taxes": zod.number().optional(),
-  "fees": zod.number().optional(),
-  "surcharges": zod.number().optional(),
-  "paymentPlan": zod.enum(['paid_in_full', 'installments']).optional(),
-  "agencyCommissionAmount": zod.number().optional(),
-  "agencyCommissionPercent": zod.number().optional(),
-  "premiumCollected": zod.number().optional(),
-  "balance": zod.number().optional(),
-  "pastDueBalance": zod.number().optional(),
-  "limits": zod.string().optional(),
-  "deductibles": zod.string().optional(),
-  "endorsements": zod.string().optional(),
-  "additionalInsureds": zod.string().optional(),
-  "underwriter": zod.string().optional(),
-  "underwriterEmail": zod.string().optional(),
-  "carrierContact": zod.string().optional(),
-  "agencyCode": zod.string().optional(),
-  "renewalStatus": zod.enum(['pending', 'marketing', 'renewed', 'lost']).optional(),
-  "renewalPremium": zod.number().optional(),
-  "expiringPremium": zod.number().optional(),
-  "renewalIncreasePercent": zod.number().optional(),
-  "renewalNotes": zod.string().optional(),
-  "atRisk": zod.boolean().optional(),
-  "notes": zod.string().optional()
-})
+  policyNumber: zod.string().min(1).optional(),
+  type: zod.string().min(1).optional(),
+  clientName: zod.string().min(1).optional(),
+  leadId: zod.number().optional(),
+  brokerId: zod.number().nullish(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]).optional(),
+  clientType: zod.enum(["transportation", "traditional_commercial"]).optional(),
+  classCode: zod.string().nullish(),
+  status: zod
+    .enum([
+      "active",
+      "cancelled",
+      "reinstated",
+      "expired",
+      "rewrite",
+      "renewed",
+      "non_renewal",
+    ])
+    .optional(),
+  effectiveDate: zod.string().optional(),
+  expirationDate: zod.string().optional(),
+  carrier: zod.string().optional(),
+  agent: zod.string().optional(),
+  annualPremium: zod.number().optional(),
+  taxes: zod.number().optional(),
+  fees: zod.number().optional(),
+  surcharges: zod.number().optional(),
+  paymentPlan: zod.enum(["paid_in_full", "installments"]).optional(),
+  agencyCommissionAmount: zod.number().optional(),
+  agencyCommissionPercent: zod.number().optional(),
+  premiumCollected: zod.number().optional(),
+  balance: zod.number().optional(),
+  pastDueBalance: zod.number().optional(),
+  limits: zod.string().optional(),
+  deductibles: zod.string().optional(),
+  endorsements: zod.string().optional(),
+  additionalInsureds: zod.string().optional(),
+  underwriter: zod.string().optional(),
+  underwriterEmail: zod.string().optional(),
+  carrierContact: zod.string().optional(),
+  agencyCode: zod.string().optional(),
+  renewalStatus: zod
+    .enum(["pending", "marketing", "renewed", "lost"])
+    .optional(),
+  renewalPremium: zod.number().optional(),
+  expiringPremium: zod.number().optional(),
+  renewalIncreasePercent: zod.number().optional(),
+  renewalNotes: zod.string().optional(),
+  atRisk: zod.boolean().optional(),
+  notes: zod.string().optional(),
+});
 
 export const UpdatePolicyResponse = zod.object({
-  "id": zod.number(),
-  "policyNumber": zod.string(),
-  "type": zod.string(),
-  "clientName": zod.string(),
-  "leadId": zod.number().nullish(),
-  "brokerId": zod.number().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "classCode": zod.string().nullish(),
-  "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']),
-  "effectiveDate": zod.string().nullish(),
-  "expirationDate": zod.string().nullish(),
-  "carrier": zod.string().nullish(),
-  "agent": zod.string().nullish(),
-  "annualPremium": zod.number().nullish(),
-  "taxes": zod.number().nullish(),
-  "fees": zod.number().nullish(),
-  "surcharges": zod.number().nullish(),
-  "paymentPlan": zod.union([zod.enum(['paid_in_full', 'installments']),zod.null()]).optional(),
-  "agencyCommissionAmount": zod.number().nullish(),
-  "agencyCommissionPercent": zod.number().nullish(),
-  "premiumCollected": zod.number().nullish(),
-  "balance": zod.number().nullish(),
-  "pastDueBalance": zod.number().nullish(),
-  "limits": zod.string().nullish(),
-  "deductibles": zod.string().nullish(),
-  "endorsements": zod.string().nullish(),
-  "additionalInsureds": zod.string().nullish(),
-  "underwriter": zod.string().nullish(),
-  "underwriterEmail": zod.string().nullish(),
-  "carrierContact": zod.string().nullish(),
-  "agencyCode": zod.string().nullish(),
-  "renewalStatus": zod.union([zod.enum(['pending', 'marketing', 'renewed', 'lost']),zod.null()]).optional(),
-  "renewalPremium": zod.number().nullish(),
-  "expiringPremium": zod.number().nullish(),
-  "renewalIncreasePercent": zod.number().nullish(),
-  "renewalNotes": zod.string().nullish(),
-  "atRisk": zod.boolean().optional(),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-
+  id: zod.number(),
+  policyNumber: zod.string(),
+  type: zod.string(),
+  clientName: zod.string(),
+  leadId: zod.number().nullish(),
+  brokerId: zod.number().nullish(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+  clientType: zod.enum(["transportation", "traditional_commercial"]),
+  classCode: zod.string().nullish(),
+  status: zod.enum([
+    "active",
+    "cancelled",
+    "reinstated",
+    "expired",
+    "rewrite",
+    "renewed",
+    "non_renewal",
+  ]),
+  effectiveDate: zod.string().nullish(),
+  expirationDate: zod.string().nullish(),
+  carrier: zod.string().nullish(),
+  agent: zod.string().nullish(),
+  annualPremium: zod.number().nullish(),
+  taxes: zod.number().nullish(),
+  fees: zod.number().nullish(),
+  surcharges: zod.number().nullish(),
+  paymentPlan: zod
+    .union([zod.enum(["paid_in_full", "installments"]), zod.null()])
+    .optional(),
+  agencyCommissionAmount: zod.number().nullish(),
+  agencyCommissionPercent: zod.number().nullish(),
+  premiumCollected: zod.number().nullish(),
+  balance: zod.number().nullish(),
+  pastDueBalance: zod.number().nullish(),
+  limits: zod.string().nullish(),
+  deductibles: zod.string().nullish(),
+  endorsements: zod.string().nullish(),
+  additionalInsureds: zod.string().nullish(),
+  underwriter: zod.string().nullish(),
+  underwriterEmail: zod.string().nullish(),
+  carrierContact: zod.string().nullish(),
+  agencyCode: zod.string().nullish(),
+  renewalStatus: zod
+    .union([zod.enum(["pending", "marketing", "renewed", "lost"]), zod.null()])
+    .optional(),
+  renewalPremium: zod.number().nullish(),
+  expiringPremium: zod.number().nullish(),
+  renewalIncreasePercent: zod.number().nullish(),
+  renewalNotes: zod.string().nullish(),
+  atRisk: zod.boolean().optional(),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+});
 
 /**
  * @summary Delete a policy
  */
 export const DeletePolicyParams = zod.object({
-  "id": zod.coerce.number()
-})
+  id: zod.coerce.number(),
+});
 
-export const DeletePolicyResponse = zod.void()
-
+export const DeletePolicyResponse = zod.void();
 
 /**
  * @summary List documents for a policy
  */
 export const ListPolicyDocumentsParams = zod.object({
-  "id": zod.coerce.number()
-})
+  id: zod.coerce.number(),
+});
 
 export const ListPolicyDocumentsResponseItem = zod.object({
-  "id": zod.number(),
-  "policyId": zod.number(),
-  "name": zod.string(),
-  "type": zod.string(),
-  "description": zod.string().nullish(),
-  "objectPath": zod.string().nullish(),
-  "contentType": zod.string().nullish(),
-  "sizeBytes": zod.number().nullish(),
-  "createdAt": zod.string()
-})
-export const ListPolicyDocumentsResponse = zod.array(ListPolicyDocumentsResponseItem)
-
+  id: zod.number(),
+  policyId: zod.number(),
+  name: zod.string(),
+  type: zod.string(),
+  description: zod.string().nullish(),
+  objectPath: zod.string().nullish(),
+  contentType: zod.string().nullish(),
+  sizeBytes: zod.number().nullish(),
+  createdAt: zod.string(),
+});
+export const ListPolicyDocumentsResponse = zod.array(
+  ListPolicyDocumentsResponseItem,
+);
 
 /**
  * @summary Add a document to a policy
  */
 export const CreatePolicyDocumentParams = zod.object({
-  "id": zod.coerce.number()
-})
-
-
+  id: zod.coerce.number(),
+});
 
 export const createPolicyDocumentBodySizeBytesMin = 0;
 
-
-
 export const CreatePolicyDocumentBody = zod.object({
-  "name": zod.string().min(1),
-  "type": zod.string().min(1),
-  "description": zod.string().optional(),
-  "objectPath": zod.string().optional(),
-  "contentType": zod.string().optional(),
-  "sizeBytes": zod.number().min(createPolicyDocumentBodySizeBytesMin).optional()
-})
+  name: zod.string().min(1),
+  type: zod.string().min(1),
+  description: zod.string().optional(),
+  objectPath: zod.string().optional(),
+  contentType: zod.string().optional(),
+  sizeBytes: zod.number().min(createPolicyDocumentBodySizeBytesMin).optional(),
+});
 
 export const CreatePolicyDocumentResponse = zod.object({
-  "id": zod.number(),
-  "policyId": zod.number(),
-  "name": zod.string(),
-  "type": zod.string(),
-  "description": zod.string().nullish(),
-  "objectPath": zod.string().nullish(),
-  "contentType": zod.string().nullish(),
-  "sizeBytes": zod.number().nullish(),
-  "createdAt": zod.string()
-})
-
+  id: zod.number(),
+  policyId: zod.number(),
+  name: zod.string(),
+  type: zod.string(),
+  description: zod.string().nullish(),
+  objectPath: zod.string().nullish(),
+  contentType: zod.string().nullish(),
+  sizeBytes: zod.number().nullish(),
+  createdAt: zod.string(),
+});
 
 /**
  * @summary Delete a document
  */
 export const DeleteDocumentParams = zod.object({
-  "id": zod.coerce.number()
-})
+  id: zod.coerce.number(),
+});
 
-export const DeleteDocumentResponse = zod.void()
-
+export const DeleteDocumentResponse = zod.void();
 
 /**
  * @summary List carriers
  */
 export const ListCarriersResponseItem = zod.object({
-  "id": zod.number(),
-  "name": zod.string(),
-  "underwriter": zod.string().nullish(),
-  "underwriterEmail": zod.string().nullish(),
-  "contact": zod.string().nullish(),
-  "agencyCode": zod.string().nullish()
-})
-export const ListCarriersResponse = zod.array(ListCarriersResponseItem)
-
+  id: zod.number(),
+  name: zod.string(),
+  underwriter: zod.string().nullish(),
+  underwriterEmail: zod.string().nullish(),
+  contact: zod.string().nullish(),
+  agencyCode: zod.string().nullish(),
+});
+export const ListCarriersResponse = zod.array(ListCarriersResponseItem);
 
 /**
  * @summary Create a carrier
  */
 
-
-
 export const CreateCarrierBody = zod.object({
-  "name": zod.string().min(1),
-  "underwriter": zod.string().optional(),
-  "underwriterEmail": zod.string().optional(),
-  "contact": zod.string().optional(),
-  "agencyCode": zod.string().optional()
-})
+  name: zod.string().min(1),
+  underwriter: zod.string().optional(),
+  underwriterEmail: zod.string().optional(),
+  contact: zod.string().optional(),
+  agencyCode: zod.string().optional(),
+});
 
 export const CreateCarrierResponse = zod.object({
-  "id": zod.number(),
-  "name": zod.string(),
-  "underwriter": zod.string().nullish(),
-  "underwriterEmail": zod.string().nullish(),
-  "contact": zod.string().nullish(),
-  "agencyCode": zod.string().nullish()
-})
-
+  id: zod.number(),
+  name: zod.string(),
+  underwriter: zod.string().nullish(),
+  underwriterEmail: zod.string().nullish(),
+  contact: zod.string().nullish(),
+  agencyCode: zod.string().nullish(),
+});
 
 /**
  * @summary Executive dashboard rollups segmented by channel and client type
  */
 export const GetExecutiveDashboardQueryParams = zod.object({
-  "side": zod.enum(['all', 'wholesale', 'retail']).optional()
-})
+  side: zod.enum(["all", "wholesale", "retail"]).optional(),
+});
 
 export const GetExecutiveDashboardResponse = zod.object({
-  "totalActivePolicies": zod.number(),
-  "totalPremium": zod.number(),
-  "totalCommission": zod.number(),
-  "outstandingBalance": zod.number(),
-  "pastDueBalance": zod.number(),
-  "collectionRate": zod.number(),
-  "policiesAtRisk": zod.number(),
-  "newBusinessCount": zod.number().optional(),
-  "newBusinessPremium": zod.number().optional(),
-  "renewalRate": zod.number().optional(),
-  "insuredCount": zod.number().optional(),
-  "avgPoliciesPerInsured": zod.number().optional(),
-  "topInsuredsByPremium": zod.array(zod.object({
-  "clientName": zod.string(),
-  "policyCount": zod.number(),
-  "totalPremium": zod.number(),
-  "coverageLines": zod.array(zod.string())
-})).optional(),
-  "segments": zod.array(zod.object({
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "activePolicies": zod.number(),
-  "premium": zod.number(),
-  "commission": zod.number(),
-  "leads": zod.number(),
-  "wonLeads": zod.number(),
-  "insuredCount": zod.number().optional()
-}))
-})
-
+  totalActivePolicies: zod.number(),
+  totalPremium: zod.number(),
+  totalCommission: zod.number(),
+  outstandingBalance: zod.number(),
+  pastDueBalance: zod.number(),
+  collectionRate: zod.number(),
+  policiesAtRisk: zod.number(),
+  newBusinessCount: zod.number().optional(),
+  newBusinessPremium: zod.number().optional(),
+  renewalRate: zod.number().optional(),
+  insuredCount: zod.number().optional(),
+  avgPoliciesPerInsured: zod.number().optional(),
+  topInsuredsByPremium: zod
+    .array(
+      zod.object({
+        clientName: zod.string(),
+        policyCount: zod.number(),
+        totalPremium: zod.number(),
+        coverageLines: zod.array(zod.string()),
+      }),
+    )
+    .optional(),
+  segments: zod.array(
+    zod.object({
+      channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+      clientType: zod.enum(["transportation", "traditional_commercial"]),
+      activePolicies: zod.number(),
+      premium: zod.number(),
+      commission: zod.number(),
+      leads: zod.number(),
+      wonLeads: zod.number(),
+      insuredCount: zod.number().optional(),
+    }),
+  ),
+});
 
 /**
  * @summary Management revenue dashboard rollups
  */
 export const GetRevenueDashboardQueryParams = zod.object({
-  "side": zod.enum(['all', 'wholesale', 'retail']).optional()
-})
+  side: zod.enum(["all", "wholesale", "retail"]).optional(),
+});
 
-export const getRevenueDashboardResponseRecentLedgerEntriesItemTransactionDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-export const getRevenueDashboardResponseRecentLedgerEntriesItemDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-
+export const getRevenueDashboardResponseRecentLedgerEntriesItemTransactionDateRegExp =
+  new RegExp("^\\d{4}-\\d{2}-\\d{2}$");
+export const getRevenueDashboardResponseRecentLedgerEntriesItemDueDateRegExp =
+  new RegExp("^\\d{4}-\\d{2}-\\d{2}$");
 
 export const GetRevenueDashboardResponse = zod.object({
-  "side": zod.enum(['all', 'wholesale', 'retail']),
-  "totalPremium": zod.number(),
-  "expectedRevenue": zod.number(),
-  "earnedRevenue": zod.number(),
-  "unearnedRevenue": zod.number(),
-  "actualRevenue": zod.number(),
-  "collectedPremium": zod.number(),
-  "outstandingPremium": zod.number(),
-  "pastDuePremium": zod.number(),
-  "brokerCommissionExpected": zod.number(),
-  "brokerCommissionPaid": zod.number(),
-  "brokerCommissionOutstanding": zod.number(),
-  "earnedRevenueSeries": zod.array(zod.object({
-  "month": zod.string(),
-  "earnedRevenue": zod.number(),
-  "expectedRevenue": zod.number()
-})),
-  "businessSideComparison": zod.array(zod.object({
-  "side": zod.enum(['wholesale', 'retail']),
-  "totalPremium": zod.number(),
-  "expectedRevenue": zod.number(),
-  "earnedRevenue": zod.number(),
-  "actualRevenue": zod.number(),
-  "collectedPremium": zod.number(),
-  "outstandingPremium": zod.number()
-})),
-  "recentLedgerEntries": zod.array(zod.object({
-  "id": zod.number(),
-  "policyId": zod.number().nullable(),
-  "brokerId": zod.number().nullable(),
-  "businessSide": zod.enum(['wholesale', 'retail']),
-  "type": zod.enum(['agency_revenue_received', 'broker_commission_paid', 'premium_payment']),
-  "amount": zod.number(),
-  "transactionDate": zod.string().regex(getRevenueDashboardResponseRecentLedgerEntriesItemTransactionDateRegExp).describe('Calendar date in YYYY-MM-DD format'),
-  "dueDate": zod.string().regex(getRevenueDashboardResponseRecentLedgerEntriesItemDueDateRegExp).nullable().describe('Calendar date in YYYY-MM-DD format'),
-  "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']),
-  "notes": zod.string().nullable(),
-  "source": zod.string().nullish(),
-  "sourceRecordId": zod.string().nullish(),
-  "importedAt": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-})),
-  "latePaymentPolicies": zod.array(zod.object({
-  "id": zod.number(),
-  "policyNumber": zod.string(),
-  "clientName": zod.string(),
-  "amountDue": zod.number(),
-  "pastDueBalance": zod.number(),
-  "dueDate": zod.string().nullable()
-})),
-  "topWholesaleBrokers": zod.array(zod.object({
-  "brokerId": zod.number(),
-  "brokerName": zod.string(),
-  "onboardingStatus": zod.string().nullable(),
-  "openDealCount": zod.number().nullable(),
-  "openDealValue": zod.number().nullable(),
-  "policyCount": zod.number(),
-  "totalPremium": zod.number(),
-  "expectedCommission": zod.number(),
-  "paidCommission": zod.number(),
-  "outstandingCommission": zod.number()
-}))
-})
-
+  side: zod.enum(["all", "wholesale", "retail"]),
+  totalPremium: zod.number(),
+  expectedRevenue: zod.number(),
+  earnedRevenue: zod.number(),
+  unearnedRevenue: zod.number(),
+  actualRevenue: zod.number(),
+  collectedPremium: zod.number(),
+  outstandingPremium: zod.number(),
+  pastDuePremium: zod.number(),
+  brokerCommissionExpected: zod.number(),
+  brokerCommissionPaid: zod.number(),
+  brokerCommissionOutstanding: zod.number(),
+  earnedRevenueSeries: zod.array(
+    zod.object({
+      month: zod.string(),
+      earnedRevenue: zod.number(),
+      expectedRevenue: zod.number(),
+    }),
+  ),
+  businessSideComparison: zod.array(
+    zod.object({
+      side: zod.enum(["wholesale", "retail"]),
+      totalPremium: zod.number(),
+      expectedRevenue: zod.number(),
+      earnedRevenue: zod.number(),
+      actualRevenue: zod.number(),
+      collectedPremium: zod.number(),
+      outstandingPremium: zod.number(),
+    }),
+  ),
+  recentLedgerEntries: zod.array(
+    zod.object({
+      id: zod.number(),
+      policyId: zod.number().nullable(),
+      brokerId: zod.number().nullable(),
+      businessSide: zod.enum(["wholesale", "retail"]),
+      type: zod.enum([
+        "agency_revenue_received",
+        "broker_commission_paid",
+        "premium_payment",
+      ]),
+      amount: zod.number(),
+      transactionDate: zod
+        .string()
+        .regex(
+          getRevenueDashboardResponseRecentLedgerEntriesItemTransactionDateRegExp,
+        )
+        .describe("Calendar date in YYYY-MM-DD format"),
+      dueDate: zod
+        .string()
+        .regex(getRevenueDashboardResponseRecentLedgerEntriesItemDueDateRegExp)
+        .nullable()
+        .describe("Calendar date in YYYY-MM-DD format"),
+      status: zod.enum(["scheduled", "received", "paid", "overdue"]),
+      notes: zod.string().nullable(),
+      source: zod.string().nullish(),
+      sourceRecordId: zod.string().nullish(),
+      importedAt: zod.string().nullish(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    }),
+  ),
+  latePaymentPolicies: zod.array(
+    zod.object({
+      id: zod.number(),
+      policyNumber: zod.string(),
+      clientName: zod.string(),
+      amountDue: zod.number(),
+      pastDueBalance: zod.number(),
+      dueDate: zod.string().nullable(),
+    }),
+  ),
+  topWholesaleBrokers: zod.array(
+    zod.object({
+      brokerId: zod.number(),
+      brokerName: zod.string(),
+      onboardingStatus: zod.string().nullable(),
+      openDealCount: zod.number().nullable(),
+      openDealValue: zod.number().nullable(),
+      policyCount: zod.number(),
+      totalPremium: zod.number(),
+      expectedCommission: zod.number(),
+      paidCommission: zod.number(),
+      outstandingCommission: zod.number(),
+    }),
+  ),
+});
 
 /**
  * @summary List scoped wholesale brokers
  */
 export const ListBrokersResponseItem = zod.object({
-  "id": zod.number(),
-  "companyName": zod.string(),
-  "normalizedNameKey": zod.string(),
-  "owner": zod.string().nullish(),
-  "email": zod.string().nullish(),
-  "phone": zod.string().nullish(),
-  "address": zod.string().nullish(),
-  "city": zod.string().nullish(),
-  "state": zod.string().nullish(),
-  "postalCode": zod.string().nullish(),
-  "website": zod.string().nullish(),
-  "domain": zod.string().nullish(),
-  "onboardingStatus": zod.string().nullish(),
-  "commissionRate": zod.number().nullish(),
-  "tier": zod.string().nullish(),
-  "achReceived": zod.boolean().nullish(),
-  "signedContract": zod.boolean().nullish(),
-  "w9Received": zod.boolean().nullish(),
-  "associatedContacts": zod.array(zod.string()),
-  "associatedDeals": zod.array(zod.string()),
-  "associatedContactCount": zod.number().nullish(),
-  "associatedDealCount": zod.number().nullish(),
-  "openDealCount": zod.number().nullish(),
-  "openDealValue": zod.number().nullish()
-})
-export const ListBrokersResponse = zod.array(ListBrokersResponseItem)
-
+  id: zod.number(),
+  companyName: zod.string(),
+  normalizedNameKey: zod.string(),
+  owner: zod.string().nullish(),
+  email: zod.string().nullish(),
+  phone: zod.string().nullish(),
+  address: zod.string().nullish(),
+  city: zod.string().nullish(),
+  state: zod.string().nullish(),
+  postalCode: zod.string().nullish(),
+  website: zod.string().nullish(),
+  domain: zod.string().nullish(),
+  onboardingStatus: zod.string().nullish(),
+  commissionRate: zod.number().nullish(),
+  tier: zod.string().nullish(),
+  achReceived: zod.boolean().nullish(),
+  signedContract: zod.boolean().nullish(),
+  w9Received: zod.boolean().nullish(),
+  associatedContacts: zod.array(zod.string()),
+  associatedDeals: zod.array(zod.string()),
+  associatedContactCount: zod.number().nullish(),
+  associatedDealCount: zod.number().nullish(),
+  openDealCount: zod.number().nullish(),
+  openDealValue: zod.number().nullish(),
+});
+export const ListBrokersResponse = zod.array(ListBrokersResponseItem);
 
 /**
  * @summary List scoped revenue ledger entries
  */
 export const ListRevenueTransactionsQueryParams = zod.object({
-  "side": zod.enum(['all', 'wholesale', 'retail']).optional()
-})
+  side: zod.enum(["all", "wholesale", "retail"]).optional(),
+});
 
-export const listRevenueTransactionsResponseTransactionDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-export const listRevenueTransactionsResponseDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-
+export const listRevenueTransactionsResponseTransactionDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
+export const listRevenueTransactionsResponseDueDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
 
 export const ListRevenueTransactionsResponseItem = zod.object({
-  "id": zod.number(),
-  "policyId": zod.number().nullable(),
-  "brokerId": zod.number().nullable(),
-  "businessSide": zod.enum(['wholesale', 'retail']),
-  "type": zod.enum(['agency_revenue_received', 'broker_commission_paid', 'premium_payment']),
-  "amount": zod.number(),
-  "transactionDate": zod.string().regex(listRevenueTransactionsResponseTransactionDateRegExp).describe('Calendar date in YYYY-MM-DD format'),
-  "dueDate": zod.string().regex(listRevenueTransactionsResponseDueDateRegExp).nullable().describe('Calendar date in YYYY-MM-DD format'),
-  "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']),
-  "notes": zod.string().nullable(),
-  "source": zod.string().nullish(),
-  "sourceRecordId": zod.string().nullish(),
-  "importedAt": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-})
-export const ListRevenueTransactionsResponse = zod.array(ListRevenueTransactionsResponseItem)
-
+  id: zod.number(),
+  policyId: zod.number().nullable(),
+  brokerId: zod.number().nullable(),
+  businessSide: zod.enum(["wholesale", "retail"]),
+  type: zod.enum([
+    "agency_revenue_received",
+    "broker_commission_paid",
+    "premium_payment",
+  ]),
+  amount: zod.number(),
+  transactionDate: zod
+    .string()
+    .regex(listRevenueTransactionsResponseTransactionDateRegExp)
+    .describe("Calendar date in YYYY-MM-DD format"),
+  dueDate: zod
+    .string()
+    .regex(listRevenueTransactionsResponseDueDateRegExp)
+    .nullable()
+    .describe("Calendar date in YYYY-MM-DD format"),
+  status: zod.enum(["scheduled", "received", "paid", "overdue"]),
+  notes: zod.string().nullable(),
+  source: zod.string().nullish(),
+  sourceRecordId: zod.string().nullish(),
+  importedAt: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+export const ListRevenueTransactionsResponse = zod.array(
+  ListRevenueTransactionsResponseItem,
+);
 
 /**
  * @summary Record a revenue ledger entry
  */
 export const createRevenueTransactionBodyAmountExclusiveMin = 0;
 
-export const createRevenueTransactionBodyTransactionDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-export const createRevenueTransactionBodyDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-
+export const createRevenueTransactionBodyTransactionDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
+export const createRevenueTransactionBodyDueDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
 
 export const CreateRevenueTransactionBody = zod.object({
-  "policyId": zod.number().nullish(),
-  "brokerId": zod.number().nullish(),
-  "businessSide": zod.enum(['wholesale', 'retail']),
-  "type": zod.enum(['agency_revenue_received', 'broker_commission_paid', 'premium_payment']),
-  "amount": zod.number().gt(createRevenueTransactionBodyAmountExclusiveMin),
-  "transactionDate": zod.string().regex(createRevenueTransactionBodyTransactionDateRegExp).describe('Calendar date in YYYY-MM-DD format'),
-  "dueDate": zod.string().regex(createRevenueTransactionBodyDueDateRegExp).nullish().describe('Calendar date in YYYY-MM-DD format'),
-  "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']),
-  "notes": zod.string().nullish()
-})
+  policyId: zod.number().nullish(),
+  brokerId: zod.number().nullish(),
+  businessSide: zod.enum(["wholesale", "retail"]),
+  type: zod.enum([
+    "agency_revenue_received",
+    "broker_commission_paid",
+    "premium_payment",
+  ]),
+  amount: zod.number().gt(createRevenueTransactionBodyAmountExclusiveMin),
+  transactionDate: zod
+    .string()
+    .regex(createRevenueTransactionBodyTransactionDateRegExp)
+    .describe("Calendar date in YYYY-MM-DD format"),
+  dueDate: zod
+    .string()
+    .regex(createRevenueTransactionBodyDueDateRegExp)
+    .nullish()
+    .describe("Calendar date in YYYY-MM-DD format"),
+  status: zod.enum(["scheduled", "received", "paid", "overdue"]),
+  notes: zod.string().nullish(),
+});
 
-export const createRevenueTransactionResponseTransactionDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-export const createRevenueTransactionResponseDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-
+export const createRevenueTransactionResponseTransactionDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
+export const createRevenueTransactionResponseDueDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
 
 export const CreateRevenueTransactionResponse = zod.object({
-  "id": zod.number(),
-  "policyId": zod.number().nullable(),
-  "brokerId": zod.number().nullable(),
-  "businessSide": zod.enum(['wholesale', 'retail']),
-  "type": zod.enum(['agency_revenue_received', 'broker_commission_paid', 'premium_payment']),
-  "amount": zod.number(),
-  "transactionDate": zod.string().regex(createRevenueTransactionResponseTransactionDateRegExp).describe('Calendar date in YYYY-MM-DD format'),
-  "dueDate": zod.string().regex(createRevenueTransactionResponseDueDateRegExp).nullable().describe('Calendar date in YYYY-MM-DD format'),
-  "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']),
-  "notes": zod.string().nullable(),
-  "source": zod.string().nullish(),
-  "sourceRecordId": zod.string().nullish(),
-  "importedAt": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-})
-
+  id: zod.number(),
+  policyId: zod.number().nullable(),
+  brokerId: zod.number().nullable(),
+  businessSide: zod.enum(["wholesale", "retail"]),
+  type: zod.enum([
+    "agency_revenue_received",
+    "broker_commission_paid",
+    "premium_payment",
+  ]),
+  amount: zod.number(),
+  transactionDate: zod
+    .string()
+    .regex(createRevenueTransactionResponseTransactionDateRegExp)
+    .describe("Calendar date in YYYY-MM-DD format"),
+  dueDate: zod
+    .string()
+    .regex(createRevenueTransactionResponseDueDateRegExp)
+    .nullable()
+    .describe("Calendar date in YYYY-MM-DD format"),
+  status: zod.enum(["scheduled", "received", "paid", "overdue"]),
+  notes: zod.string().nullable(),
+  source: zod.string().nullish(),
+  sourceRecordId: zod.string().nullish(),
+  importedAt: zod.string().nullish(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
 
 /**
  * @summary Get the authoritative financial source for the current scope
  */
 export const GetRevenueSourceResponse = zod.object({
-  "source": zod.string().nullable(),
-  "lastImportedAt": zod.string().nullable()
-})
-
+  source: zod.string().nullable(),
+  lastImportedAt: zod.string().nullable(),
+});
 
 /**
  * @summary Confirm the authoritative financial source for the current scope
  */
 export const updateRevenueSourceBodySourceMax = 80;
 
-
-export const updateRevenueSourceBodySourceRegExp = new RegExp('.*\\S.*');
-
+export const updateRevenueSourceBodySourceRegExp = new RegExp(".*\\S.*");
 
 export const UpdateRevenueSourceBody = zod.object({
-  "source": zod.string().min(1).max(updateRevenueSourceBodySourceMax).regex(updateRevenueSourceBodySourceRegExp)
-})
+  source: zod
+    .string()
+    .min(1)
+    .max(updateRevenueSourceBodySourceMax)
+    .regex(updateRevenueSourceBodySourceRegExp),
+});
 
 export const UpdateRevenueSourceResponse = zod.object({
-  "source": zod.string().nullable(),
-  "lastImportedAt": zod.string().nullable()
-})
-
+  source: zod.string().nullable(),
+  lastImportedAt: zod.string().nullable(),
+});
 
 /**
  * @summary Idempotently import policy and financial records from the confirmed source
  */
 export const importRevenueDataBodySourceMax = 80;
 
-
-export const importRevenueDataBodySourceRegExp = new RegExp('.*\\S.*');
+export const importRevenueDataBodySourceRegExp = new RegExp(".*\\S.*");
 export const importRevenueDataBodyRecordsItemOneCsvRowMin = 2;
 
 export const importRevenueDataBodyRecordsItemOneSourceRecordIdMax = 200;
 
-export const importRevenueDataBodyRecordsItemOneEffectiveDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-export const importRevenueDataBodyRecordsItemOneExpirationDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const importRevenueDataBodyRecordsItemOneEffectiveDateRegExp =
+  new RegExp("^\\d{4}-\\d{2}-\\d{2}$");
+export const importRevenueDataBodyRecordsItemOneExpirationDateRegExp =
+  new RegExp("^\\d{4}-\\d{2}-\\d{2}$");
 export const importRevenueDataBodyRecordsItemTwoCsvRowMin = 2;
 
 export const importRevenueDataBodyRecordsItemTwoSourceRecordIdMax = 200;
 
 export const importRevenueDataBodyRecordsItemTwoPolicySourceRecordIdMax = 200;
 
-export const importRevenueDataBodyRecordsItemTwoTransactionDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-export const importRevenueDataBodyRecordsItemTwoDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const importRevenueDataBodyRecordsItemTwoTransactionDateRegExp =
+  new RegExp("^\\d{4}-\\d{2}-\\d{2}$");
+export const importRevenueDataBodyRecordsItemTwoDueDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
 export const importRevenueDataBodyRecordsMax = 5000;
 
-
-
 export const ImportRevenueDataBody = zod.object({
-  "source": zod.string().min(1).max(importRevenueDataBodySourceMax).regex(importRevenueDataBodySourceRegExp),
-  "records": zod.array(zod.union([zod.object({
-  "csvRow": zod.number().min(importRevenueDataBodyRecordsItemOneCsvRowMin),
-  "recordKind": zod.enum(['policy']),
-  "sourceRecordId": zod.string().min(1).max(importRevenueDataBodyRecordsItemOneSourceRecordIdMax),
-  "policyNumber": zod.string(),
-  "clientName": zod.string(),
-  "policyType": zod.string(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "policyStatus": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']).optional(),
-  "effectiveDate": zod.string().regex(importRevenueDataBodyRecordsItemOneEffectiveDateRegExp).optional(),
-  "expirationDate": zod.string().regex(importRevenueDataBodyRecordsItemOneExpirationDateRegExp).optional(),
-  "carrier": zod.string().optional(),
-  "agent": zod.string().optional(),
-  "annualPremium": zod.number().optional(),
-  "agencyCommissionAmount": zod.number().optional(),
-  "agencyCommissionPercent": zod.number().optional(),
-  "premiumCollected": zod.number().optional(),
-  "balance": zod.number().optional(),
-  "pastDueBalance": zod.number().optional()
-}),zod.object({
-  "csvRow": zod.number().min(importRevenueDataBodyRecordsItemTwoCsvRowMin),
-  "recordKind": zod.enum(['premium_payment', 'agency_revenue_received', 'broker_commission_paid']),
-  "sourceRecordId": zod.string().min(1).max(importRevenueDataBodyRecordsItemTwoSourceRecordIdMax),
-  "policySourceRecordId": zod.string().min(1).max(importRevenueDataBodyRecordsItemTwoPolicySourceRecordIdMax),
-  "brokerCompanyName": zod.string().optional(),
-  "amount": zod.number(),
-  "transactionDate": zod.string().regex(importRevenueDataBodyRecordsItemTwoTransactionDateRegExp),
-  "dueDate": zod.string().regex(importRevenueDataBodyRecordsItemTwoDueDateRegExp).optional(),
-  "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']).optional(),
-  "notes": zod.string().optional()
-})])).min(1).max(importRevenueDataBodyRecordsMax)
-})
+  source: zod
+    .string()
+    .min(1)
+    .max(importRevenueDataBodySourceMax)
+    .regex(importRevenueDataBodySourceRegExp),
+  records: zod
+    .array(
+      zod.union([
+        zod.object({
+          csvRow: zod
+            .number()
+            .min(importRevenueDataBodyRecordsItemOneCsvRowMin),
+          recordKind: zod.enum(["policy"]),
+          sourceRecordId: zod
+            .string()
+            .min(1)
+            .max(importRevenueDataBodyRecordsItemOneSourceRecordIdMax),
+          policyNumber: zod.string(),
+          clientName: zod.string(),
+          policyType: zod.string(),
+          channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+          clientType: zod.enum(["transportation", "traditional_commercial"]),
+          policyStatus: zod
+            .enum([
+              "active",
+              "cancelled",
+              "reinstated",
+              "expired",
+              "rewrite",
+              "renewed",
+              "non_renewal",
+            ])
+            .optional(),
+          effectiveDate: zod
+            .string()
+            .regex(importRevenueDataBodyRecordsItemOneEffectiveDateRegExp)
+            .optional(),
+          expirationDate: zod
+            .string()
+            .regex(importRevenueDataBodyRecordsItemOneExpirationDateRegExp)
+            .optional(),
+          carrier: zod.string().optional(),
+          agent: zod.string().optional(),
+          annualPremium: zod.number().optional(),
+          agencyCommissionAmount: zod.number().optional(),
+          agencyCommissionPercent: zod.number().optional(),
+          premiumCollected: zod.number().optional(),
+          balance: zod.number().optional(),
+          pastDueBalance: zod.number().optional(),
+        }),
+        zod.object({
+          csvRow: zod
+            .number()
+            .min(importRevenueDataBodyRecordsItemTwoCsvRowMin),
+          recordKind: zod.enum([
+            "premium_payment",
+            "agency_revenue_received",
+            "broker_commission_paid",
+          ]),
+          sourceRecordId: zod
+            .string()
+            .min(1)
+            .max(importRevenueDataBodyRecordsItemTwoSourceRecordIdMax),
+          policySourceRecordId: zod
+            .string()
+            .min(1)
+            .max(importRevenueDataBodyRecordsItemTwoPolicySourceRecordIdMax),
+          brokerCompanyName: zod.string().optional(),
+          amount: zod.number(),
+          transactionDate: zod
+            .string()
+            .regex(importRevenueDataBodyRecordsItemTwoTransactionDateRegExp),
+          dueDate: zod
+            .string()
+            .regex(importRevenueDataBodyRecordsItemTwoDueDateRegExp)
+            .optional(),
+          status: zod
+            .enum(["scheduled", "received", "paid", "overdue"])
+            .optional(),
+          notes: zod.string().optional(),
+        }),
+      ]),
+    )
+    .min(1)
+    .max(importRevenueDataBodyRecordsMax),
+  confirmationToken: zod.string().min(1),
+});
 
 export const ImportRevenueDataResponse = zod.object({
-  "source": zod.string(),
-  "policiesCreated": zod.number(),
-  "policiesUpdated": zod.number(),
-  "transactionsCreated": zod.number(),
-  "transactionsUpdated": zod.number(),
-  "importedAt": zod.string()
-})
-
+  source: zod.string(),
+  policiesCreated: zod.number(),
+  policiesUpdated: zod.number(),
+  transactionsCreated: zod.number(),
+  transactionsUpdated: zod.number(),
+  importedAt: zod.string(),
+});
 
 /**
  * @summary Validate and summarize a financial import without changing data
  */
 export const previewRevenueImportBodySourceMax = 80;
 
-
-export const previewRevenueImportBodySourceRegExp = new RegExp('.*\\S.*');
+export const previewRevenueImportBodySourceRegExp = new RegExp(".*\\S.*");
 export const previewRevenueImportBodyRecordsItemOneCsvRowMin = 2;
 
 export const previewRevenueImportBodyRecordsItemOneSourceRecordIdMax = 200;
 
-export const previewRevenueImportBodyRecordsItemOneEffectiveDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-export const previewRevenueImportBodyRecordsItemOneExpirationDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const previewRevenueImportBodyRecordsItemOneEffectiveDateRegExp =
+  new RegExp("^\\d{4}-\\d{2}-\\d{2}$");
+export const previewRevenueImportBodyRecordsItemOneExpirationDateRegExp =
+  new RegExp("^\\d{4}-\\d{2}-\\d{2}$");
 export const previewRevenueImportBodyRecordsItemTwoCsvRowMin = 2;
 
 export const previewRevenueImportBodyRecordsItemTwoSourceRecordIdMax = 200;
 
 export const previewRevenueImportBodyRecordsItemTwoPolicySourceRecordIdMax = 200;
 
-export const previewRevenueImportBodyRecordsItemTwoTransactionDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-export const previewRevenueImportBodyRecordsItemTwoDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const previewRevenueImportBodyRecordsItemTwoTransactionDateRegExp =
+  new RegExp("^\\d{4}-\\d{2}-\\d{2}$");
+export const previewRevenueImportBodyRecordsItemTwoDueDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
 export const previewRevenueImportBodyRecordsMax = 5000;
 
-
-
 export const PreviewRevenueImportBody = zod.object({
-  "source": zod.string().min(1).max(previewRevenueImportBodySourceMax).regex(previewRevenueImportBodySourceRegExp),
-  "records": zod.array(zod.union([zod.object({
-  "csvRow": zod.number().min(previewRevenueImportBodyRecordsItemOneCsvRowMin),
-  "recordKind": zod.enum(['policy']),
-  "sourceRecordId": zod.string().min(1).max(previewRevenueImportBodyRecordsItemOneSourceRecordIdMax),
-  "policyNumber": zod.string(),
-  "clientName": zod.string(),
-  "policyType": zod.string(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "policyStatus": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']).optional(),
-  "effectiveDate": zod.string().regex(previewRevenueImportBodyRecordsItemOneEffectiveDateRegExp).optional(),
-  "expirationDate": zod.string().regex(previewRevenueImportBodyRecordsItemOneExpirationDateRegExp).optional(),
-  "carrier": zod.string().optional(),
-  "agent": zod.string().optional(),
-  "annualPremium": zod.number().optional(),
-  "agencyCommissionAmount": zod.number().optional(),
-  "agencyCommissionPercent": zod.number().optional(),
-  "premiumCollected": zod.number().optional(),
-  "balance": zod.number().optional(),
-  "pastDueBalance": zod.number().optional()
-}),zod.object({
-  "csvRow": zod.number().min(previewRevenueImportBodyRecordsItemTwoCsvRowMin),
-  "recordKind": zod.enum(['premium_payment', 'agency_revenue_received', 'broker_commission_paid']),
-  "sourceRecordId": zod.string().min(1).max(previewRevenueImportBodyRecordsItemTwoSourceRecordIdMax),
-  "policySourceRecordId": zod.string().min(1).max(previewRevenueImportBodyRecordsItemTwoPolicySourceRecordIdMax),
-  "brokerCompanyName": zod.string().optional(),
-  "amount": zod.number(),
-  "transactionDate": zod.string().regex(previewRevenueImportBodyRecordsItemTwoTransactionDateRegExp),
-  "dueDate": zod.string().regex(previewRevenueImportBodyRecordsItemTwoDueDateRegExp).optional(),
-  "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']).optional(),
-  "notes": zod.string().optional()
-})])).min(1).max(previewRevenueImportBodyRecordsMax)
-})
+  source: zod
+    .string()
+    .min(1)
+    .max(previewRevenueImportBodySourceMax)
+    .regex(previewRevenueImportBodySourceRegExp),
+  records: zod
+    .array(
+      zod.union([
+        zod.object({
+          csvRow: zod
+            .number()
+            .min(previewRevenueImportBodyRecordsItemOneCsvRowMin),
+          recordKind: zod.enum(["policy"]),
+          sourceRecordId: zod
+            .string()
+            .min(1)
+            .max(previewRevenueImportBodyRecordsItemOneSourceRecordIdMax),
+          policyNumber: zod.string(),
+          clientName: zod.string(),
+          policyType: zod.string(),
+          channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+          clientType: zod.enum(["transportation", "traditional_commercial"]),
+          policyStatus: zod
+            .enum([
+              "active",
+              "cancelled",
+              "reinstated",
+              "expired",
+              "rewrite",
+              "renewed",
+              "non_renewal",
+            ])
+            .optional(),
+          effectiveDate: zod
+            .string()
+            .regex(previewRevenueImportBodyRecordsItemOneEffectiveDateRegExp)
+            .optional(),
+          expirationDate: zod
+            .string()
+            .regex(previewRevenueImportBodyRecordsItemOneExpirationDateRegExp)
+            .optional(),
+          carrier: zod.string().optional(),
+          agent: zod.string().optional(),
+          annualPremium: zod.number().optional(),
+          agencyCommissionAmount: zod.number().optional(),
+          agencyCommissionPercent: zod.number().optional(),
+          premiumCollected: zod.number().optional(),
+          balance: zod.number().optional(),
+          pastDueBalance: zod.number().optional(),
+        }),
+        zod.object({
+          csvRow: zod
+            .number()
+            .min(previewRevenueImportBodyRecordsItemTwoCsvRowMin),
+          recordKind: zod.enum([
+            "premium_payment",
+            "agency_revenue_received",
+            "broker_commission_paid",
+          ]),
+          sourceRecordId: zod
+            .string()
+            .min(1)
+            .max(previewRevenueImportBodyRecordsItemTwoSourceRecordIdMax),
+          policySourceRecordId: zod
+            .string()
+            .min(1)
+            .max(previewRevenueImportBodyRecordsItemTwoPolicySourceRecordIdMax),
+          brokerCompanyName: zod.string().optional(),
+          amount: zod.number(),
+          transactionDate: zod
+            .string()
+            .regex(previewRevenueImportBodyRecordsItemTwoTransactionDateRegExp),
+          dueDate: zod
+            .string()
+            .regex(previewRevenueImportBodyRecordsItemTwoDueDateRegExp)
+            .optional(),
+          status: zod
+            .enum(["scheduled", "received", "paid", "overdue"])
+            .optional(),
+          notes: zod.string().optional(),
+        }),
+      ]),
+    )
+    .min(1)
+    .max(previewRevenueImportBodyRecordsMax),
+});
 
 export const PreviewRevenueImportResponse = zod.object({
-  "source": zod.string(),
-  "policiesCreated": zod.number(),
-  "policiesUpdated": zod.number(),
-  "transactionsCreated": zod.number(),
-  "transactionsUpdated": zod.number(),
-  "totalAnnualPremium": zod.number(),
-  "totalTransactionAmount": zod.number(),
-  "issues": zod.array(zod.object({
-  "csvRow": zod.number(),
-  "field": zod.string(),
-  "message": zod.string()
-})),
-  "canApply": zod.boolean()
-})
-
+  source: zod.string(),
+  policiesCreated: zod.number(),
+  policiesUpdated: zod.number(),
+  transactionsCreated: zod.number(),
+  transactionsUpdated: zod.number(),
+  totalAnnualPremium: zod.number(),
+  totalTransactionAmount: zod.number(),
+  issues: zod.array(
+    zod.object({
+      csvRow: zod.number(),
+      field: zod.string(),
+      message: zod.string(),
+    }),
+  ),
+  canApply: zod.boolean(),
+  confirmationToken: zod.string(),
+});
 
 /**
  * @summary Employee operational dashboard
  */
 export const GetEmployeeDashboardQueryParams = zod.object({
-  "agentName": zod.coerce.string().optional()
-})
+  agentName: zod.coerce.string().optional(),
+});
 
 export const GetEmployeeDashboardResponse = zod.object({
-  "openLeads": zod.number(),
-  "followUpsDue": zod.number(),
-  "quotesOut": zod.number(),
-  "proposalsPresented": zod.number(),
-  "wonThisMonth": zod.number(),
-  "lostThisMonth": zod.number(),
-  "estimatedPipelineValue": zod.number().optional(),
-  "upcomingFollowUps": zod.array(zod.object({
-  "id": zod.number(),
-  "companyName": zod.string(),
-  "contactName": zod.string().nullish(),
-  "phone": zod.string().nullish(),
-  "email": zod.string().nullish(),
-  "address": zod.string().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']),
-  "insuranceTypes": zod.array(zod.string()).optional(),
-  "businessType": zod.union([zod.enum(['new', 'renewal']),zod.null()]).optional(),
-  "classCode": zod.string().nullish(),
-  "currentCarrier": zod.string().nullish(),
-  "currentPremium": zod.number().nullish(),
-  "renewalDate": zod.string().nullish(),
-  "industry": zod.string().nullish(),
-  "yearsInBusiness": zod.number().nullish(),
-  "annualRevenue": zod.number().nullish(),
-  "numberOfEmployees": zod.number().nullish(),
-  "annualPayroll": zod.number().nullish(),
-  "claimsHistory": zod.string().nullish(),
-  "fleetSize": zod.number().nullish(),
-  "subcontractors": zod.string().nullish(),
-  "leadSource": zod.string().nullish(),
-  "agentName": zod.string().nullish(),
-  "estimatedPremium": zod.number().nullish(),
-  "closeProbability": zod.number().nullish(),
-  "crossSellOpportunities": zod.string().nullish(),
-  "followUpDate": zod.string().nullish(),
-  "concerns": zod.string().nullish(),
-  "quoteDate": zod.string().nullish(),
-  "bindingDate": zod.string().nullish(),
-  "lossDate": zod.string().nullish(),
-  "lossReason": zod.string().nullish(),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string()
-})),
-  "recentActivity": zod.array(zod.object({
-  "id": zod.number(),
-  "kind": zod.string(),
-  "title": zod.string(),
-  "subtitle": zod.string(),
-  "date": zod.string()
-}))
-})
-
+  openLeads: zod.number(),
+  followUpsDue: zod.number(),
+  quotesOut: zod.number(),
+  proposalsPresented: zod.number(),
+  wonThisMonth: zod.number(),
+  lostThisMonth: zod.number(),
+  estimatedPipelineValue: zod.number().optional(),
+  upcomingFollowUps: zod.array(
+    zod.object({
+      id: zod.number(),
+      companyName: zod.string(),
+      contactName: zod.string().nullish(),
+      phone: zod.string().nullish(),
+      email: zod.string().nullish(),
+      address: zod.string().nullish(),
+      channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+      clientType: zod.enum(["transportation", "traditional_commercial"]),
+      stage: zod.enum([
+        "new_lead",
+        "contact_attempted",
+        "qualified",
+        "data_gathered",
+        "quote",
+        "proposal",
+        "negotiation",
+        "bound",
+        "lost",
+      ]),
+      insuranceTypes: zod.array(zod.string()).optional(),
+      businessType: zod
+        .union([zod.enum(["new", "renewal"]), zod.null()])
+        .optional(),
+      classCode: zod.string().nullish(),
+      currentCarrier: zod.string().nullish(),
+      currentPremium: zod.number().nullish(),
+      renewalDate: zod.string().nullish(),
+      industry: zod.string().nullish(),
+      yearsInBusiness: zod.number().nullish(),
+      annualRevenue: zod.number().nullish(),
+      numberOfEmployees: zod.number().nullish(),
+      annualPayroll: zod.number().nullish(),
+      claimsHistory: zod.string().nullish(),
+      fleetSize: zod.number().nullish(),
+      subcontractors: zod.string().nullish(),
+      leadSource: zod.string().nullish(),
+      agentName: zod.string().nullish(),
+      estimatedPremium: zod.number().nullish(),
+      closeProbability: zod.number().nullish(),
+      crossSellOpportunities: zod.string().nullish(),
+      followUpDate: zod.string().nullish(),
+      concerns: zod.string().nullish(),
+      quoteDate: zod.string().nullish(),
+      bindingDate: zod.string().nullish(),
+      lossDate: zod.string().nullish(),
+      lossReason: zod.string().nullish(),
+      notes: zod.string().nullish(),
+      createdAt: zod.string(),
+    }),
+  ),
+  recentActivity: zod.array(
+    zod.object({
+      id: zod.number(),
+      kind: zod.string(),
+      title: zod.string(),
+      subtitle: zod.string(),
+      date: zod.string(),
+    }),
+  ),
+});
 
 /**
  * @summary Sales pipeline funnel summary
  */
 export const GetPipelineSummaryQueryParams = zod.object({
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional()
-})
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]).optional(),
+  clientType: zod.enum(["transportation", "traditional_commercial"]).optional(),
+});
 
 export const GetPipelineSummaryResponse = zod.object({
-  "stages": zod.array(zod.object({
-  "stage": zod.enum(['new_lead', 'contact_attempted', 'qualified', 'data_gathered', 'quote', 'proposal', 'negotiation', 'bound', 'lost']),
-  "count": zod.number(),
-  "value": zod.number()
-})),
-  "totalLeads": zod.number(),
-  "totalPipelineValue": zod.number(),
-  "wonValue": zod.number().optional(),
-  "lostValue": zod.number().optional()
-})
-
+  stages: zod.array(
+    zod.object({
+      stage: zod.enum([
+        "new_lead",
+        "contact_attempted",
+        "qualified",
+        "data_gathered",
+        "quote",
+        "proposal",
+        "negotiation",
+        "bound",
+        "lost",
+      ]),
+      count: zod.number(),
+      value: zod.number(),
+    }),
+  ),
+  totalLeads: zod.number(),
+  totalPipelineValue: zod.number(),
+  wonValue: zod.number().optional(),
+  lostValue: zod.number().optional(),
+});
 
 /**
  * @summary Policies expiring in the next 3 months
  */
 export const GetRenewalsSummaryResponse = zod.object({
-  "expiringCount": zod.number(),
-  "expiringPremium": zod.number(),
-  "renewedCount": zod.number().optional(),
-  "marketingCount": zod.number().optional(),
-  "items": zod.array(zod.object({
-  "id": zod.number(),
-  "policyNumber": zod.string(),
-  "clientName": zod.string(),
-  "type": zod.string().nullish(),
-  "carrier": zod.string().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
-  "expirationDate": zod.string(),
-  "renewalStatus": zod.enum(['pending', 'marketing', 'renewed', 'lost']),
-  "expiringPremium": zod.number().nullish(),
-  "renewalPremium": zod.number().nullish(),
-  "renewalIncreasePercent": zod.number().nullish()
-}))
-})
-
+  expiringCount: zod.number(),
+  expiringPremium: zod.number(),
+  renewedCount: zod.number().optional(),
+  marketingCount: zod.number().optional(),
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      policyNumber: zod.string(),
+      clientName: zod.string(),
+      type: zod.string().nullish(),
+      carrier: zod.string().nullish(),
+      channel: zod.enum(["broker", "retail", "last_mile_embedded"]).optional(),
+      clientType: zod
+        .enum(["transportation", "traditional_commercial"])
+        .optional(),
+      expirationDate: zod.string(),
+      renewalStatus: zod.enum(["pending", "marketing", "renewed", "lost"]),
+      expiringPremium: zod.number().nullish(),
+      renewalPremium: zod.number().nullish(),
+      renewalIncreasePercent: zod.number().nullish(),
+    }),
+  ),
+});
 
 /**
  * @summary Renewal suspense status report by milestone and agent
  */
 export const GetRenewalReportQueryParams = zod.object({
-  "coverageLine": zod.coerce.string().optional().describe('Filter the whole report to a single policy coverage line.')
-})
+  coverageLine: zod.coerce
+    .string()
+    .optional()
+    .describe("Filter the whole report to a single policy coverage line."),
+});
 
 export const GetRenewalReportResponse = zod.object({
-  "availableCoverageLines": zod.array(zod.string()),
-  "totalOpen": zod.number(),
-  "totalOverdue": zod.number(),
-  "totalDueSoon": zod.number(),
-  "totalComplete": zod.number(),
-  "atRiskPolicies": zod.number(),
-  "byAgent": zod.array(zod.object({
-  "agentName": zod.string(),
-  "open": zod.number(),
-  "overdue": zod.number(),
-  "dueSoon": zod.number(),
-  "upcoming": zod.number(),
-  "complete": zod.number()
-})),
-  "byMilestone": zod.array(zod.object({
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']),
-  "open": zod.number(),
-  "overdue": zod.number(),
-  "complete": zod.number()
-})),
-  "byCoverageLine": zod.array(zod.object({
-  "type": zod.string().nullable(),
-  "open": zod.number(),
-  "overdue": zod.number(),
-  "complete": zod.number()
-})),
-  "overdueItems": zod.array(zod.object({
-  "id": zod.number(),
-  "policyId": zod.number().nullish(),
-  "leadId": zod.number().nullish(),
-  "policyNumber": zod.string(),
-  "clientName": zod.string(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
-  "type": zod.string().nullish(),
-  "expirationDate": zod.string().nullish(),
-  "agentName": zod.string().nullish(),
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']),
-  "title": zod.string(),
-  "dueDate": zod.string(),
-  "status": zod.enum(['open', 'complete']),
-  "note": zod.string().nullish(),
-  "completedAt": zod.string().nullish(),
-  "createdAt": zod.string()
-})),
-  "upcomingItems": zod.array(zod.object({
-  "id": zod.number(),
-  "policyId": zod.number().nullish(),
-  "leadId": zod.number().nullish(),
-  "policyNumber": zod.string(),
-  "clientName": zod.string(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
-  "type": zod.string().nullish(),
-  "expirationDate": zod.string().nullish(),
-  "agentName": zod.string().nullish(),
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']),
-  "title": zod.string(),
-  "dueDate": zod.string(),
-  "status": zod.enum(['open', 'complete']),
-  "note": zod.string().nullish(),
-  "completedAt": zod.string().nullish(),
-  "createdAt": zod.string()
-}))
-})
-
+  availableCoverageLines: zod.array(zod.string()),
+  totalOpen: zod.number(),
+  totalOverdue: zod.number(),
+  totalDueSoon: zod.number(),
+  totalComplete: zod.number(),
+  atRiskPolicies: zod.number(),
+  byAgent: zod.array(
+    zod.object({
+      agentName: zod.string(),
+      open: zod.number(),
+      overdue: zod.number(),
+      dueSoon: zod.number(),
+      upcoming: zod.number(),
+      complete: zod.number(),
+    }),
+  ),
+  byMilestone: zod.array(
+    zod.object({
+      milestone: zod.enum(["info_90", "carrier_60", "quote_30", "manual"]),
+      open: zod.number(),
+      overdue: zod.number(),
+      complete: zod.number(),
+    }),
+  ),
+  byCoverageLine: zod.array(
+    zod.object({
+      type: zod.string().nullable(),
+      open: zod.number(),
+      overdue: zod.number(),
+      complete: zod.number(),
+    }),
+  ),
+  overdueItems: zod.array(
+    zod.object({
+      id: zod.number(),
+      policyId: zod.number().nullish(),
+      leadId: zod.number().nullish(),
+      policyNumber: zod.string(),
+      clientName: zod.string(),
+      channel: zod.enum(["broker", "retail", "last_mile_embedded"]).optional(),
+      clientType: zod
+        .enum(["transportation", "traditional_commercial"])
+        .optional(),
+      type: zod.string().nullish(),
+      expirationDate: zod.string().nullish(),
+      agentName: zod.string().nullish(),
+      milestone: zod.enum(["info_90", "carrier_60", "quote_30", "manual"]),
+      title: zod.string(),
+      dueDate: zod.string(),
+      status: zod.enum(["open", "complete"]),
+      note: zod.string().nullish(),
+      completedAt: zod.string().nullish(),
+      createdAt: zod.string(),
+    }),
+  ),
+  upcomingItems: zod.array(
+    zod.object({
+      id: zod.number(),
+      policyId: zod.number().nullish(),
+      leadId: zod.number().nullish(),
+      policyNumber: zod.string(),
+      clientName: zod.string(),
+      channel: zod.enum(["broker", "retail", "last_mile_embedded"]).optional(),
+      clientType: zod
+        .enum(["transportation", "traditional_commercial"])
+        .optional(),
+      type: zod.string().nullish(),
+      expirationDate: zod.string().nullish(),
+      agentName: zod.string().nullish(),
+      milestone: zod.enum(["info_90", "carrier_60", "quote_30", "manual"]),
+      title: zod.string(),
+      dueDate: zod.string(),
+      status: zod.enum(["open", "complete"]),
+      note: zod.string().nullish(),
+      completedAt: zod.string().nullish(),
+      createdAt: zod.string(),
+    }),
+  ),
+});
 
 /**
  * @summary List renewal suspenses
  */
 export const ListSuspensesQueryParams = zod.object({
-  "agentName": zod.coerce.string().optional(),
-  "status": zod.enum(['open', 'complete']).optional(),
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']).optional(),
-  "policyId": zod.coerce.number().optional(),
-  "leadId": zod.coerce.number().optional()
-})
+  agentName: zod.coerce.string().optional(),
+  status: zod.enum(["open", "complete"]).optional(),
+  milestone: zod
+    .enum(["info_90", "carrier_60", "quote_30", "manual"])
+    .optional(),
+  policyId: zod.coerce.number().optional(),
+  leadId: zod.coerce.number().optional(),
+});
 
 export const ListSuspensesResponseItem = zod.object({
-  "id": zod.number(),
-  "policyId": zod.number().nullish(),
-  "leadId": zod.number().nullish(),
-  "policyNumber": zod.string(),
-  "clientName": zod.string(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
-  "type": zod.string().nullish(),
-  "expirationDate": zod.string().nullish(),
-  "agentName": zod.string().nullish(),
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']),
-  "title": zod.string(),
-  "dueDate": zod.string(),
-  "status": zod.enum(['open', 'complete']),
-  "note": zod.string().nullish(),
-  "completedAt": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-export const ListSuspensesResponse = zod.array(ListSuspensesResponseItem)
-
+  id: zod.number(),
+  policyId: zod.number().nullish(),
+  leadId: zod.number().nullish(),
+  policyNumber: zod.string(),
+  clientName: zod.string(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]).optional(),
+  clientType: zod.enum(["transportation", "traditional_commercial"]).optional(),
+  type: zod.string().nullish(),
+  expirationDate: zod.string().nullish(),
+  agentName: zod.string().nullish(),
+  milestone: zod.enum(["info_90", "carrier_60", "quote_30", "manual"]),
+  title: zod.string(),
+  dueDate: zod.string(),
+  status: zod.enum(["open", "complete"]),
+  note: zod.string().nullish(),
+  completedAt: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListSuspensesResponse = zod.array(ListSuspensesResponseItem);
 
 /**
  * @summary Create a manual suspense (e.g. a follow-up attached to a lead)
  */
 export const CreateSuspenseBody = zod.object({
-  "leadId": zod.number().optional(),
-  "policyId": zod.number().optional(),
-  "title": zod.string(),
-  "dueDate": zod.string().describe('Follow-up date, YYYY-MM-DD'),
-  "note": zod.string().optional(),
-  "agentName": zod.string().optional()
-})
+  leadId: zod.number().optional(),
+  policyId: zod.number().optional(),
+  title: zod.string(),
+  dueDate: zod.string().describe("Follow-up date, YYYY-MM-DD"),
+  note: zod.string().optional(),
+  agentName: zod.string().optional(),
+});
 
 export const CreateSuspenseResponse = zod.object({
-  "id": zod.number(),
-  "policyId": zod.number().nullish(),
-  "leadId": zod.number().nullish(),
-  "policyNumber": zod.string(),
-  "clientName": zod.string(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
-  "type": zod.string().nullish(),
-  "expirationDate": zod.string().nullish(),
-  "agentName": zod.string().nullish(),
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']),
-  "title": zod.string(),
-  "dueDate": zod.string(),
-  "status": zod.enum(['open', 'complete']),
-  "note": zod.string().nullish(),
-  "completedAt": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-
+  id: zod.number(),
+  policyId: zod.number().nullish(),
+  leadId: zod.number().nullish(),
+  policyNumber: zod.string(),
+  clientName: zod.string(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]).optional(),
+  clientType: zod.enum(["transportation", "traditional_commercial"]).optional(),
+  type: zod.string().nullish(),
+  expirationDate: zod.string().nullish(),
+  agentName: zod.string().nullish(),
+  milestone: zod.enum(["info_90", "carrier_60", "quote_30", "manual"]),
+  title: zod.string(),
+  dueDate: zod.string(),
+  status: zod.enum(["open", "complete"]),
+  note: zod.string().nullish(),
+  completedAt: zod.string().nullish(),
+  createdAt: zod.string(),
+});
 
 /**
  * @summary Regenerate 90/60/30-day suspenses from policy expiration dates
  */
 export const RegenerateSuspensesResponse = zod.object({
-  "created": zod.number(),
-  "updated": zod.number(),
-  "removed": zod.number(),
-  "total": zod.number()
-})
-
+  created: zod.number(),
+  updated: zod.number(),
+  removed: zod.number(),
+  total: zod.number(),
+});
 
 /**
  * @summary Update a suspense (mark complete, edit note)
  */
 export const UpdateSuspenseParams = zod.object({
-  "id": zod.coerce.number()
-})
+  id: zod.coerce.number(),
+});
 
 export const UpdateSuspenseBody = zod.object({
-  "status": zod.enum(['open', 'complete']).optional(),
-  "note": zod.string().optional()
-})
+  status: zod.enum(["open", "complete"]).optional(),
+  note: zod.string().optional(),
+});
 
 export const UpdateSuspenseResponse = zod.object({
-  "id": zod.number(),
-  "policyId": zod.number().nullish(),
-  "leadId": zod.number().nullish(),
-  "policyNumber": zod.string(),
-  "clientName": zod.string(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
-  "type": zod.string().nullish(),
-  "expirationDate": zod.string().nullish(),
-  "agentName": zod.string().nullish(),
-  "milestone": zod.enum(['info_90', 'carrier_60', 'quote_30', 'manual']),
-  "title": zod.string(),
-  "dueDate": zod.string(),
-  "status": zod.enum(['open', 'complete']),
-  "note": zod.string().nullish(),
-  "completedAt": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-
+  id: zod.number(),
+  policyId: zod.number().nullish(),
+  leadId: zod.number().nullish(),
+  policyNumber: zod.string(),
+  clientName: zod.string(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]).optional(),
+  clientType: zod.enum(["transportation", "traditional_commercial"]).optional(),
+  type: zod.string().nullish(),
+  expirationDate: zod.string().nullish(),
+  agentName: zod.string().nullish(),
+  milestone: zod.enum(["info_90", "carrier_60", "quote_30", "manual"]),
+  title: zod.string(),
+  dueDate: zod.string(),
+  status: zod.enum(["open", "complete"]),
+  note: zod.string().nullish(),
+  completedAt: zod.string().nullish(),
+  createdAt: zod.string(),
+});
 
 /**
  * @summary Get color-code day thresholds
  */
 export const GetColorSettingsResponse = zod.object({
-  "redDays": zod.number(),
-  "yellowDays": zod.number()
-})
-
+  redDays: zod.number(),
+  yellowDays: zod.number(),
+});
 
 /**
  * @summary Update color-code day thresholds
@@ -1455,539 +1807,601 @@ export const updateColorSettingsBodyRedDaysMin = 0;
 
 export const updateColorSettingsBodyYellowDaysMin = 0;
 
-
-
 export const UpdateColorSettingsBody = zod.object({
-  "redDays": zod.number().min(updateColorSettingsBodyRedDaysMin),
-  "yellowDays": zod.number().min(updateColorSettingsBodyYellowDaysMin)
-})
+  redDays: zod.number().min(updateColorSettingsBodyRedDaysMin),
+  yellowDays: zod.number().min(updateColorSettingsBodyYellowDaysMin),
+});
 
 export const UpdateColorSettingsResponse = zod.object({
-  "redDays": zod.number(),
-  "yellowDays": zod.number()
-})
-
+  redDays: zod.number(),
+  yellowDays: zod.number(),
+});
 
 /**
  * @summary List sent emails
  */
 export const ListEmailsQueryParams = zod.object({
-  "policyId": zod.coerce.number().optional(),
-  "suspenseId": zod.coerce.number().optional()
-})
+  policyId: zod.coerce.number().optional(),
+  suspenseId: zod.coerce.number().optional(),
+});
 
 export const ListEmailsResponseItem = zod.object({
-  "id": zod.number(),
-  "policyId": zod.number().nullish(),
-  "suspenseId": zod.number().nullish(),
-  "recipient": zod.string(),
-  "recipientType": zod.enum(['insured', 'carrier', 'other']),
-  "subject": zod.string(),
-  "body": zod.string(),
-  "sentBy": zod.string().nullish(),
-  "messageId": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-export const ListEmailsResponse = zod.array(ListEmailsResponseItem)
-
+  id: zod.number(),
+  policyId: zod.number().nullish(),
+  suspenseId: zod.number().nullish(),
+  recipient: zod.string(),
+  recipientType: zod.enum(["insured", "carrier", "other"]),
+  subject: zod.string(),
+  body: zod.string(),
+  sentBy: zod.string().nullish(),
+  messageId: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListEmailsResponse = zod.array(ListEmailsResponseItem);
 
 /**
  * @summary Send an email via the connected Microsoft account and log it
  */
 
-
-
-
-
 export const SendEmailBody = zod.object({
-  "policyId": zod.number().optional(),
-  "suspenseId": zod.number().optional(),
-  "recipient": zod.string().email().min(1),
-  "recipientType": zod.enum(['insured', 'carrier', 'other']).optional(),
-  "subject": zod.string().min(1),
-  "body": zod.string().min(1),
-  "sentBy": zod.string().optional()
-})
+  policyId: zod.number().optional(),
+  suspenseId: zod.number().optional(),
+  recipient: zod.string().email().min(1),
+  recipientType: zod.enum(["insured", "carrier", "other"]).optional(),
+  subject: zod.string().min(1),
+  body: zod.string().min(1),
+  sentBy: zod.string().optional(),
+});
 
 export const SendEmailResponse = zod.object({
-  "id": zod.number(),
-  "policyId": zod.number().nullish(),
-  "suspenseId": zod.number().nullish(),
-  "recipient": zod.string(),
-  "recipientType": zod.enum(['insured', 'carrier', 'other']),
-  "subject": zod.string(),
-  "body": zod.string(),
-  "sentBy": zod.string().nullish(),
-  "messageId": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-
+  id: zod.number(),
+  policyId: zod.number().nullish(),
+  suspenseId: zod.number().nullish(),
+  recipient: zod.string(),
+  recipientType: zod.enum(["insured", "carrier", "other"]),
+  subject: zod.string(),
+  body: zod.string(),
+  sentBy: zod.string().nullish(),
+  messageId: zod.string().nullish(),
+  createdAt: zod.string(),
+});
 
 /**
  * @summary Whether a Microsoft account is connected for sending email
  */
 export const GetEmailConnectionStatusResponse = zod.object({
-  "connected": zod.boolean(),
-  "email": zod.string().nullish(),
-  "name": zod.string().nullish()
-})
-
+  connected: zod.boolean(),
+  email: zod.string().nullish(),
+  name: zod.string().nullish(),
+});
 
 /**
  * @summary Preview deduplicated campaign recipients
  */
 export const PreviewCampaignAudienceBody = zod.object({
-  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals'])
-})
+  audience: zod.enum(["all_contacts", "active_insureds", "leads", "renewals"]),
+});
 
 export const PreviewCampaignAudienceResponse = zod.object({
-  "recipients": zod.array(zod.object({
-  "id": zod.number(),
-  "email": zod.string().email(),
-  "name": zod.string().nullish(),
-  "source": zod.enum(['lead', 'insured']),
-  "sourceId": zod.number().nullish(),
-  "status": zod.enum(['pending', 'sending', 'sent', 'failed', 'skipped']),
-  "error": zod.string().nullish(),
-  "sentAt": zod.string().nullish()
-})),
-  "excludedWithoutEmail": zod.number(),
-  "duplicatesRemoved": zod.number(),
-  "suppressedCount": zod.number()
-})
-
+  recipients: zod.array(
+    zod.object({
+      id: zod.number(),
+      email: zod.string().email(),
+      name: zod.string().nullish(),
+      source: zod.enum(["lead", "insured"]),
+      sourceId: zod.number().nullish(),
+      status: zod.enum(["pending", "sending", "sent", "failed", "skipped"]),
+      error: zod.string().nullish(),
+      sentAt: zod.string().nullish(),
+    }),
+  ),
+  excludedWithoutEmail: zod.number(),
+  duplicatesRemoved: zod.number(),
+  suppressedCount: zod.number(),
+});
 
 /**
  * @summary Request a campaign-scoped flyer upload URL
  */
 
-
-
-
-
 export const RequestCampaignFlyerUploadBody = zod.object({
-  "name": zod.string().min(1),
-  "size": zod.number().min(1),
-  "contentType": zod.string().min(1)
-})
+  name: zod.string().min(1),
+  size: zod.number().min(1),
+  contentType: zod.string().min(1),
+});
 
 export const RequestCampaignFlyerUploadResponse = zod.object({
-  "flyerId": zod.number(),
-  "uploadURL": zod.string().url(),
-  "objectPath": zod.string()
-})
-
+  flyerId: zod.number(),
+  uploadURL: zod.string().url(),
+  objectPath: zod.string(),
+});
 
 /**
  * @summary List campaign history
  */
 export const ListCampaignsResponseItem = zod.object({
-  "id": zod.number(),
-  "name": zod.string(),
-  "subject": zod.string(),
-  "body": zod.string(),
-  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals']),
-  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed', 'cancelled']),
-  "flyerObjectPath": zod.string().nullish(),
-  "flyerName": zod.string().nullish(),
-  "flyerContentType": zod.string().nullish(),
-  "flyerSize": zod.number().nullish(),
-  "scheduledAt": zod.string().nullish(),
-  "sentAt": zod.string().nullish(),
-  "createdBy": zod.string().nullish(),
-  "recipientCount": zod.number(),
-  "sentCount": zod.number(),
-  "failedCount": zod.number(),
-  "pendingCount": zod.number(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-})
-export const ListCampaignsResponse = zod.array(ListCampaignsResponseItem)
-
+  id: zod.number(),
+  name: zod.string(),
+  subject: zod.string(),
+  body: zod.string(),
+  audience: zod.enum(["all_contacts", "active_insureds", "leads", "renewals"]),
+  status: zod.enum([
+    "draft",
+    "scheduled",
+    "sending",
+    "sent",
+    "partial",
+    "failed",
+    "cancelled",
+  ]),
+  flyerObjectPath: zod.string().nullish(),
+  flyerName: zod.string().nullish(),
+  flyerContentType: zod.string().nullish(),
+  flyerSize: zod.number().nullish(),
+  scheduledAt: zod.string().nullish(),
+  sentAt: zod.string().nullish(),
+  createdBy: zod.string().nullish(),
+  recipientCount: zod.number(),
+  sentCount: zod.number(),
+  failedCount: zod.number(),
+  pendingCount: zod.number(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+export const ListCampaignsResponse = zod.array(ListCampaignsResponseItem);
 
 /**
  * @summary Create and optionally schedule an email campaign
  */
 
-
-
-
-
-
-
 export const CreateCampaignBody = zod.object({
-  "name": zod.string().min(1),
-  "subject": zod.string().min(1),
-  "body": zod.string().min(1),
-  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals']),
-  "recipientEmails": zod.array(zod.string().email()).min(1),
-  "flyerId": zod.number().min(1).optional(),
-  "scheduledAt": zod.coerce.date().optional()
-})
+  name: zod.string().min(1),
+  subject: zod.string().min(1),
+  body: zod.string().min(1),
+  audience: zod.enum(["all_contacts", "active_insureds", "leads", "renewals"]),
+  recipientEmails: zod.array(zod.string().email()).min(1),
+  flyerId: zod.number().min(1).optional(),
+  scheduledAt: zod.coerce.date().optional(),
+});
 
 export const CreateCampaignResponse = zod.object({
-  "id": zod.number(),
-  "name": zod.string(),
-  "subject": zod.string(),
-  "body": zod.string(),
-  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals']),
-  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed', 'cancelled']),
-  "flyerObjectPath": zod.string().nullish(),
-  "flyerName": zod.string().nullish(),
-  "flyerContentType": zod.string().nullish(),
-  "flyerSize": zod.number().nullish(),
-  "scheduledAt": zod.string().nullish(),
-  "sentAt": zod.string().nullish(),
-  "createdBy": zod.string().nullish(),
-  "recipientCount": zod.number(),
-  "sentCount": zod.number(),
-  "failedCount": zod.number(),
-  "pendingCount": zod.number(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-})
-
+  id: zod.number(),
+  name: zod.string(),
+  subject: zod.string(),
+  body: zod.string(),
+  audience: zod.enum(["all_contacts", "active_insureds", "leads", "renewals"]),
+  status: zod.enum([
+    "draft",
+    "scheduled",
+    "sending",
+    "sent",
+    "partial",
+    "failed",
+    "cancelled",
+  ]),
+  flyerObjectPath: zod.string().nullish(),
+  flyerName: zod.string().nullish(),
+  flyerContentType: zod.string().nullish(),
+  flyerSize: zod.number().nullish(),
+  scheduledAt: zod.string().nullish(),
+  sentAt: zod.string().nullish(),
+  createdBy: zod.string().nullish(),
+  recipientCount: zod.number(),
+  sentCount: zod.number(),
+  failedCount: zod.number(),
+  pendingCount: zod.number(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
 
 /**
  * @summary Get a campaign and its recipient delivery history
  */
 export const GetCampaignParams = zod.object({
-  "id": zod.coerce.number()
-})
+  id: zod.coerce.number(),
+});
 
-export const GetCampaignResponse = zod.object({
-  "id": zod.number(),
-  "name": zod.string(),
-  "subject": zod.string(),
-  "body": zod.string(),
-  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals']),
-  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed', 'cancelled']),
-  "flyerObjectPath": zod.string().nullish(),
-  "flyerName": zod.string().nullish(),
-  "flyerContentType": zod.string().nullish(),
-  "flyerSize": zod.number().nullish(),
-  "scheduledAt": zod.string().nullish(),
-  "sentAt": zod.string().nullish(),
-  "createdBy": zod.string().nullish(),
-  "recipientCount": zod.number(),
-  "sentCount": zod.number(),
-  "failedCount": zod.number(),
-  "pendingCount": zod.number(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-}).and(zod.object({
-  "recipients": zod.array(zod.object({
-  "id": zod.number(),
-  "email": zod.string().email(),
-  "name": zod.string().nullish(),
-  "source": zod.enum(['lead', 'insured']),
-  "sourceId": zod.number().nullish(),
-  "status": zod.enum(['pending', 'sending', 'sent', 'failed', 'skipped']),
-  "error": zod.string().nullish(),
-  "sentAt": zod.string().nullish()
-}))
-}))
-
+export const GetCampaignResponse = zod
+  .object({
+    id: zod.number(),
+    name: zod.string(),
+    subject: zod.string(),
+    body: zod.string(),
+    audience: zod.enum([
+      "all_contacts",
+      "active_insureds",
+      "leads",
+      "renewals",
+    ]),
+    status: zod.enum([
+      "draft",
+      "scheduled",
+      "sending",
+      "sent",
+      "partial",
+      "failed",
+      "cancelled",
+    ]),
+    flyerObjectPath: zod.string().nullish(),
+    flyerName: zod.string().nullish(),
+    flyerContentType: zod.string().nullish(),
+    flyerSize: zod.number().nullish(),
+    scheduledAt: zod.string().nullish(),
+    sentAt: zod.string().nullish(),
+    createdBy: zod.string().nullish(),
+    recipientCount: zod.number(),
+    sentCount: zod.number(),
+    failedCount: zod.number(),
+    pendingCount: zod.number(),
+    createdAt: zod.string(),
+    updatedAt: zod.string(),
+  })
+  .and(
+    zod.object({
+      recipients: zod.array(
+        zod.object({
+          id: zod.number(),
+          email: zod.string().email(),
+          name: zod.string().nullish(),
+          source: zod.enum(["lead", "insured"]),
+          sourceId: zod.number().nullish(),
+          status: zod.enum(["pending", "sending", "sent", "failed", "skipped"]),
+          error: zod.string().nullish(),
+          sentAt: zod.string().nullish(),
+        }),
+      ),
+    }),
+  );
 
 /**
  * @summary Send a draft or scheduled campaign now
  */
 export const SendCampaignParams = zod.object({
-  "id": zod.coerce.number()
-})
+  id: zod.coerce.number(),
+});
 
 export const SendCampaignResponse = zod.object({
-  "id": zod.number(),
-  "name": zod.string(),
-  "subject": zod.string(),
-  "body": zod.string(),
-  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals']),
-  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed', 'cancelled']),
-  "flyerObjectPath": zod.string().nullish(),
-  "flyerName": zod.string().nullish(),
-  "flyerContentType": zod.string().nullish(),
-  "flyerSize": zod.number().nullish(),
-  "scheduledAt": zod.string().nullish(),
-  "sentAt": zod.string().nullish(),
-  "createdBy": zod.string().nullish(),
-  "recipientCount": zod.number(),
-  "sentCount": zod.number(),
-  "failedCount": zod.number(),
-  "pendingCount": zod.number(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-})
-
+  id: zod.number(),
+  name: zod.string(),
+  subject: zod.string(),
+  body: zod.string(),
+  audience: zod.enum(["all_contacts", "active_insureds", "leads", "renewals"]),
+  status: zod.enum([
+    "draft",
+    "scheduled",
+    "sending",
+    "sent",
+    "partial",
+    "failed",
+    "cancelled",
+  ]),
+  flyerObjectPath: zod.string().nullish(),
+  flyerName: zod.string().nullish(),
+  flyerContentType: zod.string().nullish(),
+  flyerSize: zod.number().nullish(),
+  scheduledAt: zod.string().nullish(),
+  sentAt: zod.string().nullish(),
+  createdBy: zod.string().nullish(),
+  recipientCount: zod.number(),
+  sentCount: zod.number(),
+  failedCount: zod.number(),
+  pendingCount: zod.number(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
 
 /**
  * @summary Cancel a scheduled campaign
  */
 export const CancelCampaignParams = zod.object({
-  "id": zod.coerce.number()
-})
+  id: zod.coerce.number(),
+});
 
 export const CancelCampaignResponse = zod.object({
-  "id": zod.number(),
-  "name": zod.string(),
-  "subject": zod.string(),
-  "body": zod.string(),
-  "audience": zod.enum(['all_contacts', 'active_insureds', 'leads', 'renewals']),
-  "status": zod.enum(['draft', 'scheduled', 'sending', 'sent', 'partial', 'failed', 'cancelled']),
-  "flyerObjectPath": zod.string().nullish(),
-  "flyerName": zod.string().nullish(),
-  "flyerContentType": zod.string().nullish(),
-  "flyerSize": zod.number().nullish(),
-  "scheduledAt": zod.string().nullish(),
-  "sentAt": zod.string().nullish(),
-  "createdBy": zod.string().nullish(),
-  "recipientCount": zod.number(),
-  "sentCount": zod.number(),
-  "failedCount": zod.number(),
-  "pendingCount": zod.number(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
-})
-
+  id: zod.number(),
+  name: zod.string(),
+  subject: zod.string(),
+  body: zod.string(),
+  audience: zod.enum(["all_contacts", "active_insureds", "leads", "renewals"]),
+  status: zod.enum([
+    "draft",
+    "scheduled",
+    "sending",
+    "sent",
+    "partial",
+    "failed",
+    "cancelled",
+  ]),
+  flyerObjectPath: zod.string().nullish(),
+  flyerName: zod.string().nullish(),
+  flyerContentType: zod.string().nullish(),
+  flyerSize: zod.number().nullish(),
+  scheduledAt: zod.string().nullish(),
+  sentAt: zod.string().nullish(),
+  createdBy: zod.string().nullish(),
+  recipientCount: zod.number(),
+  sentCount: zod.number(),
+  failedCount: zod.number(),
+  pendingCount: zod.number(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
 
 /**
  * @summary Resolved identity and role for the current session
  */
 export const GetIdentityResponse = zod.object({
-  "role": zod.enum(['executive', 'management', 'agent', 'customer']),
-  "demoMode": zod.boolean(),
-  "agentName": zod.string().nullish(),
-  "email": zod.string().nullish(),
-  "clients": zod.array(zod.object({
-  "clientKey": zod.string(),
-  "clientName": zod.string()
-})).optional()
-})
-
+  role: zod.enum(["executive", "management", "agent", "customer"]),
+  demoMode: zod.boolean(),
+  agentName: zod.string().nullish(),
+  email: zod.string().nullish(),
+  clients: zod
+    .array(
+      zod.object({
+        clientKey: zod.string(),
+        clientName: zod.string(),
+      }),
+    )
+    .optional(),
+});
 
 /**
  * @summary List all customer-to-client access grants
  */
 export const ListCustomerLinksResponseItem = zod.object({
-  "id": zod.number(),
-  "clerkUserId": zod.string().nullable(),
-  "email": zod.string().nullish(),
-  "clientKey": zod.string(),
-  "clientName": zod.string(),
-  "status": zod.enum(['pending', 'active']),
-  "grantedBy": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "lastSentAt": zod.string().nullish().describe('When the invitation email for a pending invite was last sent (initial send or resend). Null when no invite email has been sent.'),
-  "inviteEmailStatus": zod.union([zod.literal('sent'),zod.literal('failed'),zod.literal(null)]).nullish().describe('Set only on the create response for a pending invite: \"sent\" when the invitation email was delivered, \"failed\" when it could not be sent (the invite is still recorded). Null\/absent when no email was needed (e.g. the grant was activated immediately).')
-})
-export const ListCustomerLinksResponse = zod.array(ListCustomerLinksResponseItem)
-
+  id: zod.number(),
+  clerkUserId: zod.string().nullable(),
+  email: zod.string().nullish(),
+  clientKey: zod.string(),
+  clientName: zod.string(),
+  status: zod.enum(["pending", "active"]),
+  grantedBy: zod.string().nullish(),
+  createdAt: zod.string(),
+  lastSentAt: zod
+    .string()
+    .nullish()
+    .describe(
+      "When the invitation email for a pending invite was last sent (initial send or resend). Null when no invite email has been sent.",
+    ),
+  inviteEmailStatus: zod
+    .union([zod.literal("sent"), zod.literal("failed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      'Set only on the create response for a pending invite: \"sent\" when the invitation email was delivered, \"failed\" when it could not be sent (the invite is still recorded). Null\/absent when no email was needed (e.g. the grant was activated immediately).',
+    ),
+});
+export const ListCustomerLinksResponse = zod.array(
+  ListCustomerLinksResponseItem,
+);
 
 /**
  * @summary Grant a customer login access to a client account
  */
 
-
-
-
 export const CreateCustomerLinkBody = zod.object({
-  "email": zod.string().email().min(1),
-  "clientName": zod.string().min(1)
-})
+  email: zod.string().email().min(1),
+  clientName: zod.string().min(1),
+});
 
 export const CreateCustomerLinkResponse = zod.object({
-  "id": zod.number(),
-  "clerkUserId": zod.string().nullable(),
-  "email": zod.string().nullish(),
-  "clientKey": zod.string(),
-  "clientName": zod.string(),
-  "status": zod.enum(['pending', 'active']),
-  "grantedBy": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "lastSentAt": zod.string().nullish().describe('When the invitation email for a pending invite was last sent (initial send or resend). Null when no invite email has been sent.'),
-  "inviteEmailStatus": zod.union([zod.literal('sent'),zod.literal('failed'),zod.literal(null)]).nullish().describe('Set only on the create response for a pending invite: \"sent\" when the invitation email was delivered, \"failed\" when it could not be sent (the invite is still recorded). Null\/absent when no email was needed (e.g. the grant was activated immediately).')
-})
-
+  id: zod.number(),
+  clerkUserId: zod.string().nullable(),
+  email: zod.string().nullish(),
+  clientKey: zod.string(),
+  clientName: zod.string(),
+  status: zod.enum(["pending", "active"]),
+  grantedBy: zod.string().nullish(),
+  createdAt: zod.string(),
+  lastSentAt: zod
+    .string()
+    .nullish()
+    .describe(
+      "When the invitation email for a pending invite was last sent (initial send or resend). Null when no invite email has been sent.",
+    ),
+  inviteEmailStatus: zod
+    .union([zod.literal("sent"), zod.literal("failed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      'Set only on the create response for a pending invite: \"sent\" when the invitation email was delivered, \"failed\" when it could not be sent (the invite is still recorded). Null\/absent when no email was needed (e.g. the grant was activated immediately).',
+    ),
+});
 
 /**
  * @summary Correct the email on a pending customer invite
  */
 export const UpdateCustomerLinkEmailParams = zod.object({
-  "id": zod.coerce.number()
-})
-
-
-
+  id: zod.coerce.number(),
+});
 
 export const UpdateCustomerLinkEmailBody = zod.object({
-  "email": zod.string().email().min(1)
-})
+  email: zod.string().email().min(1),
+});
 
 export const UpdateCustomerLinkEmailResponse = zod.object({
-  "id": zod.number(),
-  "clerkUserId": zod.string().nullable(),
-  "email": zod.string().nullish(),
-  "clientKey": zod.string(),
-  "clientName": zod.string(),
-  "status": zod.enum(['pending', 'active']),
-  "grantedBy": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "lastSentAt": zod.string().nullish().describe('When the invitation email for a pending invite was last sent (initial send or resend). Null when no invite email has been sent.'),
-  "inviteEmailStatus": zod.union([zod.literal('sent'),zod.literal('failed'),zod.literal(null)]).nullish().describe('Set only on the create response for a pending invite: \"sent\" when the invitation email was delivered, \"failed\" when it could not be sent (the invite is still recorded). Null\/absent when no email was needed (e.g. the grant was activated immediately).')
-})
-
+  id: zod.number(),
+  clerkUserId: zod.string().nullable(),
+  email: zod.string().nullish(),
+  clientKey: zod.string(),
+  clientName: zod.string(),
+  status: zod.enum(["pending", "active"]),
+  grantedBy: zod.string().nullish(),
+  createdAt: zod.string(),
+  lastSentAt: zod
+    .string()
+    .nullish()
+    .describe(
+      "When the invitation email for a pending invite was last sent (initial send or resend). Null when no invite email has been sent.",
+    ),
+  inviteEmailStatus: zod
+    .union([zod.literal("sent"), zod.literal("failed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      'Set only on the create response for a pending invite: \"sent\" when the invitation email was delivered, \"failed\" when it could not be sent (the invite is still recorded). Null\/absent when no email was needed (e.g. the grant was activated immediately).',
+    ),
+});
 
 /**
  * @summary Revoke a customer's access to a client account
  */
 export const DeleteCustomerLinkParams = zod.object({
-  "id": zod.coerce.number()
-})
+  id: zod.coerce.number(),
+});
 
-export const DeleteCustomerLinkResponse = zod.void()
-
+export const DeleteCustomerLinkResponse = zod.void();
 
 /**
  * @summary Resend a pending customer invitation
  */
 export const ResendCustomerLinkParams = zod.object({
-  "id": zod.coerce.number()
-})
+  id: zod.coerce.number(),
+});
 
 export const ResendCustomerLinkResponse = zod.object({
-  "id": zod.number(),
-  "clerkUserId": zod.string().nullable(),
-  "email": zod.string().nullish(),
-  "clientKey": zod.string(),
-  "clientName": zod.string(),
-  "status": zod.enum(['pending', 'active']),
-  "grantedBy": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "lastSentAt": zod.string().nullish().describe('When the invitation email for a pending invite was last sent (initial send or resend). Null when no invite email has been sent.'),
-  "inviteEmailStatus": zod.union([zod.literal('sent'),zod.literal('failed'),zod.literal(null)]).nullish().describe('Set only on the create response for a pending invite: \"sent\" when the invitation email was delivered, \"failed\" when it could not be sent (the invite is still recorded). Null\/absent when no email was needed (e.g. the grant was activated immediately).')
-})
-
+  id: zod.number(),
+  clerkUserId: zod.string().nullable(),
+  email: zod.string().nullish(),
+  clientKey: zod.string(),
+  clientName: zod.string(),
+  status: zod.enum(["pending", "active"]),
+  grantedBy: zod.string().nullish(),
+  createdAt: zod.string(),
+  lastSentAt: zod
+    .string()
+    .nullish()
+    .describe(
+      "When the invitation email for a pending invite was last sent (initial send or resend). Null when no invite email has been sent.",
+    ),
+  inviteEmailStatus: zod
+    .union([zod.literal("sent"), zod.literal("failed"), zod.literal(null)])
+    .nullish()
+    .describe(
+      'Set only on the create response for a pending invite: \"sent\" when the invitation email was delivered, \"failed\" when it could not be sent (the invite is still recorded). Null\/absent when no email was needed (e.g. the grant was activated immediately).',
+    ),
+});
 
 /**
  * @summary List agency staff and their roles
  */
 export const ListStaffResponseItem = zod.object({
-  "userId": zod.string(),
-  "email": zod.string().nullish(),
-  "firstName": zod.string().nullish(),
-  "lastName": zod.string().nullish(),
-  "role": zod.enum(['executive', 'management', 'agent']),
-  "agentName": zod.string().nullish()
-})
-export const ListStaffResponse = zod.array(ListStaffResponseItem)
-
+  userId: zod.string(),
+  email: zod.string().nullish(),
+  firstName: zod.string().nullish(),
+  lastName: zod.string().nullish(),
+  role: zod.enum(["executive", "management", "agent"]),
+  agentName: zod.string().nullish(),
+});
+export const ListStaffResponse = zod.array(ListStaffResponseItem);
 
 /**
  * @summary Assign a staff member's role and agent name
  */
 export const SetStaffRoleParams = zod.object({
-  "userId": zod.coerce.string()
-})
+  userId: zod.coerce.string(),
+});
 
 export const SetStaffRoleBody = zod.object({
-  "role": zod.enum(['executive', 'management', 'agent']),
-  "agentName": zod.string().nullish()
-})
+  role: zod.enum(["executive", "management", "agent"]),
+  agentName: zod.string().nullish(),
+});
 
 export const SetStaffRoleResponse = zod.object({
-  "userId": zod.string(),
-  "email": zod.string().nullish(),
-  "firstName": zod.string().nullish(),
-  "lastName": zod.string().nullish(),
-  "role": zod.enum(['executive', 'management', 'agent']),
-  "agentName": zod.string().nullish()
-})
-
+  userId: zod.string(),
+  email: zod.string().nullish(),
+  firstName: zod.string().nullish(),
+  lastName: zod.string().nullish(),
+  role: zod.enum(["executive", "management", "agent"]),
+  agentName: zod.string().nullish(),
+});
 
 /**
  * @summary Policies visible to the signed-in customer
  */
 export const ListPortalPoliciesResponseItem = zod.object({
-  "id": zod.number(),
-  "policyNumber": zod.string(),
-  "type": zod.string(),
-  "clientName": zod.string(),
-  "leadId": zod.number().nullish(),
-  "brokerId": zod.number().nullish(),
-  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
-  "clientType": zod.enum(['transportation', 'traditional_commercial']),
-  "classCode": zod.string().nullish(),
-  "status": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']),
-  "effectiveDate": zod.string().nullish(),
-  "expirationDate": zod.string().nullish(),
-  "carrier": zod.string().nullish(),
-  "agent": zod.string().nullish(),
-  "annualPremium": zod.number().nullish(),
-  "taxes": zod.number().nullish(),
-  "fees": zod.number().nullish(),
-  "surcharges": zod.number().nullish(),
-  "paymentPlan": zod.union([zod.enum(['paid_in_full', 'installments']),zod.null()]).optional(),
-  "agencyCommissionAmount": zod.number().nullish(),
-  "agencyCommissionPercent": zod.number().nullish(),
-  "premiumCollected": zod.number().nullish(),
-  "balance": zod.number().nullish(),
-  "pastDueBalance": zod.number().nullish(),
-  "limits": zod.string().nullish(),
-  "deductibles": zod.string().nullish(),
-  "endorsements": zod.string().nullish(),
-  "additionalInsureds": zod.string().nullish(),
-  "underwriter": zod.string().nullish(),
-  "underwriterEmail": zod.string().nullish(),
-  "carrierContact": zod.string().nullish(),
-  "agencyCode": zod.string().nullish(),
-  "renewalStatus": zod.union([zod.enum(['pending', 'marketing', 'renewed', 'lost']),zod.null()]).optional(),
-  "renewalPremium": zod.number().nullish(),
-  "expiringPremium": zod.number().nullish(),
-  "renewalIncreasePercent": zod.number().nullish(),
-  "renewalNotes": zod.string().nullish(),
-  "atRisk": zod.boolean().optional(),
-  "notes": zod.string().nullish(),
-  "createdAt": zod.string()
-})
-export const ListPortalPoliciesResponse = zod.array(ListPortalPoliciesResponseItem)
-
+  id: zod.number(),
+  policyNumber: zod.string(),
+  type: zod.string(),
+  clientName: zod.string(),
+  leadId: zod.number().nullish(),
+  brokerId: zod.number().nullish(),
+  channel: zod.enum(["broker", "retail", "last_mile_embedded"]),
+  clientType: zod.enum(["transportation", "traditional_commercial"]),
+  classCode: zod.string().nullish(),
+  status: zod.enum([
+    "active",
+    "cancelled",
+    "reinstated",
+    "expired",
+    "rewrite",
+    "renewed",
+    "non_renewal",
+  ]),
+  effectiveDate: zod.string().nullish(),
+  expirationDate: zod.string().nullish(),
+  carrier: zod.string().nullish(),
+  agent: zod.string().nullish(),
+  annualPremium: zod.number().nullish(),
+  taxes: zod.number().nullish(),
+  fees: zod.number().nullish(),
+  surcharges: zod.number().nullish(),
+  paymentPlan: zod
+    .union([zod.enum(["paid_in_full", "installments"]), zod.null()])
+    .optional(),
+  agencyCommissionAmount: zod.number().nullish(),
+  agencyCommissionPercent: zod.number().nullish(),
+  premiumCollected: zod.number().nullish(),
+  balance: zod.number().nullish(),
+  pastDueBalance: zod.number().nullish(),
+  limits: zod.string().nullish(),
+  deductibles: zod.string().nullish(),
+  endorsements: zod.string().nullish(),
+  additionalInsureds: zod.string().nullish(),
+  underwriter: zod.string().nullish(),
+  underwriterEmail: zod.string().nullish(),
+  carrierContact: zod.string().nullish(),
+  agencyCode: zod.string().nullish(),
+  renewalStatus: zod
+    .union([zod.enum(["pending", "marketing", "renewed", "lost"]), zod.null()])
+    .optional(),
+  renewalPremium: zod.number().nullish(),
+  expiringPremium: zod.number().nullish(),
+  renewalIncreasePercent: zod.number().nullish(),
+  renewalNotes: zod.string().nullish(),
+  atRisk: zod.boolean().optional(),
+  notes: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+export const ListPortalPoliciesResponse = zod.array(
+  ListPortalPoliciesResponseItem,
+);
 
 /**
  * @summary Request a presigned URL for file upload
  */
 
-
-
-
-
 export const RequestUploadUrlBody = zod.object({
-  "name": zod.string().min(1),
-  "size": zod.number().min(1),
-  "contentType": zod.string().min(1)
-})
-
-
-
-
-
+  name: zod.string().min(1),
+  size: zod.number().min(1),
+  contentType: zod.string().min(1),
+});
 
 export const RequestUploadUrlResponse = zod.object({
-  "uploadURL": zod.string().url(),
-  "objectPath": zod.string(),
-  "metadata": zod.object({
-  "name": zod.string().min(1),
-  "size": zod.number().min(1),
-  "contentType": zod.string().min(1)
-}).optional()
-})
-
+  uploadURL: zod.string().url(),
+  objectPath: zod.string(),
+  metadata: zod
+    .object({
+      name: zod.string().min(1),
+      size: zod.number().min(1),
+      contentType: zod.string().min(1),
+    })
+    .optional(),
+});
 
 /**
  * @summary Serve an object entity from PRIVATE_OBJECT_DIR
  */
 export const GetStorageObjectParams = zod.object({
-  "objectPath": zod.coerce.string()
-})
+  objectPath: zod.coerce.string(),
+});
 
-export const GetStorageObjectResponse = zod.unknown()
-
+export const GetStorageObjectResponse = zod.unknown();
 

@@ -197,6 +197,7 @@ export function ImportRevenueDialog({ configuredSource }: ImportRevenueDialogPro
               totalTransactionAmount: 0,
               issues: [],
               canApply: false,
+              confirmationToken: "",
             };
       setRecords(parsed.records);
       setPreview({
@@ -217,7 +218,11 @@ export function ImportRevenueDialog({ configuredSource }: ImportRevenueDialogPro
     if (!preview?.canApply) return;
     try {
       const result = await importData.mutateAsync({
-        data: { source: preview.source, records },
+        data: {
+          source: preview.source,
+          records,
+          confirmationToken: preview.confirmationToken,
+        },
       });
       await invalidateRevenue();
       toast({

@@ -13,14 +13,13 @@ export interface Error {
   error: string;
 }
 
-export type IdentityRole = typeof IdentityRole[keyof typeof IdentityRole];
-
+export type IdentityRole = (typeof IdentityRole)[keyof typeof IdentityRole];
 
 export const IdentityRole = {
-  executive: 'executive',
-  management: 'management',
-  agent: 'agent',
-  customer: 'customer',
+  executive: "executive",
+  management: "management",
+  agent: "agent",
+  customer: "customer",
 } as const;
 
 export interface LinkedClient {
@@ -38,24 +37,25 @@ export interface Identity {
   clients?: LinkedClient[];
 }
 
-export type CustomerLinkStatus = typeof CustomerLinkStatus[keyof typeof CustomerLinkStatus];
-
+export type CustomerLinkStatus =
+  (typeof CustomerLinkStatus)[keyof typeof CustomerLinkStatus];
 
 export const CustomerLinkStatus = {
-  pending: 'pending',
-  active: 'active',
+  pending: "pending",
+  active: "active",
 } as const;
 
 /**
  * Set only on the create response for a pending invite: "sent" when the invitation email was delivered, "failed" when it could not be sent (the invite is still recorded). Null/absent when no email was needed (e.g. the grant was activated immediately).
  * @nullable
  */
-export type CustomerLinkInviteEmailStatus = typeof CustomerLinkInviteEmailStatus[keyof typeof CustomerLinkInviteEmailStatus] | null;
-
+export type CustomerLinkInviteEmailStatus =
+  | (typeof CustomerLinkInviteEmailStatus)[keyof typeof CustomerLinkInviteEmailStatus]
+  | null;
 
 export const CustomerLinkInviteEmailStatus = {
-  sent: 'sent',
-  failed: 'failed',
+  sent: "sent",
+  failed: "failed",
 } as const;
 
 export interface CustomerLink {
@@ -71,14 +71,14 @@ export interface CustomerLink {
   grantedBy?: string | null;
   createdAt: string;
   /**
-     * When the invitation email for a pending invite was last sent (initial send or resend). Null when no invite email has been sent.
-     * @nullable
-     */
+   * When the invitation email for a pending invite was last sent (initial send or resend). Null when no invite email has been sent.
+   * @nullable
+   */
   lastSentAt?: string | null;
   /**
-     * Set only on the create response for a pending invite: "sent" when the invitation email was delivered, "failed" when it could not be sent (the invite is still recorded). Null/absent when no email was needed (e.g. the grant was activated immediately).
-     * @nullable
-     */
+   * Set only on the create response for a pending invite: "sent" when the invitation email was delivered, "failed" when it could not be sent (the invite is still recorded). Null/absent when no email was needed (e.g. the grant was activated immediately).
+   * @nullable
+   */
   inviteEmailStatus?: CustomerLinkInviteEmailStatus;
 }
 
@@ -94,13 +94,12 @@ export interface CustomerLinkEmailInput {
   email: string;
 }
 
-export type StaffUserRole = typeof StaffUserRole[keyof typeof StaffUserRole];
-
+export type StaffUserRole = (typeof StaffUserRole)[keyof typeof StaffUserRole];
 
 export const StaffUserRole = {
-  executive: 'executive',
-  management: 'management',
-  agent: 'agent',
+  executive: "executive",
+  management: "management",
+  agent: "agent",
 } as const;
 
 export interface StaffUser {
@@ -116,13 +115,13 @@ export interface StaffUser {
   agentName?: string | null;
 }
 
-export type StaffRoleInputRole = typeof StaffRoleInputRole[keyof typeof StaffRoleInputRole];
-
+export type StaffRoleInputRole =
+  (typeof StaffRoleInputRole)[keyof typeof StaffRoleInputRole];
 
 export const StaffRoleInputRole = {
-  executive: 'executive',
-  management: 'management',
-  agent: 'agent',
+  executive: "executive",
+  management: "management",
+  agent: "agent",
 } as const;
 
 export interface StaffRoleInput {
@@ -146,12 +145,12 @@ export interface UploadUrlResponse {
   metadata?: UploadUrlRequest;
 }
 
-export type FinneasMessageRole = typeof FinneasMessageRole[keyof typeof FinneasMessageRole];
-
+export type FinneasMessageRole =
+  (typeof FinneasMessageRole)[keyof typeof FinneasMessageRole];
 
 export const FinneasMessageRole = {
-  user: 'user',
-  assistant: 'assistant',
+  user: "user",
+  assistant: "assistant",
 } as const;
 
 export interface FinneasMessage {
@@ -177,102 +176,94 @@ export interface DemoResetResult {
   suspenses: number;
 }
 
-export type Channel = typeof Channel[keyof typeof Channel];
-
+export type Channel = (typeof Channel)[keyof typeof Channel];
 
 export const Channel = {
-  broker: 'broker',
-  retail: 'retail',
-  last_mile_embedded: 'last_mile_embedded',
+  broker: "broker",
+  retail: "retail",
+  last_mile_embedded: "last_mile_embedded",
 } as const;
 
-export type ClientType = typeof ClientType[keyof typeof ClientType];
-
+export type ClientType = (typeof ClientType)[keyof typeof ClientType];
 
 export const ClientType = {
-  transportation: 'transportation',
-  traditional_commercial: 'traditional_commercial',
+  transportation: "transportation",
+  traditional_commercial: "traditional_commercial",
 } as const;
 
-export type PipelineStage = typeof PipelineStage[keyof typeof PipelineStage];
-
+export type PipelineStage = (typeof PipelineStage)[keyof typeof PipelineStage];
 
 export const PipelineStage = {
-  new_lead: 'new_lead',
-  contact_attempted: 'contact_attempted',
-  qualified: 'qualified',
-  data_gathered: 'data_gathered',
-  quote: 'quote',
-  proposal: 'proposal',
-  negotiation: 'negotiation',
-  bound: 'bound',
-  lost: 'lost',
+  new_lead: "new_lead",
+  contact_attempted: "contact_attempted",
+  qualified: "qualified",
+  data_gathered: "data_gathered",
+  quote: "quote",
+  proposal: "proposal",
+  negotiation: "negotiation",
+  bound: "bound",
+  lost: "lost",
 } as const;
 
-export type BusinessType = typeof BusinessType[keyof typeof BusinessType];
-
+export type BusinessType = (typeof BusinessType)[keyof typeof BusinessType];
 
 export const BusinessType = {
-  new: 'new',
-  renewal: 'renewal',
+  new: "new",
+  renewal: "renewal",
 } as const;
 
-export type PaymentPlan = typeof PaymentPlan[keyof typeof PaymentPlan];
-
+export type PaymentPlan = (typeof PaymentPlan)[keyof typeof PaymentPlan];
 
 export const PaymentPlan = {
-  paid_in_full: 'paid_in_full',
-  installments: 'installments',
+  paid_in_full: "paid_in_full",
+  installments: "installments",
 } as const;
 
-export type PolicyStatus = typeof PolicyStatus[keyof typeof PolicyStatus];
-
+export type PolicyStatus = (typeof PolicyStatus)[keyof typeof PolicyStatus];
 
 export const PolicyStatus = {
-  active: 'active',
-  cancelled: 'cancelled',
-  reinstated: 'reinstated',
-  expired: 'expired',
-  rewrite: 'rewrite',
-  renewed: 'renewed',
-  non_renewal: 'non_renewal',
+  active: "active",
+  cancelled: "cancelled",
+  reinstated: "reinstated",
+  expired: "expired",
+  rewrite: "rewrite",
+  renewed: "renewed",
+  non_renewal: "non_renewal",
 } as const;
 
-export type RenewalStatus = typeof RenewalStatus[keyof typeof RenewalStatus];
-
+export type RenewalStatus = (typeof RenewalStatus)[keyof typeof RenewalStatus];
 
 export const RenewalStatus = {
-  pending: 'pending',
-  marketing: 'marketing',
-  renewed: 'renewed',
-  lost: 'lost',
+  pending: "pending",
+  marketing: "marketing",
+  renewed: "renewed",
+  lost: "lost",
 } as const;
 
-export type SuspenseMilestone = typeof SuspenseMilestone[keyof typeof SuspenseMilestone];
-
+export type SuspenseMilestone =
+  (typeof SuspenseMilestone)[keyof typeof SuspenseMilestone];
 
 export const SuspenseMilestone = {
-  info_90: 'info_90',
-  carrier_60: 'carrier_60',
-  quote_30: 'quote_30',
-  manual: 'manual',
+  info_90: "info_90",
+  carrier_60: "carrier_60",
+  quote_30: "quote_30",
+  manual: "manual",
 } as const;
 
-export type SuspenseStatus = typeof SuspenseStatus[keyof typeof SuspenseStatus];
-
+export type SuspenseStatus =
+  (typeof SuspenseStatus)[keyof typeof SuspenseStatus];
 
 export const SuspenseStatus = {
-  open: 'open',
-  complete: 'complete',
+  open: "open",
+  complete: "complete",
 } as const;
 
-export type RecipientType = typeof RecipientType[keyof typeof RecipientType];
-
+export type RecipientType = (typeof RecipientType)[keyof typeof RecipientType];
 
 export const RecipientType = {
-  insured: 'insured',
-  carrier: 'carrier',
-  other: 'other',
+  insured: "insured",
+  carrier: "carrier",
+  other: "other",
 } as const;
 
 export interface Email {
@@ -313,46 +304,46 @@ export interface EmailConnectionStatus {
   name?: string | null;
 }
 
-export type CampaignAudience = typeof CampaignAudience[keyof typeof CampaignAudience];
-
+export type CampaignAudience =
+  (typeof CampaignAudience)[keyof typeof CampaignAudience];
 
 export const CampaignAudience = {
-  all_contacts: 'all_contacts',
-  active_insureds: 'active_insureds',
-  leads: 'leads',
-  renewals: 'renewals',
+  all_contacts: "all_contacts",
+  active_insureds: "active_insureds",
+  leads: "leads",
+  renewals: "renewals",
 } as const;
 
-export type CampaignStatus = typeof CampaignStatus[keyof typeof CampaignStatus];
-
+export type CampaignStatus =
+  (typeof CampaignStatus)[keyof typeof CampaignStatus];
 
 export const CampaignStatus = {
-  draft: 'draft',
-  scheduled: 'scheduled',
-  sending: 'sending',
-  sent: 'sent',
-  partial: 'partial',
-  failed: 'failed',
-  cancelled: 'cancelled',
+  draft: "draft",
+  scheduled: "scheduled",
+  sending: "sending",
+  sent: "sent",
+  partial: "partial",
+  failed: "failed",
+  cancelled: "cancelled",
 } as const;
 
-export type CampaignRecipientStatus = typeof CampaignRecipientStatus[keyof typeof CampaignRecipientStatus];
-
+export type CampaignRecipientStatus =
+  (typeof CampaignRecipientStatus)[keyof typeof CampaignRecipientStatus];
 
 export const CampaignRecipientStatus = {
-  pending: 'pending',
-  sending: 'sending',
-  sent: 'sent',
-  failed: 'failed',
-  skipped: 'skipped',
+  pending: "pending",
+  sending: "sending",
+  sent: "sent",
+  failed: "failed",
+  skipped: "skipped",
 } as const;
 
-export type CampaignRecipientSource = typeof CampaignRecipientSource[keyof typeof CampaignRecipientSource];
-
+export type CampaignRecipientSource =
+  (typeof CampaignRecipientSource)[keyof typeof CampaignRecipientSource];
 
 export const CampaignRecipientSource = {
-  lead: 'lead',
-  insured: 'insured',
+  lead: "lead",
+  insured: "insured",
 } as const;
 
 export interface CampaignRecipient {
@@ -794,40 +785,40 @@ export interface CarrierInput {
   agencyCode?: string;
 }
 
-export type RevenueBusinessSideFilter = typeof RevenueBusinessSideFilter[keyof typeof RevenueBusinessSideFilter];
-
+export type RevenueBusinessSideFilter =
+  (typeof RevenueBusinessSideFilter)[keyof typeof RevenueBusinessSideFilter];
 
 export const RevenueBusinessSideFilter = {
-  all: 'all',
-  wholesale: 'wholesale',
-  retail: 'retail',
+  all: "all",
+  wholesale: "wholesale",
+  retail: "retail",
 } as const;
 
-export type RevenueBusinessSide = typeof RevenueBusinessSide[keyof typeof RevenueBusinessSide];
-
+export type RevenueBusinessSide =
+  (typeof RevenueBusinessSide)[keyof typeof RevenueBusinessSide];
 
 export const RevenueBusinessSide = {
-  wholesale: 'wholesale',
-  retail: 'retail',
+  wholesale: "wholesale",
+  retail: "retail",
 } as const;
 
-export type RevenueTransactionType = typeof RevenueTransactionType[keyof typeof RevenueTransactionType];
-
+export type RevenueTransactionType =
+  (typeof RevenueTransactionType)[keyof typeof RevenueTransactionType];
 
 export const RevenueTransactionType = {
-  agency_revenue_received: 'agency_revenue_received',
-  broker_commission_paid: 'broker_commission_paid',
-  premium_payment: 'premium_payment',
+  agency_revenue_received: "agency_revenue_received",
+  broker_commission_paid: "broker_commission_paid",
+  premium_payment: "premium_payment",
 } as const;
 
-export type RevenueTransactionStatus = typeof RevenueTransactionStatus[keyof typeof RevenueTransactionStatus];
-
+export type RevenueTransactionStatus =
+  (typeof RevenueTransactionStatus)[keyof typeof RevenueTransactionStatus];
 
 export const RevenueTransactionStatus = {
-  scheduled: 'scheduled',
-  received: 'received',
-  paid: 'paid',
-  overdue: 'overdue',
+  scheduled: "scheduled",
+  received: "received",
+  paid: "paid",
+  overdue: "overdue",
 } as const;
 
 export interface Broker {
@@ -886,15 +877,15 @@ export interface RevenueTransaction {
   type: RevenueTransactionType;
   amount: number;
   /**
-     * Calendar date in YYYY-MM-DD format
-     * @pattern ^\d{4}-\d{2}-\d{2}$
-     */
+   * Calendar date in YYYY-MM-DD format
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
   transactionDate: string;
   /**
-     * Calendar date in YYYY-MM-DD format
-     * @nullable
-     * @pattern ^\d{4}-\d{2}-\d{2}$
-     */
+   * Calendar date in YYYY-MM-DD format
+   * @nullable
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
   dueDate: string | null;
   status: RevenueTransactionStatus;
   /** @nullable */
@@ -919,15 +910,15 @@ export interface RevenueTransactionInput {
   /** @exclusiveMinimum 0 */
   amount: number;
   /**
-     * Calendar date in YYYY-MM-DD format
-     * @pattern ^\d{4}-\d{2}-\d{2}$
-     */
+   * Calendar date in YYYY-MM-DD format
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
   transactionDate: string;
   /**
-     * Calendar date in YYYY-MM-DD format
-     * @nullable
-     * @pattern ^\d{4}-\d{2}-\d{2}$
-     */
+   * Calendar date in YYYY-MM-DD format
+   * @nullable
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
   dueDate?: string | null;
   status: RevenueTransactionStatus;
   /** @nullable */
@@ -943,18 +934,18 @@ export interface RevenueSource {
 
 export interface RevenueSourceInput {
   /**
-     * @minLength 1
-     * @maxLength 80
-     * @pattern .*\S.*
-     */
+   * @minLength 1
+   * @maxLength 80
+   * @pattern .*\S.*
+   */
   source: string;
 }
 
-export type RevenuePolicyImportRecordRecordKind = typeof RevenuePolicyImportRecordRecordKind[keyof typeof RevenuePolicyImportRecordRecordKind];
-
+export type RevenuePolicyImportRecordRecordKind =
+  (typeof RevenuePolicyImportRecordRecordKind)[keyof typeof RevenuePolicyImportRecordRecordKind];
 
 export const RevenuePolicyImportRecordRecordKind = {
-  policy: 'policy',
+  policy: "policy",
 } as const;
 
 export interface RevenuePolicyImportRecord {
@@ -962,9 +953,9 @@ export interface RevenuePolicyImportRecord {
   csvRow: number;
   recordKind: RevenuePolicyImportRecordRecordKind;
   /**
-     * @minLength 1
-     * @maxLength 200
-     */
+   * @minLength 1
+   * @maxLength 200
+   */
   sourceRecordId: string;
   policyNumber: string;
   clientName: string;
@@ -986,13 +977,13 @@ export interface RevenuePolicyImportRecord {
   pastDueBalance?: number;
 }
 
-export type RevenueFinancialImportRecordRecordKind = typeof RevenueFinancialImportRecordRecordKind[keyof typeof RevenueFinancialImportRecordRecordKind];
-
+export type RevenueFinancialImportRecordRecordKind =
+  (typeof RevenueFinancialImportRecordRecordKind)[keyof typeof RevenueFinancialImportRecordRecordKind];
 
 export const RevenueFinancialImportRecordRecordKind = {
-  premium_payment: 'premium_payment',
-  agency_revenue_received: 'agency_revenue_received',
-  broker_commission_paid: 'broker_commission_paid',
+  premium_payment: "premium_payment",
+  agency_revenue_received: "agency_revenue_received",
+  broker_commission_paid: "broker_commission_paid",
 } as const;
 
 export interface RevenueFinancialImportRecord {
@@ -1000,14 +991,14 @@ export interface RevenueFinancialImportRecord {
   csvRow: number;
   recordKind: RevenueFinancialImportRecordRecordKind;
   /**
-     * @minLength 1
-     * @maxLength 200
-     */
+   * @minLength 1
+   * @maxLength 200
+   */
   sourceRecordId: string;
   /**
-     * @minLength 1
-     * @maxLength 200
-     */
+   * @minLength 1
+   * @maxLength 200
+   */
   policySourceRecordId: string;
   brokerCompanyName?: string;
   amount: number;
@@ -1019,22 +1010,39 @@ export interface RevenueFinancialImportRecord {
   notes?: string;
 }
 
-export type RevenueImportRecord = RevenuePolicyImportRecord | RevenueFinancialImportRecord;
+export type RevenueImportRecord =
+  | RevenuePolicyImportRecord
+  | RevenueFinancialImportRecord;
 
 export interface RevenueImportInput {
   /**
-     * @minLength 1
-     * @maxLength 80
-     * @pattern .*\S.*
-     */
+   * @minLength 1
+   * @maxLength 80
+   * @pattern .*\S.*
+   */
   source: string;
   /**
-     * @minItems 1
-     * @maxItems 5000
-     */
+   * @minItems 1
+   * @maxItems 5000
+   */
   records: RevenueImportRecord[];
 }
 
+export interface RevenueImportApplyInput {
+  /**
+   * @minLength 1
+   * @maxLength 80
+   * @pattern .*\S.*
+   */
+  source: string;
+  /**
+   * @minItems 1
+   * @maxItems 5000
+   */
+  records: RevenueImportRecord[];
+  /** @minLength 1 */
+  confirmationToken: string;
+}
 export interface RevenueImportResult {
   source: string;
   policiesCreated: number;
@@ -1060,6 +1068,7 @@ export interface RevenueImportPreview {
   totalTransactionAmount: number;
   issues: RevenueImportIssue[];
   canApply: boolean;
+  confirmationToken: string;
 }
 
 export interface RevenueMonth {
@@ -1321,58 +1330,57 @@ export interface RenewalReport {
 }
 
 export type ListLeadsParams = {
-channel?: Channel;
-clientType?: ClientType;
-stage?: PipelineStage;
-search?: string;
+  channel?: Channel;
+  clientType?: ClientType;
+  stage?: PipelineStage;
+  search?: string;
 };
 
 export type ListPoliciesParams = {
-channel?: Channel;
-clientType?: ClientType;
-status?: PolicyStatus;
-renewalStatus?: RenewalStatus;
-search?: string;
+  channel?: Channel;
+  clientType?: ClientType;
+  status?: PolicyStatus;
+  renewalStatus?: RenewalStatus;
+  search?: string;
 };
 
 export type GetExecutiveDashboardParams = {
-side?: RevenueBusinessSideFilter;
+  side?: RevenueBusinessSideFilter;
 };
 
 export type GetRevenueDashboardParams = {
-side?: RevenueBusinessSideFilter;
+  side?: RevenueBusinessSideFilter;
 };
 
 export type ListRevenueTransactionsParams = {
-side?: RevenueBusinessSideFilter;
+  side?: RevenueBusinessSideFilter;
 };
 
 export type GetEmployeeDashboardParams = {
-agentName?: string;
+  agentName?: string;
 };
 
 export type GetPipelineSummaryParams = {
-channel?: Channel;
-clientType?: ClientType;
+  channel?: Channel;
+  clientType?: ClientType;
 };
 
 export type GetRenewalReportParams = {
-/**
- * Filter the whole report to a single policy coverage line.
- */
-coverageLine?: string;
+  /**
+   * Filter the whole report to a single policy coverage line.
+   */
+  coverageLine?: string;
 };
 
 export type ListSuspensesParams = {
-agentName?: string;
-status?: SuspenseStatus;
-milestone?: SuspenseMilestone;
-policyId?: number;
-leadId?: number;
+  agentName?: string;
+  status?: SuspenseStatus;
+  milestone?: SuspenseMilestone;
+  policyId?: number;
+  leadId?: number;
 };
 
 export type ListEmailsParams = {
-policyId?: number;
-suspenseId?: number;
+  policyId?: number;
+  suspenseId?: number;
 };
-

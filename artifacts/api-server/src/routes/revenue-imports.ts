@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   brokersTable,
   db,
@@ -21,6 +22,97 @@ import { sideForPolicy } from "../lib/revenue-accounting";
 
 const router: IRouter = Router();
 type BrokerRow = typeof brokersTable.$inferSelect;
+type PreviewConfirmation = {
+  scope: string;
+  payloadHash: string;
+  stateHash: string;
+  expiresAt: number;
+  canApply: boolean;
+};
+
+const PREVIEW_CONFIRMATION_TTL_MS = 10 * 60 * 1000;
+const PREVIEW_AGAIN_ERROR =
+  "This import preview expired or the financial data changed. Preview the file again before applying it.";
+
+const digest = (value: unknown): string =>
+  createHash("sha256").update(JSON.stringify(value)).digest("hex");
+
+const confirmationKey = (): Buffer => {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) throw new Error("SESSION_SECRET is required for revenue import confirmations");
+  return createHash("sha256").update(secret).digest();
+};
+
+const issueConfirmation = (confirmation: PreviewConfirmation): string => {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", confirmationKey(), iv);
+  const encrypted = Buffer.concat([
+    cipher.update(JSON.stringify(confirmation), "utf8"),
+    cipher.final(),
+  ]);
+  return [iv, cipher.getAuthTag(), encrypted]
+    .map((part) => part.toString("base64url"))
+    .join(".");
+};
+
+const readConfirmation = (token: string): PreviewConfirmation | null => {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const [iv, authTag, encrypted] = parts.map((part) => Buffer.from(part, "base64url"));
+    const decipher = createDecipheriv("aes-256-gcm", confirmationKey(), iv);
+    decipher.setAuthTag(authTag);
+    const value = JSON.parse(
+      Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8"),
+    ) as PreviewConfirmation;
+    if (
+      typeof value.scope !== "string" ||
+      typeof value.payloadHash !== "string" ||
+      typeof value.stateHash !== "string" ||
+      typeof value.expiresAt !== "number" ||
+      typeof value.canApply !== "boolean"
+    ) {
+      return null;
+    }
+    return value;
+  } catch {
+    return null;
+  }
+};
+
+type RevenueStateReader = Pick<typeof db, "select">;
+
+const hashRevenueRows = (
+  policies: Array<typeof policiesTable.$inferSelect>,
+  transactions: Array<typeof revenueTransactionsTable.$inferSelect>,
+  brokers: BrokerRow[],
+  settings: Array<typeof settingsTable.$inferSelect>,
+): string => {
+  const byId = <T extends { id: string | number }>(rows: T[]) =>
+    [...rows].sort((left, right) => String(left.id).localeCompare(String(right.id)));
+  return digest({
+    policies: byId(policies),
+    transactions: byId(transactions),
+    brokers: byId(brokers),
+    settings: byId(settings),
+  });
+};
+
+const revenueStateHash = async (reader: RevenueStateReader, scope: string): Promise<string> => {
+  const [policies, transactions, brokers, settings] = await Promise.all([
+    reader.select().from(policiesTable).where(eq(policiesTable.scope, scope)),
+    reader
+      .select()
+      .from(revenueTransactionsTable)
+      .where(eq(revenueTransactionsTable.scope, scope)),
+    reader.select().from(brokersTable).where(eq(brokersTable.scope, scope)),
+    reader.select().from(settingsTable).where(eq(settingsTable.scope, scope)),
+  ]);
+  return hashRevenueRows(policies, transactions, brokers, settings);
+};
+
+const importPayloadHash = (source: string, records: unknown): string =>
+  digest({ source, records });
 
 const parseCalendarDate = (value: string): Date | null => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -58,6 +150,7 @@ router.post("/revenue-imports/preview", requireManagement, async (req, res): Pro
     db.select().from(revenueTransactionsTable).where(eq(revenueTransactionsTable.scope, scope)),
     db.select().from(brokersTable).where(eq(brokersTable.scope, scope)),
   ]);
+  const stateHash = hashRevenueRows(policies, transactions, brokers, [settings]);
   const existingPolicyIds = new Set(
     policies
       .filter((policy) => policy.source === source && policy.sourceRecordId)
@@ -184,6 +277,13 @@ router.post("/revenue-imports/preview", requireManagement, async (req, res): Pro
       totalTransactionAmount: round(totalTransactionAmount),
       issues,
       canApply: issues.length === 0,
+      confirmationToken: issueConfirmation({
+        scope,
+        payloadHash: importPayloadHash(source, parsed.data.records),
+        stateHash,
+        expiresAt: Date.now() + PREVIEW_CONFIRMATION_TTL_MS,
+        canApply: issues.length === 0,
+      }),
     }),
   );
 });
@@ -302,11 +402,39 @@ router.post("/revenue-imports", requireManagement, async (req, res): Promise<voi
     });
     return;
   }
+  const confirmation = readConfirmation(parsed.data.confirmationToken);
+  if (
+    !confirmation ||
+    !confirmation.canApply ||
+    confirmation.scope !== scope ||
+    confirmation.expiresAt <= Date.now() ||
+    confirmation.payloadHash !== importPayloadHash(source, parsed.data.records)
+  ) {
+    res.status(409).json({ error: PREVIEW_AGAIN_ERROR });
+    return;
+  }
+  const policyIds = new Set<string>();
+  const transactionIds = new Set<string>();
+  for (const record of parsed.data.records) {
+    const ids = record.recordKind === "policy" ? policyIds : transactionIds;
+    if (ids.has(record.sourceRecordId)) {
+      res.status(400).json({
+        error: `Duplicate ${record.recordKind === "policy" ? "policy" : "transaction"} sourceRecordId in this import`,
+      });
+      return;
+    }
+    ids.add(record.sourceRecordId);
+  }
 
   const importedAt = new Date();
   try {
-    const result = await db.transaction(async (tx) => {
-      let policiesCreated = 0;
+    const result = await db.transaction(
+      async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`revenue-import:${scope}`}))`);
+        if ((await revenueStateHash(tx, scope)) !== confirmation.stateHash) {
+          throw new StaleRevenuePreviewError();
+        }
+        let policiesCreated = 0;
       let policiesUpdated = 0;
       let transactionsCreated = 0;
       let transactionsUpdated = 0;
@@ -516,22 +644,41 @@ router.post("/revenue-imports", requireManagement, async (req, res): Promise<voi
           transactionsCreated += 1;
         }
       }
-      return {
-        source,
-        policiesCreated,
-        policiesUpdated,
-        transactionsCreated,
-        transactionsUpdated,
-        importedAt: importedAt.toISOString(),
-      };
-    });
+        return {
+          source,
+          policiesCreated,
+          policiesUpdated,
+          transactionsCreated,
+          transactionsUpdated,
+          importedAt: importedAt.toISOString(),
+        };
+      },
+      { isolationLevel: "serializable" },
+    );
     res.json(ImportRevenueDataResponse.parse(result));
   } catch (error) {
     req.log.warn({ err: error }, "Revenue import rejected");
-    res.status(400).json({
-      error: error instanceof Error ? error.message : "Revenue import failed",
+    const stale =
+      error instanceof StaleRevenuePreviewError ||
+      (typeof error === "object" &&
+        error != null &&
+        "code" in error &&
+        error.code === "40001");
+    res.status(stale ? 409 : 400).json({
+      error: stale
+        ? PREVIEW_AGAIN_ERROR
+        : error instanceof Error
+          ? error.message
+          : "Revenue import failed",
     });
   }
 });
+
+class StaleRevenuePreviewError extends Error {
+  constructor() {
+    super(PREVIEW_AGAIN_ERROR);
+    this.name = "StaleRevenuePreviewError";
+  }
+}
 
 export default router;

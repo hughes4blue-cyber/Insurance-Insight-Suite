@@ -11,3 +11,4 @@
 - [Bulk campaign delivery](campaign-delivery.md) — snapshot recipients; lease every send; never retry an unknown-outcome recipient; validate flyers against their reserved scope.
 - [Revenue accounting](revenue-accounting.md) — policy-based expected/earned revenue stays separate from ledger-confirmed actual cash; broker records are live-only.
 - [Concurrent changes](concurrent-task-merges.md) — rerun affected validation after another task merges into the same files; earlier passing checks may be stale.
+- [Financial import confirmations](financial-import-confirmations.md) — preview approval binds payload, tenant, expiry, and financial state; competing applies serialize per tenant.

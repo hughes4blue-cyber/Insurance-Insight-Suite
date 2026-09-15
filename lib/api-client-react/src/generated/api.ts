@@ -67,6 +67,7 @@ import type {
   RenewalReport,
   RenewalsSummary,
   RevenueDashboard,
+  RevenueImportApplyInput,
   RevenueImportInput,
   RevenueImportPreview,
   RevenueImportResult,
@@ -2073,14 +2074,14 @@ export const getImportRevenueDataUrl = () => {
 /**
  * @summary Idempotently import policy and financial records from the confirmed source
  */
-export const importRevenueData = async (revenueImportInput: RevenueImportInput, options?: RequestInit): Promise<RevenueImportResult> => {
+export const importRevenueData = async (revenueImportApplyInput: RevenueImportApplyInput, options?: RequestInit): Promise<RevenueImportResult> => {
 
   return customFetch<RevenueImportResult>(getImportRevenueDataUrl(),
   {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(revenueImportInput)
+    body: JSON.stringify(revenueImportApplyInput)
   }
 );}
 
@@ -2088,8 +2089,8 @@ export const importRevenueData = async (revenueImportInput: RevenueImportInput, 
 
 
 export const getImportRevenueDataMutationOptions = <TError = ErrorType<Error>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importRevenueData>>, TError,{data: BodyType<RevenueImportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof importRevenueData>>, TError,{data: BodyType<RevenueImportInput>}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importRevenueData>>, TError,{data: BodyType<RevenueImportApplyInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importRevenueData>>, TError,{data: BodyType<RevenueImportApplyInput>}, TContext> => {
 
 const mutationKey = ['importRevenueData'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -2101,7 +2102,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importRevenueData>>, {data: BodyType<RevenueImportInput>}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importRevenueData>>, {data: BodyType<RevenueImportApplyInput>}> = (props) => {
           const {data} = props ?? {};
 
           return  importRevenueData(data,requestOptions)
@@ -2115,18 +2116,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type ImportRevenueDataMutationResult = NonNullable<Awaited<ReturnType<typeof importRevenueData>>>
-    export type ImportRevenueDataMutationBody = BodyType<RevenueImportInput>
+    export type ImportRevenueDataMutationBody = BodyType<RevenueImportApplyInput>
     export type ImportRevenueDataMutationError = ErrorType<Error>
 
     /**
  * @summary Idempotently import policy and financial records from the confirmed source
  */
 export const useImportRevenueData = <TError = ErrorType<Error>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importRevenueData>>, TError,{data: BodyType<RevenueImportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importRevenueData>>, TError,{data: BodyType<RevenueImportApplyInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof importRevenueData>>,
         TError,
-        {data: BodyType<RevenueImportInput>},
+        {data: BodyType<RevenueImportApplyInput>},
         TContext
       > => {
       return useMutation(getImportRevenueDataMutationOptions(options));

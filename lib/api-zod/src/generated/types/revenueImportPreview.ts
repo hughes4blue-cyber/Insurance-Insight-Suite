@@ -17,4 +17,5 @@ export interface RevenueImportPreview {
   totalTransactionAmount: number;
   issues: RevenueImportIssue[];
   canApply: boolean;
+  confirmationToken: string;
 }
