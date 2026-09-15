@@ -48,6 +48,7 @@ import CampaignsList from "@/pages/campaigns";
 import CampaignCreate from "@/pages/campaign-create";
 import CampaignDetail from "@/pages/campaign-detail";
 import Reports from "@/pages/reports";
+import Revenue from "@/pages/revenue";
 import Settings from "@/pages/settings";
 import Carriers from "@/pages/carriers";
 import AccessPage from "@/pages/access";
@@ -55,7 +56,14 @@ import CustomerPortal from "@/pages/portal";
 import Finneas from "@/pages/finneas";
 import NotFound from "@/pages/not-found";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 // Attach the per-session live-mode flag to every API request. When a user opts
 // out of demo mode, the server requires their real Clerk session instead.
@@ -268,6 +276,9 @@ function StaffApp() {
           {management ? <CampaignDetail /> : <Redirect to="/workspace" />}
         </Route>
         <Route path="/reports" component={Reports} />
+        <Route path="/revenue">
+          {management ? <Revenue /> : <Redirect to="/workspace" />}
+        </Route>
         <Route path="/carriers" component={Carriers} />
         <Route path="/finneas" component={Finneas} />
         <Route path="/settings">

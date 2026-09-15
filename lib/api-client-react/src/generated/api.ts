@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  Broker,
   Campaign,
   CampaignAudienceInput,
   CampaignAudiencePreview,
@@ -46,6 +47,7 @@ import type {
   GetEmployeeDashboardParams,
   GetPipelineSummaryParams,
   GetRenewalReportParams,
+  GetRevenueDashboardParams,
   HealthStatus,
   Identity,
   Lead,
@@ -54,6 +56,7 @@ import type {
   ListEmailsParams,
   ListLeadsParams,
   ListPoliciesParams,
+  ListRevenueTransactionsParams,
   ListSuspensesParams,
   PipelineSummary,
   Policy,
@@ -62,6 +65,9 @@ import type {
   RegenerateSuspensesResult,
   RenewalReport,
   RenewalsSummary,
+  RevenueDashboard,
+  RevenueTransaction,
+  RevenueTransactionInput,
   SendEmailInput,
   StaffRoleInput,
   StaffUser,
@@ -1580,6 +1586,321 @@ export function useGetExecutiveDashboard<TData = Awaited<ReturnType<typeof getEx
 
 
 
+
+export const getGetRevenueDashboardUrl = (params?: GetRevenueDashboardParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/dashboard/revenue?${stringifiedParams}` : `/api/dashboard/revenue`
+}
+
+/**
+ * @summary Management revenue dashboard rollups
+ */
+export const getRevenueDashboard = async (params?: GetRevenueDashboardParams, options?: RequestInit): Promise<RevenueDashboard> => {
+
+  return customFetch<RevenueDashboard>(getGetRevenueDashboardUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRevenueDashboardQueryKey = (params?: GetRevenueDashboardParams,) => {
+    return [
+    `/api/dashboard/revenue`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetRevenueDashboardQueryOptions = <TData = Awaited<ReturnType<typeof getRevenueDashboard>>, TError = ErrorType<Error>>(params?: GetRevenueDashboardParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRevenueDashboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRevenueDashboardQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRevenueDashboard>>> = ({ signal }) => getRevenueDashboard(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRevenueDashboard>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetRevenueDashboardQueryResult = NonNullable<Awaited<ReturnType<typeof getRevenueDashboard>>>
+export type GetRevenueDashboardQueryError = ErrorType<Error>
+
+
+/**
+ * @summary Management revenue dashboard rollups
+ */
+
+export function useGetRevenueDashboard<TData = Awaited<ReturnType<typeof getRevenueDashboard>>, TError = ErrorType<Error>>(
+ params?: GetRevenueDashboardParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRevenueDashboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetRevenueDashboardQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListBrokersUrl = () => {
+
+
+
+
+  return `/api/brokers`
+}
+
+/**
+ * @summary List scoped wholesale brokers
+ */
+export const listBrokers = async ( options?: RequestInit): Promise<Broker[]> => {
+
+  return customFetch<Broker[]>(getListBrokersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListBrokersQueryKey = () => {
+    return [
+    `/api/brokers`
+    ] as const;
+    }
+
+
+export const getListBrokersQueryOptions = <TData = Awaited<ReturnType<typeof listBrokers>>, TError = ErrorType<Error>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBrokers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBrokersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBrokers>>> = ({ signal }) => listBrokers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBrokers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListBrokersQueryResult = NonNullable<Awaited<ReturnType<typeof listBrokers>>>
+export type ListBrokersQueryError = ErrorType<Error>
+
+
+/**
+ * @summary List scoped wholesale brokers
+ */
+
+export function useListBrokers<TData = Awaited<ReturnType<typeof listBrokers>>, TError = ErrorType<Error>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBrokers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListBrokersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListRevenueTransactionsUrl = (params?: ListRevenueTransactionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/revenue-transactions?${stringifiedParams}` : `/api/revenue-transactions`
+}
+
+/**
+ * @summary List scoped revenue ledger entries
+ */
+export const listRevenueTransactions = async (params?: ListRevenueTransactionsParams, options?: RequestInit): Promise<RevenueTransaction[]> => {
+
+  return customFetch<RevenueTransaction[]>(getListRevenueTransactionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRevenueTransactionsQueryKey = (params?: ListRevenueTransactionsParams,) => {
+    return [
+    `/api/revenue-transactions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRevenueTransactionsQueryOptions = <TData = Awaited<ReturnType<typeof listRevenueTransactions>>, TError = ErrorType<Error>>(params?: ListRevenueTransactionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRevenueTransactions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRevenueTransactionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRevenueTransactions>>> = ({ signal }) => listRevenueTransactions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRevenueTransactions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRevenueTransactionsQueryResult = NonNullable<Awaited<ReturnType<typeof listRevenueTransactions>>>
+export type ListRevenueTransactionsQueryError = ErrorType<Error>
+
+
+/**
+ * @summary List scoped revenue ledger entries
+ */
+
+export function useListRevenueTransactions<TData = Awaited<ReturnType<typeof listRevenueTransactions>>, TError = ErrorType<Error>>(
+ params?: ListRevenueTransactionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRevenueTransactions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRevenueTransactionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateRevenueTransactionUrl = () => {
+
+
+
+
+  return `/api/revenue-transactions`
+}
+
+/**
+ * @summary Record a revenue ledger entry
+ */
+export const createRevenueTransaction = async (revenueTransactionInput: RevenueTransactionInput, options?: RequestInit): Promise<RevenueTransaction> => {
+
+  return customFetch<RevenueTransaction>(getCreateRevenueTransactionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(revenueTransactionInput)
+  }
+);}
+
+
+
+
+export const getCreateRevenueTransactionMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRevenueTransaction>>, TError,{data: BodyType<RevenueTransactionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createRevenueTransaction>>, TError,{data: BodyType<RevenueTransactionInput>}, TContext> => {
+
+const mutationKey = ['createRevenueTransaction'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createRevenueTransaction>>, {data: BodyType<RevenueTransactionInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createRevenueTransaction(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateRevenueTransactionMutationResult = NonNullable<Awaited<ReturnType<typeof createRevenueTransaction>>>
+    export type CreateRevenueTransactionMutationBody = BodyType<RevenueTransactionInput>
+    export type CreateRevenueTransactionMutationError = ErrorType<Error>
+
+    /**
+ * @summary Record a revenue ledger entry
+ */
+export const useCreateRevenueTransaction = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRevenueTransaction>>, TError,{data: BodyType<RevenueTransactionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createRevenueTransaction>>,
+        TError,
+        {data: BodyType<RevenueTransactionInput>},
+        TContext
+      > => {
+      return useMutation(getCreateRevenueTransactionMutationOptions(options));
+    }
 
 export const getGetEmployeeDashboardUrl = (params?: GetEmployeeDashboardParams,) => {
   const normalizedParams = new URLSearchParams();

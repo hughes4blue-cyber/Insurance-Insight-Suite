@@ -587,6 +587,8 @@ export interface Policy {
   clientName: string;
   /** @nullable */
   leadId?: number | null;
+  /** @nullable */
+  brokerId?: number | null;
   channel: Channel;
   clientType: ClientType;
   /** @nullable */
@@ -658,6 +660,8 @@ export interface PolicyInput {
   /** @minLength 1 */
   clientName: string;
   leadId?: number;
+  /** @nullable */
+  brokerId?: number | null;
   channel: Channel;
   clientType: ClientType;
   /** @nullable */
@@ -702,6 +706,8 @@ export interface PolicyUpdate {
   /** @minLength 1 */
   clientName?: string;
   leadId?: number;
+  /** @nullable */
+  brokerId?: number | null;
   channel?: Channel;
   clientType?: ClientType;
   /** @nullable */
@@ -786,6 +792,202 @@ export interface CarrierInput {
   underwriterEmail?: string;
   contact?: string;
   agencyCode?: string;
+}
+
+export type RevenueBusinessSideFilter = typeof RevenueBusinessSideFilter[keyof typeof RevenueBusinessSideFilter];
+
+
+export const RevenueBusinessSideFilter = {
+  all: 'all',
+  wholesale: 'wholesale',
+  retail: 'retail',
+} as const;
+
+export type RevenueBusinessSide = typeof RevenueBusinessSide[keyof typeof RevenueBusinessSide];
+
+
+export const RevenueBusinessSide = {
+  wholesale: 'wholesale',
+  retail: 'retail',
+} as const;
+
+export type RevenueTransactionType = typeof RevenueTransactionType[keyof typeof RevenueTransactionType];
+
+
+export const RevenueTransactionType = {
+  agency_revenue_received: 'agency_revenue_received',
+  broker_commission_paid: 'broker_commission_paid',
+  premium_payment: 'premium_payment',
+} as const;
+
+export type RevenueTransactionStatus = typeof RevenueTransactionStatus[keyof typeof RevenueTransactionStatus];
+
+
+export const RevenueTransactionStatus = {
+  scheduled: 'scheduled',
+  received: 'received',
+  paid: 'paid',
+  overdue: 'overdue',
+} as const;
+
+export interface Broker {
+  id: number;
+  companyName: string;
+  normalizedNameKey: string;
+  /** @nullable */
+  owner?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  address?: string | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  postalCode?: string | null;
+  /** @nullable */
+  website?: string | null;
+  /** @nullable */
+  domain?: string | null;
+  /** @nullable */
+  onboardingStatus?: string | null;
+  /** @nullable */
+  commissionRate?: number | null;
+  /** @nullable */
+  tier?: string | null;
+  /** @nullable */
+  achReceived?: boolean | null;
+  /** @nullable */
+  signedContract?: boolean | null;
+  /** @nullable */
+  w9Received?: boolean | null;
+  associatedContacts: string[];
+  associatedDeals: string[];
+  /** @nullable */
+  associatedContactCount?: number | null;
+  /** @nullable */
+  associatedDealCount?: number | null;
+  /** @nullable */
+  openDealCount?: number | null;
+  /** @nullable */
+  openDealValue?: number | null;
+}
+
+export interface RevenueTransaction {
+  id: number;
+  /** @nullable */
+  policyId: number | null;
+  /** @nullable */
+  brokerId: number | null;
+  businessSide: RevenueBusinessSide;
+  type: RevenueTransactionType;
+  amount: number;
+  /**
+     * Calendar date in YYYY-MM-DD format
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  transactionDate: string;
+  /**
+     * Calendar date in YYYY-MM-DD format
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  dueDate: string | null;
+  status: RevenueTransactionStatus;
+  /** @nullable */
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RevenueTransactionInput {
+  /** @nullable */
+  policyId?: number | null;
+  /** @nullable */
+  brokerId?: number | null;
+  businessSide: RevenueBusinessSide;
+  type: RevenueTransactionType;
+  /** @exclusiveMinimum 0 */
+  amount: number;
+  /**
+     * Calendar date in YYYY-MM-DD format
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  transactionDate: string;
+  /**
+     * Calendar date in YYYY-MM-DD format
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  dueDate?: string | null;
+  status: RevenueTransactionStatus;
+  /** @nullable */
+  notes?: string | null;
+}
+
+export interface RevenueMonth {
+  month: string;
+  earnedRevenue: number;
+  expectedRevenue: number;
+}
+
+export interface RevenueSideComparison {
+  side: RevenueBusinessSide;
+  totalPremium: number;
+  expectedRevenue: number;
+  earnedRevenue: number;
+  actualRevenue: number;
+  collectedPremium: number;
+  outstandingPremium: number;
+}
+
+export interface LatePaymentPolicy {
+  id: number;
+  policyNumber: string;
+  clientName: string;
+  amountDue: number;
+  pastDueBalance: number;
+  /** @nullable */
+  dueDate: string | null;
+}
+
+export interface WholesaleBrokerRevenue {
+  brokerId: number;
+  brokerName: string;
+  /** @nullable */
+  onboardingStatus: string | null;
+  /** @nullable */
+  openDealCount: number | null;
+  /** @nullable */
+  openDealValue: number | null;
+  policyCount: number;
+  totalPremium: number;
+  expectedCommission: number;
+  paidCommission: number;
+  outstandingCommission: number;
+}
+
+export interface RevenueDashboard {
+  side: RevenueBusinessSideFilter;
+  totalPremium: number;
+  expectedRevenue: number;
+  earnedRevenue: number;
+  unearnedRevenue: number;
+  actualRevenue: number;
+  collectedPremium: number;
+  outstandingPremium: number;
+  pastDuePremium: number;
+  brokerCommissionExpected: number;
+  brokerCommissionPaid: number;
+  brokerCommissionOutstanding: number;
+  earnedRevenueSeries: RevenueMonth[];
+  businessSideComparison: RevenueSideComparison[];
+  recentLedgerEntries: RevenueTransaction[];
+  latePaymentPolicies: LatePaymentPolicy[];
+  topWholesaleBrokers: WholesaleBrokerRevenue[];
 }
 
 export interface SegmentMetric {
@@ -997,6 +1199,14 @@ clientType?: ClientType;
 status?: PolicyStatus;
 renewalStatus?: RenewalStatus;
 search?: string;
+};
+
+export type GetRevenueDashboardParams = {
+side?: RevenueBusinessSideFilter;
+};
+
+export type ListRevenueTransactionsParams = {
+side?: RevenueBusinessSideFilter;
 };
 
 export type GetEmployeeDashboardParams = {

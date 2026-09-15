@@ -11,18 +11,23 @@ import {
   ListTodo,
   CalendarDays,
   BarChart3,
+  DollarSign,
   Settings,
   ShieldCheck,
   Sparkles,
   LogIn,
   LogOut,
-  Mail
+  Mail,
+  Menu
 } from "lucide-react";
 import { useHealthCheck } from "@workspace/api-client-react";
 import { useClerk, useUser } from "@clerk/react";
 import { useRole, isManagement, isExecutive } from "@/lib/role";
 import { setLiveOverride } from "@/lib/live-mode";
 import affinityLogo from "@/assets/affinity-logo.png";
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -88,7 +93,7 @@ function DemoSidebarFooter() {
   );
 }
 
-export function Sidebar() {
+export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const [location] = useLocation();
   const { data: health } = useHealthCheck();
   const identity = useRole();
@@ -104,6 +109,7 @@ export function Sidebar() {
     { href: "/calendar", label: "Calendar", icon: CalendarDays, access: "all" },
     { href: "/campaigns", label: "Campaigns", icon: Mail, access: "management" },
     { href: "/reports", label: "Reports", icon: BarChart3, access: "all" },
+    { href: "/revenue", label: "Revenue", icon: DollarSign, access: "management" },
     { href: "/carriers", label: "Carriers", icon: Building2, access: "all" },
     { href: "/finneas", label: "Finneas", icon: Sparkles, access: "all" },
     { href: "/settings", label: "Settings", icon: Settings, access: "management" },
@@ -117,7 +123,7 @@ export function Sidebar() {
   });
 
   return (
-    <div className="w-64 bg-sidebar text-sidebar-foreground flex flex-col h-screen border-r border-sidebar-border shrink-0 sticky top-0">
+    <>
       <div className="p-4 border-b border-sidebar-border h-14 flex items-center shrink-0">
         <img src={affinityLogo} alt="Affinity Risk" className="h-7 w-auto object-contain" />
       </div>
@@ -132,6 +138,7 @@ export function Sidebar() {
               <Link 
                 key={item.href} 
                 href={item.href}
+                onClick={onNavigate}
                 className={`relative flex items-center gap-3 px-3 py-2 rounded-md transition-colors text-sm font-medium ${
                   isActive 
                     ? "bg-sidebar-accent text-sidebar-accent-foreground" 
@@ -160,6 +167,35 @@ export function Sidebar() {
           {health?.status === 'ok' ? 'System Online' : 'Connecting...'}
         </div>
       </div>
+    </>
+  );
+}
+
+export function Sidebar() {
+  return (
+    <div className="hidden md:flex w-64 bg-sidebar text-sidebar-foreground flex-col h-screen border-r border-sidebar-border shrink-0 sticky top-0">
+      <SidebarContent />
+    </div>
+  );
+}
+
+export function MobileHeader() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="md:hidden sticky top-0 z-40 flex items-center justify-between p-4 border-b border-border bg-background shrink-0 h-14">
+      <img src={`${basePath}/affinity-logo-navy.png`} alt="Affinity Risk" className="h-6 w-auto object-contain dark:invert" />
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>
+          <Button variant="ghost" size="icon" className="-mr-2">
+            <Menu className="h-5 w-5" />
+            <span className="sr-only">Toggle navigation</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="left" className="p-0 w-64 flex flex-col bg-sidebar text-sidebar-foreground border-sidebar-border">
+          <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+          <SidebarContent onNavigate={() => setOpen(false)} />
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

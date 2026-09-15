@@ -19,6 +19,8 @@ export interface PolicyUpdate {
   /** @minLength 1 */
   clientName?: string;
   leadId?: number;
+  /** @nullable */
+  brokerId?: number | null;
   channel?: Channel;
   clientType?: ClientType;
   /** @nullable */

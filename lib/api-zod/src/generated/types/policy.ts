@@ -18,6 +18,8 @@ export interface Policy {
   clientName: string;
   /** @nullable */
   leadId?: number | null;
+  /** @nullable */
+  brokerId?: number | null;
   channel: Channel;
   clientType: ClientType;
   /** @nullable */

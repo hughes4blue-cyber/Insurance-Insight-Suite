@@ -18,6 +18,8 @@ tags:
     description: Policy document operations
   - name: carriers
     description: Carrier operations
+  - name: brokers
+    description: Wholesale broker operations
   - name: dashboard
     description: Dashboard and analytics operations
   - name: suspenses
@@ -450,6 +452,105 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ExecutiveDashboard"
+  /dashboard/revenue:
+    get:
+      operationId: getRevenueDashboard
+      tags: [dashboard]
+      summary: Management revenue dashboard rollups
+      parameters:
+        - name: side
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/RevenueBusinessSideFilter"
+      responses:
+        "200":
+          description: Revenue dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueDashboard"
+        "403":
+          description: Management access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /brokers:
+    get:
+      operationId: listBrokers
+      tags: [brokers]
+      summary: List scoped wholesale brokers
+      responses:
+        "200":
+          description: Brokers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Broker"
+        "403":
+          description: Management access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /revenue-transactions:
+    get:
+      operationId: listRevenueTransactions
+      tags: [dashboard]
+      summary: List scoped revenue ledger entries
+      parameters:
+        - name: side
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/RevenueBusinessSideFilter"
+      responses:
+        "200":
+          description: Revenue ledger entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RevenueTransaction"
+        "403":
+          description: Management access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: createRevenueTransaction
+      tags: [dashboard]
+      summary: Record a revenue ledger entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevenueTransactionInput"
+      responses:
+        "201":
+          description: Revenue ledger entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueTransaction"
+        "400":
+          description: Invalid transaction or reference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Management access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dashboard/employee:
     get:
       operationId: getEmployeeDashboard
@@ -1926,6 +2027,8 @@ components:
           type: string
         leadId:
           type: ["integer", "null"]
+        brokerId:
+          type: ["integer", "null"]
         channel:
           $ref: "#/components/schemas/Channel"
         clientType:
@@ -2019,6 +2122,8 @@ components:
           minLength: 1
         leadId:
           type: integer
+        brokerId:
+          type: ["integer", "null"]
         channel:
           $ref: "#/components/schemas/Channel"
         clientType:
@@ -2100,6 +2205,8 @@ components:
           minLength: 1
         leadId:
           type: integer
+        brokerId:
+          type: ["integer", "null"]
         channel:
           $ref: "#/components/schemas/Channel"
         clientType:
@@ -2252,6 +2359,295 @@ components:
           type: string
         agencyCode:
           type: string
+
+    RevenueBusinessSideFilter:
+      type: string
+      enum: [all, wholesale, retail]
+
+    RevenueBusinessSide:
+      type: string
+      enum: [wholesale, retail]
+
+    RevenueTransactionType:
+      type: string
+      enum: [agency_revenue_received, broker_commission_paid, premium_payment]
+
+    RevenueTransactionStatus:
+      type: string
+      enum: [scheduled, received, paid, overdue]
+
+    Broker:
+      type: object
+      required:
+        - id
+        - companyName
+        - normalizedNameKey
+        - associatedContacts
+        - associatedDeals
+      properties:
+        id:
+          type: integer
+        companyName:
+          type: string
+        normalizedNameKey:
+          type: string
+        owner:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        postalCode:
+          type: ["string", "null"]
+        website:
+          type: ["string", "null"]
+        domain:
+          type: ["string", "null"]
+        onboardingStatus:
+          type: ["string", "null"]
+        commissionRate:
+          type: ["number", "null"]
+        tier:
+          type: ["string", "null"]
+        achReceived:
+          type: ["boolean", "null"]
+        signedContract:
+          type: ["boolean", "null"]
+        w9Received:
+          type: ["boolean", "null"]
+        associatedContacts:
+          type: array
+          items:
+            type: string
+        associatedDeals:
+          type: array
+          items:
+            type: string
+        associatedContactCount:
+          type: ["integer", "null"]
+        associatedDealCount:
+          type: ["integer", "null"]
+        openDealCount:
+          type: ["integer", "null"]
+        openDealValue:
+          type: ["number", "null"]
+
+    RevenueTransaction:
+      type: object
+      required:
+        - id
+        - policyId
+        - brokerId
+        - businessSide
+        - type
+        - amount
+        - transactionDate
+        - dueDate
+        - status
+        - notes
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        policyId:
+          type: ["integer", "null"]
+        brokerId:
+          type: ["integer", "null"]
+        businessSide:
+          $ref: "#/components/schemas/RevenueBusinessSide"
+        type:
+          $ref: "#/components/schemas/RevenueTransactionType"
+        amount:
+          type: number
+        transactionDate:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: Calendar date in YYYY-MM-DD format
+        dueDate:
+          type: ["string", "null"]
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: Calendar date in YYYY-MM-DD format
+        status:
+          $ref: "#/components/schemas/RevenueTransactionStatus"
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    RevenueTransactionInput:
+      type: object
+      required: [businessSide, type, amount, transactionDate, status]
+      properties:
+        policyId:
+          type: ["integer", "null"]
+        brokerId:
+          type: ["integer", "null"]
+        businessSide:
+          $ref: "#/components/schemas/RevenueBusinessSide"
+        type:
+          $ref: "#/components/schemas/RevenueTransactionType"
+        amount:
+          type: number
+          exclusiveMinimum: 0
+        transactionDate:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: Calendar date in YYYY-MM-DD format
+        dueDate:
+          type: ["string", "null"]
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          description: Calendar date in YYYY-MM-DD format
+        status:
+          $ref: "#/components/schemas/RevenueTransactionStatus"
+        notes:
+          type: ["string", "null"]
+
+    RevenueMonth:
+      type: object
+      required: [month, earnedRevenue, expectedRevenue]
+      properties:
+        month:
+          type: string
+        earnedRevenue:
+          type: number
+        expectedRevenue:
+          type: number
+
+    RevenueSideComparison:
+      type: object
+      required: [side, totalPremium, expectedRevenue, earnedRevenue, actualRevenue, collectedPremium, outstandingPremium]
+      properties:
+        side:
+          $ref: "#/components/schemas/RevenueBusinessSide"
+        totalPremium:
+          type: number
+        expectedRevenue:
+          type: number
+        earnedRevenue:
+          type: number
+        actualRevenue:
+          type: number
+        collectedPremium:
+          type: number
+        outstandingPremium:
+          type: number
+
+    LatePaymentPolicy:
+      type: object
+      required: [id, policyNumber, clientName, amountDue, pastDueBalance, dueDate]
+      properties:
+        id:
+          type: integer
+        policyNumber:
+          type: string
+        clientName:
+          type: string
+        amountDue:
+          type: number
+        pastDueBalance:
+          type: number
+        dueDate:
+          type: ["string", "null"]
+
+    WholesaleBrokerRevenue:
+      type: object
+      required: [brokerId, brokerName, onboardingStatus, openDealCount, openDealValue, policyCount, totalPremium, expectedCommission, paidCommission, outstandingCommission]
+      properties:
+        brokerId:
+          type: integer
+        brokerName:
+          type: string
+        onboardingStatus:
+          type: ["string", "null"]
+        openDealCount:
+          type: ["integer", "null"]
+        openDealValue:
+          type: ["number", "null"]
+        policyCount:
+          type: integer
+        totalPremium:
+          type: number
+        expectedCommission:
+          type: number
+        paidCommission:
+          type: number
+        outstandingCommission:
+          type: number
+
+    RevenueDashboard:
+      type: object
+      required:
+        - side
+        - totalPremium
+        - expectedRevenue
+        - earnedRevenue
+        - unearnedRevenue
+        - actualRevenue
+        - collectedPremium
+        - outstandingPremium
+        - pastDuePremium
+        - brokerCommissionExpected
+        - brokerCommissionPaid
+        - brokerCommissionOutstanding
+        - earnedRevenueSeries
+        - businessSideComparison
+        - recentLedgerEntries
+        - latePaymentPolicies
+        - topWholesaleBrokers
+      properties:
+        side:
+          $ref: "#/components/schemas/RevenueBusinessSideFilter"
+        totalPremium:
+          type: number
+        expectedRevenue:
+          type: number
+        earnedRevenue:
+          type: number
+        unearnedRevenue:
+          type: number
+        actualRevenue:
+          type: number
+        collectedPremium:
+          type: number
+        outstandingPremium:
+          type: number
+        pastDuePremium:
+          type: number
+        brokerCommissionExpected:
+          type: number
+        brokerCommissionPaid:
+          type: number
+        brokerCommissionOutstanding:
+          type: number
+        earnedRevenueSeries:
+          type: array
+          items:
+            $ref: "#/components/schemas/RevenueMonth"
+        businessSideComparison:
+          type: array
+          items:
+            $ref: "#/components/schemas/RevenueSideComparison"
+        recentLedgerEntries:
+          type: array
+          items:
+            $ref: "#/components/schemas/RevenueTransaction"
+        latePaymentPolicies:
+          type: array
+          items:
+            $ref: "#/components/schemas/LatePaymentPolicy"
+        topWholesaleBrokers:
+          type: array
+          items:
+            $ref: "#/components/schemas/WholesaleBrokerRevenue"
 
     SegmentMetric:
       type: object

@@ -5,12 +5,15 @@ import {
   policiesTable,
   documentsTable,
   carriersTable,
+  brokersTable,
+  revenueTransactionsTable,
   suspensesTable,
   settingsTable,
   type InsertLead,
   type InsertPolicy,
   type InsertDocument,
   type InsertCarrier,
+  type InsertBroker,
 } from "@workspace/db";
 import { syncAllSuspenses } from "./suspense-sync";
 
@@ -530,14 +533,78 @@ export async function seedDemoData(): Promise<DemoSeedCounts> {
   // CRITICAL: only ever touch scope="demo" rows. Real (live) client data lives
   // in the same database and must never be deleted or overwritten by a reseed.
   await db.delete(documentsTable).where(eq(documentsTable.scope, "demo"));
+  await db.delete(revenueTransactionsTable).where(eq(revenueTransactionsTable.scope, "demo"));
   await db.delete(suspensesTable).where(eq(suspensesTable.scope, "demo"));
   await db.delete(policiesTable).where(eq(policiesTable.scope, "demo"));
   await db.delete(leadsTable).where(eq(leadsTable.scope, "demo"));
   await db.delete(carriersTable).where(eq(carriersTable.scope, "demo"));
+  await db.delete(brokersTable).where(eq(brokersTable.scope, "demo"));
 
   await db
     .insert(carriersTable)
     .values(CARRIERS.map((c) => ({ ...c, scope: "demo" as const })));
+
+  const demoBrokers: InsertBroker[] = [
+    {
+      scope: "demo",
+      normalizedNameKey: "demo wholesale partners",
+      companyName: "Demo Wholesale Partners",
+      owner: "Demo Account Team",
+      email: null,
+      phone: null,
+      address: null,
+      city: "Demo City",
+      state: "CA",
+      postalCode: null,
+      website: null,
+      domain: null,
+      onboardingStatus: "Complete",
+      commissionRate: 0.1,
+      tier: "Tier 1",
+      achReceived: true,
+      signedContract: true,
+      w9Received: true,
+      associatedContacts: [],
+      associatedDeals: ["Peak Distribution Inc", "TitanTech Manufacturing"],
+      associatedContactCount: 0,
+      associatedDealCount: 2,
+      openDealCount: 1,
+      openDealValue: 125000,
+    },
+    {
+      scope: "demo",
+      normalizedNameKey: "demo regional brokerage",
+      companyName: "Demo Regional Brokerage",
+      owner: "Demo Account Team",
+      email: null,
+      phone: null,
+      address: null,
+      city: "Demo City",
+      state: "WA",
+      postalCode: null,
+      website: null,
+      domain: null,
+      onboardingStatus: "Pending Contract",
+      commissionRate: 0.08,
+      tier: "Tier 2",
+      achReceived: false,
+      signedContract: false,
+      w9Received: false,
+      associatedContacts: [],
+      associatedDeals: ["Evergreen Logistics"],
+      associatedContactCount: 0,
+      associatedDealCount: 1,
+      openDealCount: 1,
+      openDealValue: 74000,
+    },
+  ];
+  const insertedBrokers = await db
+    .insert(brokersTable)
+    .values(demoBrokers)
+    .returning({ id: brokersTable.id, normalizedNameKey: brokersTable.normalizedNameKey });
+  const brokerByKey = new Map(
+    insertedBrokers.map((broker) => [broker.normalizedNameKey, broker.id]),
+  );
 
   const insertedLeads = await db
     .insert(leadsTable)
@@ -547,6 +614,14 @@ export async function seedDemoData(): Promise<DemoSeedCounts> {
   const policyRows: InsertPolicy[] = POLICIES.map(({ leadIndex, ...rest }) => ({
     ...rest,
     scope: "demo" as const,
+    brokerId:
+      rest.channel === "broker"
+        ? brokerByKey.get(
+            rest.clientName === "Evergreen Logistics"
+              ? "demo regional brokerage"
+              : "demo wholesale partners",
+          ) ?? null
+        : null,
     leadId:
       leadIndex != null && insertedLeads[leadIndex]
         ? insertedLeads[leadIndex].id
@@ -561,6 +636,63 @@ export async function seedDemoData(): Promise<DemoSeedCounts> {
   const policyIdByNumber = new Map(
     insertedPolicies.map((p) => [p.policyNumber, p.id]),
   );
+
+  const demoToday = dateFromToday(0);
+  const ledgerRows = insertedPolicies.flatMap((policy) => {
+    const seed = POLICIES.find((item) => item.policyNumber === policy.policyNumber);
+    if (!seed) return [];
+    const brokerId =
+      seed.channel === "broker"
+        ? seed.clientName === "Evergreen Logistics"
+          ? brokerByKey.get("demo regional brokerage") ?? null
+          : brokerByKey.get("demo wholesale partners") ?? null
+        : null;
+    const premium = seed.annualPremium ?? 0;
+    const commission = seed.agencyCommissionAmount ?? premium * (seed.agencyCommissionPercent ?? 0) / 100;
+    return [
+      {
+        scope: "demo" as const,
+        policyId: policy.id,
+        brokerId,
+        businessSide: seed.channel === "broker" ? "wholesale" : "retail",
+        type: "premium_payment",
+        amount: Math.min(seed.premiumCollected ?? 0, premium),
+        transactionDate: demoToday,
+        dueDate: dateFromToday(-15),
+        status: "received",
+        notes: "Demo payment receipt",
+      },
+      {
+        scope: "demo" as const,
+        policyId: policy.id,
+        brokerId,
+        businessSide: seed.channel === "broker" ? "wholesale" : "retail",
+        type: "agency_revenue_received",
+        amount: commission * 0.55,
+        transactionDate: demoToday,
+        dueDate: dateFromToday(-5),
+        status: "received",
+        notes: "Demo agency revenue receipt",
+      },
+      ...(seed.channel === "broker"
+        ? [
+            {
+              scope: "demo" as const,
+              policyId: policy.id,
+              brokerId,
+              businessSide: "wholesale" as const,
+              type: "broker_commission_paid",
+              amount: commission * (seed.clientName === "Evergreen Logistics" ? 0.08 : 0.1),
+              transactionDate: demoToday,
+              dueDate: dateFromToday(15),
+              status: "scheduled" as const,
+              notes: "Demo broker commission",
+            },
+          ]
+        : []),
+    ];
+  });
+  if (ledgerRows.length) await db.insert(revenueTransactionsTable).values(ledgerRows);
 
   const documentRows: InsertDocument[] = DOCUMENTS.flatMap(
     ({ policyNumber, ...doc }) => {

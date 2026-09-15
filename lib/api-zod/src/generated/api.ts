@@ -350,6 +350,7 @@ export const ListPoliciesResponseItem = zod.object({
   "type": zod.string(),
   "clientName": zod.string(),
   "leadId": zod.number().nullish(),
+  "brokerId": zod.number().nullish(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "classCode": zod.string().nullish(),
@@ -401,6 +402,7 @@ export const CreatePolicyBody = zod.object({
   "type": zod.string().min(1),
   "clientName": zod.string().min(1),
   "leadId": zod.number().optional(),
+  "brokerId": zod.number().nullish(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "classCode": zod.string().nullish(),
@@ -442,6 +444,7 @@ export const CreatePolicyResponse = zod.object({
   "type": zod.string(),
   "clientName": zod.string(),
   "leadId": zod.number().nullish(),
+  "brokerId": zod.number().nullish(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "classCode": zod.string().nullish(),
@@ -492,6 +495,7 @@ export const GetPolicyResponse = zod.object({
   "type": zod.string(),
   "clientName": zod.string(),
   "leadId": zod.number().nullish(),
+  "brokerId": zod.number().nullish(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "classCode": zod.string().nullish(),
@@ -546,6 +550,7 @@ export const UpdatePolicyBody = zod.object({
   "type": zod.string().min(1).optional(),
   "clientName": zod.string().min(1).optional(),
   "leadId": zod.number().optional(),
+  "brokerId": zod.number().nullish(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']).optional(),
   "clientType": zod.enum(['transportation', 'traditional_commercial']).optional(),
   "classCode": zod.string().nullish(),
@@ -587,6 +592,7 @@ export const UpdatePolicyResponse = zod.object({
   "type": zod.string(),
   "clientName": zod.string(),
   "leadId": zod.number().nullish(),
+  "brokerId": zod.number().nullish(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "classCode": zod.string().nullish(),
@@ -770,6 +776,182 @@ export const GetExecutiveDashboardResponse = zod.object({
   "wonLeads": zod.number(),
   "insuredCount": zod.number().optional()
 }))
+})
+
+
+/**
+ * @summary Management revenue dashboard rollups
+ */
+export const GetRevenueDashboardQueryParams = zod.object({
+  "side": zod.enum(['all', 'wholesale', 'retail']).optional()
+})
+
+export const getRevenueDashboardResponseRecentLedgerEntriesItemTransactionDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getRevenueDashboardResponseRecentLedgerEntriesItemDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetRevenueDashboardResponse = zod.object({
+  "side": zod.enum(['all', 'wholesale', 'retail']),
+  "totalPremium": zod.number(),
+  "expectedRevenue": zod.number(),
+  "earnedRevenue": zod.number(),
+  "unearnedRevenue": zod.number(),
+  "actualRevenue": zod.number(),
+  "collectedPremium": zod.number(),
+  "outstandingPremium": zod.number(),
+  "pastDuePremium": zod.number(),
+  "brokerCommissionExpected": zod.number(),
+  "brokerCommissionPaid": zod.number(),
+  "brokerCommissionOutstanding": zod.number(),
+  "earnedRevenueSeries": zod.array(zod.object({
+  "month": zod.string(),
+  "earnedRevenue": zod.number(),
+  "expectedRevenue": zod.number()
+})),
+  "businessSideComparison": zod.array(zod.object({
+  "side": zod.enum(['wholesale', 'retail']),
+  "totalPremium": zod.number(),
+  "expectedRevenue": zod.number(),
+  "earnedRevenue": zod.number(),
+  "actualRevenue": zod.number(),
+  "collectedPremium": zod.number(),
+  "outstandingPremium": zod.number()
+})),
+  "recentLedgerEntries": zod.array(zod.object({
+  "id": zod.number(),
+  "policyId": zod.number().nullable(),
+  "brokerId": zod.number().nullable(),
+  "businessSide": zod.enum(['wholesale', 'retail']),
+  "type": zod.enum(['agency_revenue_received', 'broker_commission_paid', 'premium_payment']),
+  "amount": zod.number(),
+  "transactionDate": zod.string().regex(getRevenueDashboardResponseRecentLedgerEntriesItemTransactionDateRegExp).describe('Calendar date in YYYY-MM-DD format'),
+  "dueDate": zod.string().regex(getRevenueDashboardResponseRecentLedgerEntriesItemDueDateRegExp).nullable().describe('Calendar date in YYYY-MM-DD format'),
+  "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']),
+  "notes": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})),
+  "latePaymentPolicies": zod.array(zod.object({
+  "id": zod.number(),
+  "policyNumber": zod.string(),
+  "clientName": zod.string(),
+  "amountDue": zod.number(),
+  "pastDueBalance": zod.number(),
+  "dueDate": zod.string().nullable()
+})),
+  "topWholesaleBrokers": zod.array(zod.object({
+  "brokerId": zod.number(),
+  "brokerName": zod.string(),
+  "onboardingStatus": zod.string().nullable(),
+  "openDealCount": zod.number().nullable(),
+  "openDealValue": zod.number().nullable(),
+  "policyCount": zod.number(),
+  "totalPremium": zod.number(),
+  "expectedCommission": zod.number(),
+  "paidCommission": zod.number(),
+  "outstandingCommission": zod.number()
+}))
+})
+
+
+/**
+ * @summary List scoped wholesale brokers
+ */
+export const ListBrokersResponseItem = zod.object({
+  "id": zod.number(),
+  "companyName": zod.string(),
+  "normalizedNameKey": zod.string(),
+  "owner": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "phone": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "postalCode": zod.string().nullish(),
+  "website": zod.string().nullish(),
+  "domain": zod.string().nullish(),
+  "onboardingStatus": zod.string().nullish(),
+  "commissionRate": zod.number().nullish(),
+  "tier": zod.string().nullish(),
+  "achReceived": zod.boolean().nullish(),
+  "signedContract": zod.boolean().nullish(),
+  "w9Received": zod.boolean().nullish(),
+  "associatedContacts": zod.array(zod.string()),
+  "associatedDeals": zod.array(zod.string()),
+  "associatedContactCount": zod.number().nullish(),
+  "associatedDealCount": zod.number().nullish(),
+  "openDealCount": zod.number().nullish(),
+  "openDealValue": zod.number().nullish()
+})
+export const ListBrokersResponse = zod.array(ListBrokersResponseItem)
+
+
+/**
+ * @summary List scoped revenue ledger entries
+ */
+export const ListRevenueTransactionsQueryParams = zod.object({
+  "side": zod.enum(['all', 'wholesale', 'retail']).optional()
+})
+
+export const listRevenueTransactionsResponseTransactionDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listRevenueTransactionsResponseDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const ListRevenueTransactionsResponseItem = zod.object({
+  "id": zod.number(),
+  "policyId": zod.number().nullable(),
+  "brokerId": zod.number().nullable(),
+  "businessSide": zod.enum(['wholesale', 'retail']),
+  "type": zod.enum(['agency_revenue_received', 'broker_commission_paid', 'premium_payment']),
+  "amount": zod.number(),
+  "transactionDate": zod.string().regex(listRevenueTransactionsResponseTransactionDateRegExp).describe('Calendar date in YYYY-MM-DD format'),
+  "dueDate": zod.string().regex(listRevenueTransactionsResponseDueDateRegExp).nullable().describe('Calendar date in YYYY-MM-DD format'),
+  "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']),
+  "notes": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListRevenueTransactionsResponse = zod.array(ListRevenueTransactionsResponseItem)
+
+
+/**
+ * @summary Record a revenue ledger entry
+ */
+export const createRevenueTransactionBodyAmountExclusiveMin = 0;
+
+export const createRevenueTransactionBodyTransactionDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createRevenueTransactionBodyDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const CreateRevenueTransactionBody = zod.object({
+  "policyId": zod.number().nullish(),
+  "brokerId": zod.number().nullish(),
+  "businessSide": zod.enum(['wholesale', 'retail']),
+  "type": zod.enum(['agency_revenue_received', 'broker_commission_paid', 'premium_payment']),
+  "amount": zod.number().gt(createRevenueTransactionBodyAmountExclusiveMin),
+  "transactionDate": zod.string().regex(createRevenueTransactionBodyTransactionDateRegExp).describe('Calendar date in YYYY-MM-DD format'),
+  "dueDate": zod.string().regex(createRevenueTransactionBodyDueDateRegExp).nullish().describe('Calendar date in YYYY-MM-DD format'),
+  "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']),
+  "notes": zod.string().nullish()
+})
+
+export const createRevenueTransactionResponseTransactionDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createRevenueTransactionResponseDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const CreateRevenueTransactionResponse = zod.object({
+  "id": zod.number(),
+  "policyId": zod.number().nullable(),
+  "brokerId": zod.number().nullable(),
+  "businessSide": zod.enum(['wholesale', 'retail']),
+  "type": zod.enum(['agency_revenue_received', 'broker_commission_paid', 'premium_payment']),
+  "amount": zod.number(),
+  "transactionDate": zod.string().regex(createRevenueTransactionResponseTransactionDateRegExp).describe('Calendar date in YYYY-MM-DD format'),
+  "dueDate": zod.string().regex(createRevenueTransactionResponseDueDateRegExp).nullable().describe('Calendar date in YYYY-MM-DD format'),
+  "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']),
+  "notes": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
 })
 
 
@@ -1540,6 +1722,7 @@ export const ListPortalPoliciesResponseItem = zod.object({
   "type": zod.string(),
   "clientName": zod.string(),
   "leadId": zod.number().nullish(),
+  "brokerId": zod.number().nullish(),
   "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
   "clientType": zod.enum(['transportation', 'traditional_commercial']),
   "classCode": zod.string().nullish(),

@@ -8,6 +8,7 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 import { leadsTable } from "./leads";
+import { brokersTable } from "./brokers";
 
 export const policiesTable = pgTable("policies", {
   id: serial("id").primaryKey(),
@@ -16,6 +17,9 @@ export const policiesTable = pgTable("policies", {
   type: text("type").notNull(),
   clientName: text("client_name").notNull(),
   leadId: integer("lead_id").references(() => leadsTable.id, {
+    onDelete: "set null",
+  }),
+  brokerId: integer("broker_id").references(() => brokersTable.id, {
     onDelete: "set null",
   }),
   channel: text("channel").notNull(),

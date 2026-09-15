@@ -2,6 +2,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { seedIfEmpty } from "./lib/demo-seed";
 import { startCampaignScheduler } from "./lib/campaigns";
+import { importLiveHubSpotBrokers } from "./lib/broker-import";
 
 const rawPort = process.env["PORT"];
 
@@ -35,4 +36,8 @@ app.listen(port, (err) => {
     .catch((err) => {
       logger.error({ err }, "Failed to seed demo data on startup");
     });
+
+  importLiveHubSpotBrokers().catch((err) => {
+    logger.error({ err }, "Failed to import live broker data");
+  });
 });

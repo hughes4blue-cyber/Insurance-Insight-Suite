@@ -15,6 +15,7 @@ import portalRouter from "./portal";
 import accessRouter from "./access";
 import storageRouter from "./storage";
 import campaignsRouter from "./campaigns";
+import revenueRouter from "./revenue";
 import { machineIngestGuard } from "../middlewares/auth";
 import { attachIdentity } from "../lib/access";
 
@@ -49,6 +50,7 @@ router.use(leadsRouter);
 router.use(policiesRouter);
 router.use(carriersRouter);
 router.use(dashboardRouter);
+router.use(revenueRouter);
 router.use(suspensesRouter);
 router.use(settingsRouter);
 router.use(emailsRouter);

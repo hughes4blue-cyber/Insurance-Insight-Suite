@@ -3,6 +3,8 @@ export * from "./policies";
 export * from "./documents";
 export * from "./customer-links";
 export * from "./carriers";
+export * from "./brokers";
+export * from "./revenue-transactions";
 export * from "./suspenses";
 export * from "./settings";
 export * from "./emails";
