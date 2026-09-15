@@ -50,27 +50,30 @@ export default function ExecutiveDashboard() {
           <p className="text-muted-foreground mt-2">Agency-wide rollups and segment breakdown.</p>
         </div>
 
-        <div className="flex flex-wrap gap-2 rounded-lg border bg-card p-2">
-          {(
-            [
-              ["all", "All — Corporate View"],
-              ["wholesale", "Broker — Affinity Wholesale"],
-              ["retail", "Retail — Apex"],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setSide(value)}
-              className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-                side === value
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="rounded-lg border-2 border-primary/25 bg-card p-3">
+          <p className="mb-2 text-sm font-semibold">Choose dashboard view</p>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["all", "All — Corporate View"],
+                ["wholesale", "Broker — Affinity Wholesale"],
+                ["retail", "Retail — Apex"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setSide(value)}
+                className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+                  side === value
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

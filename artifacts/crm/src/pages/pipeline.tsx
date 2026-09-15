@@ -1,25 +1,34 @@
-import { useGetPipelineSummary, useListLeads } from "@workspace/api-client-react";
+import {
+  useListLeads,
+  type RevenueBusinessSideFilter,
+} from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { PIPELINE_STAGE_LABELS, CHANNEL_LABELS } from "@/lib/constants";
+import { PIPELINE_STAGE_LABELS } from "@/lib/constants";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
 import { Link } from "wouter";
 
 export default function Pipeline() {
-  const [channel, setChannel] = useState<string>("all");
+  const [view, setView] = useState<RevenueBusinessSideFilter>("all");
   const [clientType, setClientType] = useState<string>("all");
 
   const queryParams = {
-    ...(channel !== "all" && { channel: channel as any }),
     ...(clientType !== "all" && { clientType: clientType as any }),
   };
 
-  const { data: summary, isLoading: loadingSummary, error: summaryError } = useGetPipelineSummary(queryParams);
   const { data: leads, isLoading: loadingLeads } = useListLeads(queryParams);
+  const visibleLeads =
+    leads?.filter(
+      (lead) =>
+        view === "all" ||
+        (view === "wholesale"
+          ? lead.channel === "broker"
+          : lead.channel !== "broker"),
+    ) ?? [];
 
-  if (loadingSummary || loadingLeads) {
+  if (loadingLeads) {
     return (
       <div className="flex-1 p-8 flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -27,7 +36,7 @@ export default function Pipeline() {
     );
   }
 
-  if (summaryError || !summary) {
+  if (!leads) {
     return (
       <div className="flex-1 p-8 text-destructive">
         Failed to load pipeline data.
@@ -42,23 +51,13 @@ export default function Pipeline() {
 
   return (
     <div className="flex-1 flex flex-col h-full bg-muted/20">
-      <div className="p-8 pb-4 shrink-0 flex justify-between items-end">
+      <div className="p-8 pb-4 shrink-0 space-y-4">
+        <div className="flex flex-wrap justify-between items-end gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Sales Pipeline</h1>
           <p className="text-muted-foreground mt-2">Manage your deals across stages.</p>
         </div>
         <div className="flex gap-4">
-          <Select value={channel} onValueChange={setChannel}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="All Channels" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Channels</SelectItem>
-              {Object.entries(CHANNEL_LABELS).map(([val, label]) => (
-                <SelectItem key={val} value={val}>{label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
           <Select value={clientType} onValueChange={setClientType}>
             <SelectTrigger className="w-[200px]">
               <SelectValue placeholder="All Client Types" />
@@ -70,13 +69,45 @@ export default function Pipeline() {
             </SelectContent>
           </Select>
         </div>
+        </div>
+        <div className="rounded-lg border-2 border-primary/25 bg-card p-3">
+          <p className="mb-2 text-sm font-semibold">Choose pipeline view</p>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["all", "All — Corporate Pipeline"],
+                ["wholesale", "Broker — Affinity Wholesale"],
+                ["retail", "Retail — Apex"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setView(value)}
+                className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+                  view === value
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="flex-1 overflow-x-auto p-8 pt-4">
         <div className="flex gap-4 min-w-max h-full pb-4">
           {stagesInOrder.map(stage => {
-            const stageData = summary.stages.find(s => s.stage === stage) || { count: 0, value: 0 };
-            const stageLeads = leads?.filter(l => l.stage === stage) || [];
+            const stageLeads = visibleLeads.filter(l => l.stage === stage);
+            const stageData = {
+              count: stageLeads.length,
+              value: stageLeads.reduce(
+                (total, lead) => total + (lead.estimatedPremium ?? 0),
+                0,
+              ),
+            };
             
             return (
               <div key={stage} className="w-80 shrink-0 flex flex-col">
