@@ -899,6 +899,12 @@ export interface RevenueTransaction {
   status: RevenueTransactionStatus;
   /** @nullable */
   notes: string | null;
+  /** @nullable */
+  source?: string | null;
+  /** @nullable */
+  sourceRecordId?: string | null;
+  /** @nullable */
+  importedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -926,6 +932,112 @@ export interface RevenueTransactionInput {
   status: RevenueTransactionStatus;
   /** @nullable */
   notes?: string | null;
+}
+
+export interface RevenueSource {
+  /** @nullable */
+  source: string | null;
+  /** @nullable */
+  lastImportedAt: string | null;
+}
+
+export interface RevenueSourceInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     * @pattern .*\S.*
+     */
+  source: string;
+}
+
+export type RevenuePolicyImportRecordRecordKind = typeof RevenuePolicyImportRecordRecordKind[keyof typeof RevenuePolicyImportRecordRecordKind];
+
+
+export const RevenuePolicyImportRecordRecordKind = {
+  policy: 'policy',
+} as const;
+
+export interface RevenuePolicyImportRecord {
+  recordKind: RevenuePolicyImportRecordRecordKind;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  sourceRecordId: string;
+  policyNumber: string;
+  clientName: string;
+  policyType: string;
+  channel: Channel;
+  clientType: ClientType;
+  policyStatus?: PolicyStatus;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  effectiveDate?: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  expirationDate?: string;
+  carrier?: string;
+  agent?: string;
+  annualPremium?: number;
+  agencyCommissionAmount?: number;
+  agencyCommissionPercent?: number;
+  premiumCollected?: number;
+  balance?: number;
+  pastDueBalance?: number;
+}
+
+export type RevenueFinancialImportRecordRecordKind = typeof RevenueFinancialImportRecordRecordKind[keyof typeof RevenueFinancialImportRecordRecordKind];
+
+
+export const RevenueFinancialImportRecordRecordKind = {
+  premium_payment: 'premium_payment',
+  agency_revenue_received: 'agency_revenue_received',
+  broker_commission_paid: 'broker_commission_paid',
+} as const;
+
+export interface RevenueFinancialImportRecord {
+  recordKind: RevenueFinancialImportRecordRecordKind;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  sourceRecordId: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  policySourceRecordId: string;
+  brokerCompanyName?: string;
+  amount: number;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  transactionDate: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  dueDate?: string;
+  status?: RevenueTransactionStatus;
+  notes?: string;
+}
+
+export type RevenueImportRecord = RevenuePolicyImportRecord | RevenueFinancialImportRecord;
+
+export interface RevenueImportInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     * @pattern .*\S.*
+     */
+  source: string;
+  /**
+     * @minItems 1
+     * @maxItems 5000
+     */
+  records: RevenueImportRecord[];
+}
+
+export interface RevenueImportResult {
+  source: string;
+  policiesCreated: number;
+  policiesUpdated: number;
+  transactionsCreated: number;
+  transactionsUpdated: number;
+  importedAt: string;
 }
 
 export interface RevenueMonth {
@@ -1241,4 +1353,3 @@ export type ListEmailsParams = {
 policyId?: number;
 suspenseId?: number;
 };
-

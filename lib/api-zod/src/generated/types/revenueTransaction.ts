@@ -32,6 +32,12 @@ export interface RevenueTransaction {
   status: RevenueTransactionStatus;
   /** @nullable */
   notes: string | null;
+  /** @nullable */
+  source?: string | null;
+  /** @nullable */
+  sourceRecordId?: string | null;
+  /** @nullable */
+  importedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

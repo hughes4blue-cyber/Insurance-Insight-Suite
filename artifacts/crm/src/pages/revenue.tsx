@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetRevenueDashboard,
   useListBrokers,
+  useGetRevenueSource,
   RevenueBusinessSideFilter,
   getGetRevenueDashboardQueryKey,
   getListBrokersQueryKey
@@ -21,6 +22,7 @@ import { formatCurrency } from "@/lib/utils";
 import { RecordTransactionDialog } from "@/components/revenue/record-transaction-dialog";
 import { BrokerDirectory } from "@/components/revenue/broker-directory";
 import { LedgerEntries } from "@/components/revenue/ledger-entries";
+import { ImportRevenueDialog } from "@/components/revenue/import-revenue-dialog";
 import { Button } from "@/components/ui/button";
 
 const CHART_COLORS = {
@@ -30,9 +32,6 @@ const CHART_COLORS = {
   red: "#A60808",
   pink: "#ec4899",
 };
-
-const DATA_SOURCES: string[] = ["App DB"];
-
 const INTERVAL_OPTIONS = [
   { label: "Every 5 min", ms: 5 * 60 * 1000 },
   { label: "Every 15 min", ms: 15 * 60 * 1000 },
@@ -125,6 +124,7 @@ export default function RevenueDashboardPage() {
   );
 
   const { data: brokers, isLoading: isBrokersLoading, isFetching: isBrokersFetching } = useListBrokers();
+  const { data: revenueSource } = useGetRevenueSource();
 
   const loading = isDashboardLoading || isDashboardFetching;
   
@@ -173,24 +173,26 @@ export default function RevenueDashboardPage() {
           <div className="pt-2">
             <h1 className="font-bold text-[32px]">Revenue Dashboard</h1>
             <p className="text-muted-foreground mt-1.5 text-[14px]">Financial performance, commissions, and collections</p>
-            {DATA_SOURCES.length > 0 && (
+            {revenueSource?.source && (
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                <span className="text-[12px] text-muted-foreground shrink-0">Data Sources:</span>
-                {DATA_SOURCES.map((source) => (
-                  <span
-                    key={source}
-                    className="text-[12px] font-bold rounded px-2 py-0.5 truncate print:!bg-[rgb(229,231,235)] print:!text-[rgb(75,85,99)]"
-                    title={source}
-                    style={{
-                      maxWidth: "20ch",
-                      backgroundColor: isDark ? "rgba(255,255,255,0.1)" : "rgb(229, 231, 235)",
-                      color: isDark ? "#c8c9cc" : "rgb(75, 85, 99)",
-                    }}
-                  >
-                    {source}
-                  </span>
-                ))}
+                <span className="text-[12px] text-muted-foreground shrink-0">Authoritative source:</span>
+                <span
+                  className="text-[12px] font-bold rounded px-2 py-0.5 truncate print:!bg-[rgb(229,231,235)] print:!text-[rgb(75,85,99)]"
+                  title={revenueSource.source}
+                  style={{
+                    maxWidth: "30ch",
+                    backgroundColor: isDark ? "rgba(255,255,255,0.1)" : "rgb(229, 231, 235)",
+                    color: isDark ? "#c8c9cc" : "rgb(75, 85, 99)",
+                  }}
+                >
+                  {revenueSource.source}
+                </span>
               </div>
+            )}
+            {revenueSource?.lastImportedAt && (
+              <p className="text-[12px] text-muted-foreground mt-2">
+                Last source import: {new Date(revenueSource.lastImportedAt).toLocaleString()}
+              </p>
             )}
             {lastRefreshed && <p className="text-[12px] text-muted-foreground mt-2">Last refresh: {lastRefreshed}</p>}
           </div>
@@ -199,6 +201,7 @@ export default function RevenueDashboardPage() {
             <RecordTransactionDialog>
               <Button>Record Transaction</Button>
             </RecordTransactionDialog>
+            <ImportRevenueDialog configuredSource={revenueSource?.source ?? null} />
 
             <div className="relative" ref={dropdownRef}>
               <div

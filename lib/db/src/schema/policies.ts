@@ -6,6 +6,7 @@ import {
   doublePrecision,
   boolean,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { leadsTable } from "./leads";
 import { brokersTable } from "./brokers";
@@ -55,10 +56,19 @@ export const policiesTable = pgTable("policies", {
   renewalNotes: text("renewal_notes"),
   atRisk: boolean("at_risk").notNull().default(false),
   notes: text("notes"),
+  source: text("source"),
+  sourceRecordId: text("source_record_id"),
+  importedAt: timestamp("imported_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
-});
+}, (t) => [
+  uniqueIndex("policies_scope_source_record_unique").on(
+    t.scope,
+    t.source,
+    t.sourceRecordId,
+  ),
+]);
 
 export type Policy = typeof policiesTable.$inferSelect;
 export type InsertPolicy = typeof policiesTable.$inferInsert;

@@ -13,6 +13,7 @@ export const settingsTable = pgTable(
     scope: text("scope").notNull().default("demo"),
     redDays: integer("red_days").notNull().default(3),
     yellowDays: integer("yellow_days").notNull().default(10),
+    financialSource: text("financial_source"),
   },
   (t) => [uniqueIndex("settings_scope_unique").on(t.scope)],
 );

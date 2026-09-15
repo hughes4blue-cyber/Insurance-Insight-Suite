@@ -67,6 +67,10 @@ import type {
   RenewalReport,
   RenewalsSummary,
   RevenueDashboard,
+  RevenueImportInput,
+  RevenueImportResult,
+  RevenueSource,
+  RevenueSourceInput,
   RevenueTransaction,
   RevenueTransactionInput,
   SendEmailInput,
@@ -247,13 +251,6 @@ export function useGetDemoStatus<TData = Awaited<ReturnType<typeof getDemoStatus
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-
-
-
-
-
-
 export const getResetDemoDataUrl = () => {
 
 
@@ -395,13 +392,6 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-
-
-
-
-
-
 export const getListLeadsUrl = (params?: ListLeadsParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -1908,6 +1898,223 @@ export const useCreateRevenueTransaction = <TError = ErrorType<Error>,
         TContext
       > => {
       return useMutation(getCreateRevenueTransactionMutationOptions(options));
+    }
+
+export const getGetRevenueSourceUrl = () => {
+
+
+
+
+  return `/api/revenue-source`
+}
+
+/**
+ * @summary Get the authoritative financial source for the current scope
+ */
+export const getRevenueSource = async ( options?: RequestInit): Promise<RevenueSource> => {
+
+  return customFetch<RevenueSource>(getGetRevenueSourceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRevenueSourceQueryKey = () => {
+    return [
+    `/api/revenue-source`
+    ] as const;
+    }
+
+
+export const getGetRevenueSourceQueryOptions = <TData = Awaited<ReturnType<typeof getRevenueSource>>, TError = ErrorType<Error>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRevenueSource>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRevenueSourceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRevenueSource>>> = ({ signal }) => getRevenueSource({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRevenueSource>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetRevenueSourceQueryResult = NonNullable<Awaited<ReturnType<typeof getRevenueSource>>>
+export type GetRevenueSourceQueryError = ErrorType<Error>
+
+
+/**
+ * @summary Get the authoritative financial source for the current scope
+ */
+
+export function useGetRevenueSource<TData = Awaited<ReturnType<typeof getRevenueSource>>, TError = ErrorType<Error>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getRevenueSource>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetRevenueSourceQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateRevenueSourceUrl = () => {
+
+
+
+
+  return `/api/revenue-source`
+}
+
+/**
+ * @summary Confirm the authoritative financial source for the current scope
+ */
+export const updateRevenueSource = async (revenueSourceInput: RevenueSourceInput, options?: RequestInit): Promise<RevenueSource> => {
+
+  return customFetch<RevenueSource>(getUpdateRevenueSourceUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(revenueSourceInput)
+  }
+);}
+
+
+
+
+export const getUpdateRevenueSourceMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRevenueSource>>, TError,{data: BodyType<RevenueSourceInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateRevenueSource>>, TError,{data: BodyType<RevenueSourceInput>}, TContext> => {
+
+const mutationKey = ['updateRevenueSource'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateRevenueSource>>, {data: BodyType<RevenueSourceInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateRevenueSource(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateRevenueSourceMutationResult = NonNullable<Awaited<ReturnType<typeof updateRevenueSource>>>
+    export type UpdateRevenueSourceMutationBody = BodyType<RevenueSourceInput>
+    export type UpdateRevenueSourceMutationError = ErrorType<Error>
+
+    /**
+ * @summary Confirm the authoritative financial source for the current scope
+ */
+export const useUpdateRevenueSource = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRevenueSource>>, TError,{data: BodyType<RevenueSourceInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateRevenueSource>>,
+        TError,
+        {data: BodyType<RevenueSourceInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateRevenueSourceMutationOptions(options));
+    }
+
+export const getImportRevenueDataUrl = () => {
+
+
+
+
+  return `/api/revenue-imports`
+}
+
+/**
+ * @summary Idempotently import policy and financial records from the confirmed source
+ */
+export const importRevenueData = async (revenueImportInput: RevenueImportInput, options?: RequestInit): Promise<RevenueImportResult> => {
+
+  return customFetch<RevenueImportResult>(getImportRevenueDataUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(revenueImportInput)
+  }
+);}
+
+
+
+
+export const getImportRevenueDataMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importRevenueData>>, TError,{data: BodyType<RevenueImportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importRevenueData>>, TError,{data: BodyType<RevenueImportInput>}, TContext> => {
+
+const mutationKey = ['importRevenueData'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importRevenueData>>, {data: BodyType<RevenueImportInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  importRevenueData(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportRevenueDataMutationResult = NonNullable<Awaited<ReturnType<typeof importRevenueData>>>
+    export type ImportRevenueDataMutationBody = BodyType<RevenueImportInput>
+    export type ImportRevenueDataMutationError = ErrorType<Error>
+
+    /**
+ * @summary Idempotently import policy and financial records from the confirmed source
+ */
+export const useImportRevenueData = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importRevenueData>>, TError,{data: BodyType<RevenueImportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof importRevenueData>>,
+        TError,
+        {data: BodyType<RevenueImportInput>},
+        TContext
+      > => {
+      return useMutation(getImportRevenueDataMutationOptions(options));
     }
 
 export const getGetEmployeeDashboardUrl = (params?: GetEmployeeDashboardParams,) => {

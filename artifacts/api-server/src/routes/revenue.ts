@@ -1,11 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq } from "drizzle-orm";
-import {
-  db,
-  brokersTable,
-  policiesTable,
-  revenueTransactionsTable,
-} from "@workspace/db";
+import { db, brokersTable, policiesTable, revenueTransactionsTable } from "@workspace/db";
 import {
   CreateRevenueTransactionBody,
   CreateRevenueTransactionResponse,
@@ -19,7 +14,6 @@ import { dataScope, requireManagement } from "../lib/access";
 import {
   actualAgencyRevenue,
   appliesToSide,
-  earnedFraction,
   expectedAgencyRevenue,
   expectedBrokerCommission,
   isActiveForRevenue,
@@ -31,9 +25,9 @@ import {
   policyDates,
   sideForPolicy,
 } from "../lib/revenue-accounting";
+import revenueImportsRouter from "./revenue-imports";
 
 const router: IRouter = Router();
-
 type PolicyRow = typeof policiesTable.$inferSelect;
 type LedgerRow = typeof revenueTransactionsTable.$inferSelect;
 type BrokerRow = typeof brokersTable.$inferSelect;
@@ -45,15 +39,12 @@ const asUtcDate = (value: string): Date => new Date(`${value}T00:00:00Z`);
 const parseCalendarDate = (value: string): Date | null => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const parsed = asUtcDate(value);
-  if (
-    Number.isNaN(parsed.getTime()) ||
-    parsed.toISOString().slice(0, 10) !== value
-  ) {
-    return null;
-  }
-  return parsed;
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+    ? parsed
+    : null;
 };
 const formatMonth = (date: Date): string => date.toISOString().slice(0, 7);
+
 function serializeLedger(row: LedgerRow) {
   return {
     id: row.id,
@@ -66,6 +57,9 @@ function serializeLedger(row: LedgerRow) {
     dueDate: row.dueDate,
     status: row.status,
     notes: row.notes,
+    source: row.source,
+    sourceRecordId: row.sourceRecordId,
+    importedAt: row.importedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -92,7 +86,9 @@ router.get("/revenue-transactions", requireManagement, async (req, res): Promise
     .from(revenueTransactionsTable)
     .where(eq(revenueTransactionsTable.scope, dataScope(req.identity)))
     .orderBy(desc(revenueTransactionsTable.transactionDate), desc(revenueTransactionsTable.createdAt));
-  const filtered = rows.filter((row) => appliesToSide(side, row.businessSide as "wholesale" | "retail"));
+  const filtered = rows.filter((row) =>
+    appliesToSide(side, row.businessSide as "wholesale" | "retail"),
+  );
   res.json(ListRevenueTransactionsResponse.parse(filtered.map(serializeLedger)));
 });
 
@@ -113,8 +109,7 @@ router.post("/revenue-transactions", requireManagement, async (req, res): Promis
     (body.dueDate != null && !dueDate)
   ) {
     res.status(400).json({
-      error:
-        "Amount must be finite and greater than zero; dates must be valid ISO calendar dates",
+      error: "Amount must be finite and greater than zero; dates must be valid ISO calendar dates",
     });
     return;
   }
@@ -139,8 +134,7 @@ router.post("/revenue-transactions", requireManagement, async (req, res): Promis
     return;
   }
   if (
-    (body.type === "agency_revenue_received" ||
-      body.type === "premium_payment") &&
+    (body.type === "agency_revenue_received" || body.type === "premium_payment") &&
     !["scheduled", "received", "overdue"].includes(body.status)
   ) {
     res.status(400).json({
@@ -170,7 +164,6 @@ router.post("/revenue-transactions", requireManagement, async (req, res): Promis
       return;
     }
   }
-
   if (body.brokerId != null) {
     const broker = (
       await db
@@ -224,23 +217,21 @@ router.get("/dashboard/revenue", requireManagement, async (req, res): Promise<vo
     db.select().from(brokersTable).where(eq(brokersTable.scope, scope)),
   ]);
   const policyBase = allPolicies.filter(isActiveForRevenue);
-  const policies = policyBase.filter(
-    (policy) =>
-      appliesToSide(side, sideForPolicy(policy)),
-  );
+  const policies = policyBase.filter((policy) => appliesToSide(side, sideForPolicy(policy)));
   const selectedPolicyIds = new Set(policies.map((policy) => policy.id));
-  const selectedLedger = ledger.filter((entry) => {
-    if (!appliesToSide(side, entry.businessSide as "wholesale" | "retail")) return false;
-    return entry.policyId == null || selectedPolicyIds.has(entry.policyId);
-  });
+  const selectedLedger = ledger.filter(
+    (entry) =>
+      appliesToSide(side, entry.businessSide as "wholesale" | "retail") &&
+      (entry.policyId == null || selectedPolicyIds.has(entry.policyId)),
+  );
   const asOf = asUtcDate(today());
   const metrics = metricsForPolicies(policies, asOf);
+  const collectedPremium = selectedLedger
+    .filter((entry) => entry.type === "premium_payment" && entry.status === "received")
+    .reduce((sum, entry) => sum + num(entry.amount), 0);
   const actualRevenue = actualAgencyRevenue(selectedLedger);
   const wholesalePolicies = policies.filter((policy) => sideForPolicy(policy) === "wholesale");
-  const brokerCommissionExpected = expectedBrokerCommission(
-    wholesalePolicies,
-    brokers,
-  );
+  const brokerCommissionExpected = expectedBrokerCommission(wholesalePolicies, brokers);
   const brokerCommissionPaid = paidBrokerCommission(selectedLedger);
 
   const series = Array.from({ length: 12 }, (_, index) => {
@@ -249,118 +240,116 @@ router.get("/dashboard/revenue", requireManagement, async (req, res): Promise<vo
     month.setUTCMonth(month.getUTCMonth() - (11 - index));
     const next = new Date(month);
     next.setUTCMonth(next.getUTCMonth() + 1);
-    const earned = policies.reduce((sum, policy) => {
+    const amountForMonth = (policy: PolicyRow): number => {
       const dates = policyDates(policy);
-      if (!dates) return sum;
-      const start = new Date(Math.max(dates.effective.getTime(), month.getTime()));
-      const end = new Date(Math.min(dates.expiration.getTime(), next.getTime()));
-      const days = Math.max(0, end.getTime() - start.getTime());
-      const totalDays = dates.expiration.getTime() - dates.effective.getTime();
-      return sum + expectedAgencyRevenue(policy) * (days / totalDays);
-    }, 0);
-    const expected = policies.reduce((sum, policy) => {
-      const dates = policyDates(policy);
-      if (!dates || dates.effective >= next || dates.expiration <= month) {
-        return sum;
-      }
+      if (!dates || dates.effective >= next || dates.expiration <= month) return 0;
       const start = Math.max(dates.effective.getTime(), month.getTime());
       const end = Math.min(dates.expiration.getTime(), next.getTime());
-      const overlapDays = Math.max(0, end - start);
-      const totalDays = dates.expiration.getTime() - dates.effective.getTime();
-      return sum + expectedAgencyRevenue(policy) * (overlapDays / totalDays);
-    }, 0);
-    return { month: formatMonth(month), earnedRevenue: round(earned), expectedRevenue: round(expected) };
+      return (
+        expectedAgencyRevenue(policy) *
+        (Math.max(0, end - start) /
+          (dates.expiration.getTime() - dates.effective.getTime()))
+      );
+    };
+    const amount = policies.reduce((sum, policy) => sum + amountForMonth(policy), 0);
+    return {
+      month: formatMonth(month),
+      earnedRevenue: round(amount),
+      expectedRevenue: round(amount),
+    };
   });
 
   const comparison = (["wholesale", "retail"] as const).map((businessSide) => {
-    const itemMetrics = metricsForPolicies(
-      policyBase.filter((policy) => sideForPolicy(policy) === businessSide),
-      asOf,
-    );
-    const itemIds = new Set(
-      policyBase
-        .filter((policy) => sideForPolicy(policy) === businessSide)
-        .map((policy) => policy.id),
+    const sidePolicies = policyBase.filter((policy) => sideForPolicy(policy) === businessSide);
+    const itemMetrics = metricsForPolicies(sidePolicies, asOf);
+    const itemIds = new Set(sidePolicies.map((policy) => policy.id));
+    const itemLedger = ledger.filter(
+      (entry) =>
+        entry.businessSide === businessSide &&
+        entry.policyId != null &&
+        itemIds.has(entry.policyId),
     );
     return {
       side: businessSide,
       totalPremium: round(itemMetrics.totalPremium),
       expectedRevenue: round(itemMetrics.expectedRevenue),
       earnedRevenue: round(itemMetrics.earnedRevenue),
-      actualRevenue: round(
-        ledger
-          .filter(
-            (entry) =>
-              entry.businessSide === businessSide &&
-              entry.policyId != null &&
-              itemIds.has(entry.policyId) &&
-              entry.type === "agency_revenue_received" &&
-              entry.status === "received",
-          )
+      actualRevenue: round(actualAgencyRevenue(itemLedger)),
+      collectedPremium: round(
+        itemLedger
+          .filter((entry) => entry.type === "premium_payment" && entry.status === "received")
           .reduce((sum, entry) => sum + num(entry.amount), 0),
       ),
-      collectedPremium: round(itemMetrics.collectedPremium),
       outstandingPremium: round(itemMetrics.outstandingPremium),
     };
   });
 
-  const brokerRows = side === "retail"
-    ? []
-    : brokers
-      .map((broker: BrokerRow) => {
-      const linked = wholesalePolicies.filter((policy) => policy.brokerId === broker.id);
-      const expectedCommission = linked.reduce(
-        (sum, policy) => sum + num(policy.annualPremium) * normalizePercent(broker.commissionRate),
-        0,
-      );
-      const paidCommission = selectedLedger
-        .filter(
-          (entry) =>
-            entry.brokerId === broker.id &&
-            entry.type === "broker_commission_paid" &&
-            entry.status === "paid",
-        )
-        .reduce((sum, entry) => sum + num(entry.amount), 0);
-      return {
-        brokerId: broker.id,
-        brokerName: broker.companyName,
-        onboardingStatus: broker.onboardingStatus,
-        openDealCount: broker.openDealCount,
-        openDealValue: broker.openDealValue,
-        policyCount: linked.length,
-        totalPremium: round(linked.reduce((sum, policy) => sum + num(policy.annualPremium), 0)),
-        expectedCommission: round(expectedCommission),
-        paidCommission: round(paidCommission),
-        outstandingCommission: round(Math.max(0, expectedCommission - paidCommission)),
-      };
-      })
-      .sort((a, b) => b.totalPremium - a.totalPremium || (b.openDealValue ?? 0) - (a.openDealValue ?? 0))
-      .slice(0, 10);
+  const brokerRows =
+    side === "retail"
+      ? []
+      : brokers
+          .map((broker: BrokerRow) => {
+            const linked = wholesalePolicies.filter((policy) => policy.brokerId === broker.id);
+            const expectedCommission = linked.reduce(
+              (sum, policy) =>
+                sum + num(policy.annualPremium) * normalizePercent(broker.commissionRate),
+              0,
+            );
+            const paidCommission = selectedLedger
+              .filter(
+                (entry) =>
+                  entry.brokerId === broker.id &&
+                  entry.type === "broker_commission_paid" &&
+                  entry.status === "paid",
+              )
+              .reduce((sum, entry) => sum + num(entry.amount), 0);
+            return {
+              brokerId: broker.id,
+              brokerName: broker.companyName,
+              onboardingStatus: broker.onboardingStatus,
+              openDealCount: broker.openDealCount,
+              openDealValue: broker.openDealValue,
+              policyCount: linked.length,
+              totalPremium: round(
+                linked.reduce((sum, policy) => sum + num(policy.annualPremium), 0),
+              ),
+              expectedCommission: round(expectedCommission),
+              paidCommission: round(paidCommission),
+              outstandingCommission: round(Math.max(0, expectedCommission - paidCommission)),
+            };
+          })
+          .sort(
+            (a, b) =>
+              b.totalPremium - a.totalPremium ||
+              (b.openDealValue ?? 0) - (a.openDealValue ?? 0),
+          )
+          .slice(0, 10);
 
-  const response = {
-    side,
-    totalPremium: round(metrics.totalPremium),
-    expectedRevenue: round(metrics.expectedRevenue),
-    earnedRevenue: round(metrics.earnedRevenue),
-    unearnedRevenue: round(metrics.unearnedRevenue),
-    actualRevenue: round(actualRevenue),
-    collectedPremium: round(metrics.collectedPremium),
-    outstandingPremium: round(metrics.outstandingPremium),
-    pastDuePremium: round(metrics.pastDuePremium),
-    brokerCommissionExpected: round(brokerCommissionExpected),
-    brokerCommissionPaid: round(brokerCommissionPaid),
-    brokerCommissionOutstanding: round(Math.max(0, brokerCommissionExpected - brokerCommissionPaid)),
-    earnedRevenueSeries: series,
-    businessSideComparison: comparison,
-    recentLedgerEntries: selectedLedger.slice(0, 10).map(serializeLedger),
-    latePaymentPolicies: latePaymentPolicies(
-      policies,
-      selectedLedger,
-      today(),
-    ).slice(0, 25),
-    topWholesaleBrokers: brokerRows,
-  };
-  res.json(GetRevenueDashboardResponse.parse(response));
+  res.json(
+    GetRevenueDashboardResponse.parse({
+      side,
+      totalPremium: round(metrics.totalPremium),
+      expectedRevenue: round(metrics.expectedRevenue),
+      earnedRevenue: round(metrics.earnedRevenue),
+      unearnedRevenue: round(metrics.unearnedRevenue),
+      actualRevenue: round(actualRevenue),
+      collectedPremium: round(collectedPremium),
+      outstandingPremium: round(metrics.outstandingPremium),
+      pastDuePremium: round(metrics.pastDuePremium),
+      brokerCommissionExpected: round(brokerCommissionExpected),
+      brokerCommissionPaid: round(brokerCommissionPaid),
+      brokerCommissionOutstanding: round(
+        Math.max(0, brokerCommissionExpected - brokerCommissionPaid),
+      ),
+      earnedRevenueSeries: series,
+      businessSideComparison: comparison,
+      recentLedgerEntries: selectedLedger.slice(0, 10).map(serializeLedger),
+      latePaymentPolicies: latePaymentPolicies(policies, selectedLedger, today()).slice(0, 25),
+      topWholesaleBrokers: brokerRows,
+    }),
+  );
 });
+
+router.use(revenueImportsRouter);
 
 export default router;

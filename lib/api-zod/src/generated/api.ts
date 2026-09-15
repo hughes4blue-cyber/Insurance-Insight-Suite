@@ -832,6 +832,9 @@ export const GetRevenueDashboardResponse = zod.object({
   "dueDate": zod.string().regex(getRevenueDashboardResponseRecentLedgerEntriesItemDueDateRegExp).nullable().describe('Calendar date in YYYY-MM-DD format'),
   "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']),
   "notes": zod.string().nullable(),
+  "source": zod.string().nullish(),
+  "sourceRecordId": zod.string().nullish(),
+  "importedAt": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })),
@@ -912,6 +915,9 @@ export const ListRevenueTransactionsResponseItem = zod.object({
   "dueDate": zod.string().regex(listRevenueTransactionsResponseDueDateRegExp).nullable().describe('Calendar date in YYYY-MM-DD format'),
   "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']),
   "notes": zod.string().nullable(),
+  "source": zod.string().nullish(),
+  "sourceRecordId": zod.string().nullish(),
+  "importedAt": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
 })
@@ -954,8 +960,104 @@ export const CreateRevenueTransactionResponse = zod.object({
   "dueDate": zod.string().regex(createRevenueTransactionResponseDueDateRegExp).nullable().describe('Calendar date in YYYY-MM-DD format'),
   "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']),
   "notes": zod.string().nullable(),
+  "source": zod.string().nullish(),
+  "sourceRecordId": zod.string().nullish(),
+  "importedAt": zod.string().nullish(),
   "createdAt": zod.string(),
   "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Get the authoritative financial source for the current scope
+ */
+export const GetRevenueSourceResponse = zod.object({
+  "source": zod.string().nullable(),
+  "lastImportedAt": zod.string().nullable()
+})
+
+
+/**
+ * @summary Confirm the authoritative financial source for the current scope
+ */
+export const updateRevenueSourceBodySourceMax = 80;
+
+
+export const updateRevenueSourceBodySourceRegExp = new RegExp('.*\\S.*');
+
+
+export const UpdateRevenueSourceBody = zod.object({
+  "source": zod.string().min(1).max(updateRevenueSourceBodySourceMax).regex(updateRevenueSourceBodySourceRegExp)
+})
+
+export const UpdateRevenueSourceResponse = zod.object({
+  "source": zod.string().nullable(),
+  "lastImportedAt": zod.string().nullable()
+})
+
+
+/**
+ * @summary Idempotently import policy and financial records from the confirmed source
+ */
+export const importRevenueDataBodySourceMax = 80;
+
+
+export const importRevenueDataBodySourceRegExp = new RegExp('.*\\S.*');
+export const importRevenueDataBodyRecordsItemOneSourceRecordIdMax = 200;
+
+export const importRevenueDataBodyRecordsItemOneEffectiveDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const importRevenueDataBodyRecordsItemOneExpirationDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const importRevenueDataBodyRecordsItemTwoSourceRecordIdMax = 200;
+
+export const importRevenueDataBodyRecordsItemTwoPolicySourceRecordIdMax = 200;
+
+export const importRevenueDataBodyRecordsItemTwoTransactionDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const importRevenueDataBodyRecordsItemTwoDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const importRevenueDataBodyRecordsMax = 5000;
+
+
+
+export const ImportRevenueDataBody = zod.object({
+  "source": zod.string().min(1).max(importRevenueDataBodySourceMax).regex(importRevenueDataBodySourceRegExp),
+  "records": zod.array(zod.union([zod.object({
+  "recordKind": zod.enum(['policy']),
+  "sourceRecordId": zod.string().min(1).max(importRevenueDataBodyRecordsItemOneSourceRecordIdMax),
+  "policyNumber": zod.string(),
+  "clientName": zod.string(),
+  "policyType": zod.string(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
+  "clientType": zod.enum(['transportation', 'traditional_commercial']),
+  "policyStatus": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']).optional(),
+  "effectiveDate": zod.string().regex(importRevenueDataBodyRecordsItemOneEffectiveDateRegExp).optional(),
+  "expirationDate": zod.string().regex(importRevenueDataBodyRecordsItemOneExpirationDateRegExp).optional(),
+  "carrier": zod.string().optional(),
+  "agent": zod.string().optional(),
+  "annualPremium": zod.number().optional(),
+  "agencyCommissionAmount": zod.number().optional(),
+  "agencyCommissionPercent": zod.number().optional(),
+  "premiumCollected": zod.number().optional(),
+  "balance": zod.number().optional(),
+  "pastDueBalance": zod.number().optional()
+}),zod.object({
+  "recordKind": zod.enum(['premium_payment', 'agency_revenue_received', 'broker_commission_paid']),
+  "sourceRecordId": zod.string().min(1).max(importRevenueDataBodyRecordsItemTwoSourceRecordIdMax),
+  "policySourceRecordId": zod.string().min(1).max(importRevenueDataBodyRecordsItemTwoPolicySourceRecordIdMax),
+  "brokerCompanyName": zod.string().optional(),
+  "amount": zod.number(),
+  "transactionDate": zod.string().regex(importRevenueDataBodyRecordsItemTwoTransactionDateRegExp),
+  "dueDate": zod.string().regex(importRevenueDataBodyRecordsItemTwoDueDateRegExp).optional(),
+  "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']).optional(),
+  "notes": zod.string().optional()
+})])).min(1).max(importRevenueDataBodyRecordsMax)
+})
+
+export const ImportRevenueDataResponse = zod.object({
+  "source": zod.string(),
+  "policiesCreated": zod.number(),
+  "policiesUpdated": zod.number(),
+  "transactionsCreated": zod.number(),
+  "transactionsUpdated": zod.number(),
+  "importedAt": zod.string()
 })
 
 
@@ -1803,5 +1905,3 @@ export const GetStorageObjectParams = zod.object({
 })
 
 export const GetStorageObjectResponse = zod.unknown()
-
-

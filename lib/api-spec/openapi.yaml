@@ -557,6 +557,83 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /revenue-source:
+    get:
+      operationId: getRevenueSource
+      tags: [dashboard]
+      summary: Get the authoritative financial source for the current scope
+      responses:
+        "200":
+          description: Financial source configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueSource"
+        "403":
+          description: Management access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      operationId: updateRevenueSource
+      tags: [dashboard]
+      summary: Confirm the authoritative financial source for the current scope
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevenueSourceInput"
+      responses:
+        "200":
+          description: Updated financial source configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueSource"
+        "400":
+          description: Invalid source
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Management access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /revenue-imports:
+    post:
+      operationId: importRevenueData
+      tags: [dashboard]
+      summary: Idempotently import policy and financial records from the confirmed source
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevenueImportInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueImportResult"
+        "400":
+          description: Invalid import or unconfirmed source
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Management access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dashboard/employee:
     get:
       operationId: getEmployeeDashboard
@@ -2484,6 +2561,12 @@ components:
           $ref: "#/components/schemas/RevenueTransactionStatus"
         notes:
           type: ["string", "null"]
+        source:
+          type: ["string", "null"]
+        sourceRecordId:
+          type: ["string", "null"]
+        importedAt:
+          type: ["string", "null"]
         createdAt:
           type: string
         updatedAt:
@@ -2516,6 +2599,139 @@ components:
           $ref: "#/components/schemas/RevenueTransactionStatus"
         notes:
           type: ["string", "null"]
+
+    RevenueSource:
+      type: object
+      required: [source, lastImportedAt]
+      properties:
+        source:
+          type: ["string", "null"]
+        lastImportedAt:
+          type: ["string", "null"]
+
+    RevenueSourceInput:
+      type: object
+      required: [source]
+      properties:
+        source:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: '.*\S.*'
+
+    RevenuePolicyImportRecord:
+      type: object
+      required: [recordKind, sourceRecordId, policyNumber, clientName, policyType, channel, clientType]
+      properties:
+        recordKind:
+          type: string
+          enum: [policy]
+        sourceRecordId:
+          type: string
+          minLength: 1
+          maxLength: 200
+        policyNumber:
+          type: string
+        clientName:
+          type: string
+        policyType:
+          type: string
+        channel:
+          $ref: "#/components/schemas/Channel"
+        clientType:
+          $ref: "#/components/schemas/ClientType"
+        policyStatus:
+          $ref: "#/components/schemas/PolicyStatus"
+        effectiveDate:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+        expirationDate:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+        carrier:
+          type: string
+        agent:
+          type: string
+        annualPremium:
+          type: number
+        agencyCommissionAmount:
+          type: number
+        agencyCommissionPercent:
+          type: number
+        premiumCollected:
+          type: number
+        balance:
+          type: number
+        pastDueBalance:
+          type: number
+
+    RevenueFinancialImportRecord:
+      type: object
+      required: [recordKind, sourceRecordId, policySourceRecordId, amount, transactionDate]
+      properties:
+        recordKind:
+          type: string
+          enum: [premium_payment, agency_revenue_received, broker_commission_paid]
+        sourceRecordId:
+          type: string
+          minLength: 1
+          maxLength: 200
+        policySourceRecordId:
+          type: string
+          minLength: 1
+          maxLength: 200
+        brokerCompanyName:
+          type: string
+        amount:
+          type: number
+        transactionDate:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+        dueDate:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+        status:
+          $ref: "#/components/schemas/RevenueTransactionStatus"
+        notes:
+          type: string
+
+    RevenueImportRecord:
+      oneOf:
+        - $ref: "#/components/schemas/RevenuePolicyImportRecord"
+        - $ref: "#/components/schemas/RevenueFinancialImportRecord"
+
+    RevenueImportInput:
+      type: object
+      required: [source, records]
+      properties:
+        source:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: '.*\S.*'
+        records:
+          type: array
+          minItems: 1
+          maxItems: 5000
+          items:
+            $ref: "#/components/schemas/RevenueImportRecord"
+
+    RevenueImportResult:
+      type: object
+      required: [source, policiesCreated, policiesUpdated, transactionsCreated, transactionsUpdated, importedAt]
+      properties:
+        source:
+          type: string
+        policiesCreated:
+          type: integer
+        policiesUpdated:
+          type: integer
+        transactionsCreated:
+          type: integer
+        transactionsUpdated:
+          type: integer
+        importedAt:
+          type: string
 
     RevenueMonth:
       type: object

@@ -10,3 +10,4 @@
 - [Finneas AI + live override](finneas-live-override.md) — SSE chat needs raw fetch (customFetch can't stream); x-affinity-live header opts one session out of global demo (can only reduce access).
 - [Bulk campaign delivery](campaign-delivery.md) — snapshot recipients; lease every send; never retry an unknown-outcome recipient; validate flyers against their reserved scope.
 - [Revenue accounting](revenue-accounting.md) — policy-based expected/earned revenue stays separate from ledger-confirmed actual cash; broker records are live-only.
+- [Concurrent changes](concurrent-task-merges.md) — rerun affected validation after another task merges into the same files; earlier passing checks may be stale.
