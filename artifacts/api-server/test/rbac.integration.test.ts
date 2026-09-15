@@ -390,6 +390,9 @@ describe("customers are blocked from every staff router", () => {
 describe("management-only routes reject agents", () => {
   const managementRoutes = [
     "/api/dashboard/executive",
+    "/api/dashboard/revenue",
+    "/api/brokers",
+    "/api/revenue-transactions",
     "/api/customer-links",
     "/api/staff",
     "/api/storage/objects/some-object",
@@ -410,6 +413,12 @@ describe("management-only routes reject agents", () => {
   it("allows management to list customer links", async () => {
     const res = await as("u_mgmt")("/api/customer-links");
     expect(res.status).toBe(200);
+  });
+
+  it("allows management to read revenue reporting", async () => {
+    expect((await as("u_mgmt")("/api/dashboard/revenue")).status).toBe(200);
+    expect((await as("u_mgmt")("/api/brokers")).status).toBe(200);
+    expect((await as("u_mgmt")("/api/revenue-transactions")).status).toBe(200);
   });
 });
 

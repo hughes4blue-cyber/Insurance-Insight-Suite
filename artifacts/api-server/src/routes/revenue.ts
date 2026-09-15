@@ -16,6 +16,21 @@ import {
   ListRevenueTransactionsResponse,
 } from "@workspace/api-zod";
 import { dataScope, requireManagement } from "../lib/access";
+import {
+  actualAgencyRevenue,
+  appliesToSide,
+  earnedFraction,
+  expectedAgencyRevenue,
+  expectedBrokerCommission,
+  isActiveForRevenue,
+  latePaymentPolicies,
+  metricsForPolicies,
+  normalizePercent,
+  num,
+  paidBrokerCommission,
+  policyDates,
+  sideForPolicy,
+} from "../lib/revenue-accounting";
 
 const router: IRouter = Router();
 
@@ -23,7 +38,6 @@ type PolicyRow = typeof policiesTable.$inferSelect;
 type LedgerRow = typeof revenueTransactionsTable.$inferSelect;
 type BrokerRow = typeof brokersTable.$inferSelect;
 
-const num = (value: number | null | undefined): number => value ?? 0;
 const round = (value: number): number =>
   Math.round((value + Number.EPSILON) * 100) / 100;
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -40,54 +54,6 @@ const parseCalendarDate = (value: string): Date | null => {
   return parsed;
 };
 const formatMonth = (date: Date): string => date.toISOString().slice(0, 7);
-const normalizePercent = (value: number | null | undefined): number => {
-  const rate = num(value);
-  return rate > 1 ? rate / 100 : rate;
-};
-const sideForPolicy = (policy: PolicyRow): "wholesale" | "retail" =>
-  policy.channel === "broker" ? "wholesale" : "retail";
-const appliesToSide = (
-  side: "all" | "wholesale" | "retail",
-  businessSide: "wholesale" | "retail",
-): boolean => side === "all" || side === businessSide;
-
-/**
- * Revenue is recognized linearly over the policy term. If effective date is
- * absent, recognition cannot be truthfully placed on a calendar and remains
- * unearned; if only expiration is absent, the explicitly documented fallback
- * is twelve months after the effective date.
- */
-function policyDates(policy: PolicyRow): { effective: Date; expiration: Date } | null {
-  if (!policy.effectiveDate) return null;
-  const effective = asUtcDate(policy.effectiveDate.slice(0, 10));
-  if (Number.isNaN(effective.getTime())) return null;
-  const expiration = policy.expirationDate
-    ? asUtcDate(policy.expirationDate.slice(0, 10))
-    : new Date(effective);
-  if (!policy.expirationDate) expiration.setUTCFullYear(expiration.getUTCFullYear() + 1);
-  if (Number.isNaN(expiration.getTime()) || expiration <= effective) return null;
-  return { effective, expiration };
-}
-
-function earnedFraction(policy: PolicyRow, asOf: Date): number {
-  const dates = policyDates(policy);
-  if (!dates || asOf <= dates.effective) return 0;
-  if (asOf >= dates.expiration) return 1;
-  return Math.max(
-    0,
-    Math.min(
-      1,
-      (asOf.getTime() - dates.effective.getTime()) /
-        (dates.expiration.getTime() - dates.effective.getTime()),
-    ),
-  );
-}
-
-function expectedAgencyRevenue(policy: PolicyRow): number {
-  if (policy.agencyCommissionAmount != null) return num(policy.agencyCommissionAmount);
-  return num(policy.annualPremium) * normalizePercent(policy.agencyCommissionPercent);
-}
-
 function serializeLedger(row: LedgerRow) {
   return {
     id: row.id,
@@ -257,12 +223,7 @@ router.get("/dashboard/revenue", requireManagement, async (req, res): Promise<vo
       .orderBy(desc(revenueTransactionsTable.transactionDate), desc(revenueTransactionsTable.createdAt)),
     db.select().from(brokersTable).where(eq(brokersTable.scope, scope)),
   ]);
-  const policyBase = allPolicies.filter(
-    (policy) =>
-      policy.status !== "cancelled" &&
-      policy.status !== "expired" &&
-      policy.status !== "non_renewal",
-  );
+  const policyBase = allPolicies.filter(isActiveForRevenue);
   const policies = policyBase.filter(
     (policy) =>
       appliesToSide(side, sideForPolicy(policy)),
@@ -272,42 +233,15 @@ router.get("/dashboard/revenue", requireManagement, async (req, res): Promise<vo
     if (!appliesToSide(side, entry.businessSide as "wholesale" | "retail")) return false;
     return entry.policyId == null || selectedPolicyIds.has(entry.policyId);
   });
-  const dueDateByPolicy = new Map<number, string>();
-  for (const entry of selectedLedger) {
-    if (entry.policyId == null || !entry.dueDate) continue;
-    const prior = dueDateByPolicy.get(entry.policyId);
-    if (!prior || entry.dueDate < prior) dueDateByPolicy.set(entry.policyId, entry.dueDate);
-  }
   const asOf = asUtcDate(today());
-  const metricsFor = (items: PolicyRow[]) => {
-    const expectedRevenue = items.reduce((sum, policy) => sum + expectedAgencyRevenue(policy), 0);
-    const earnedRevenue = items.reduce(
-      (sum, policy) => sum + expectedAgencyRevenue(policy) * earnedFraction(policy, asOf),
-      0,
-    );
-    return {
-      totalPremium: items.reduce((sum, policy) => sum + num(policy.annualPremium), 0),
-      expectedRevenue,
-      earnedRevenue,
-      unearnedRevenue: Math.max(0, expectedRevenue - earnedRevenue),
-      collectedPremium: items.reduce((sum, policy) => sum + num(policy.premiumCollected), 0),
-      outstandingPremium: items.reduce((sum, policy) => sum + num(policy.balance), 0),
-      pastDuePremium: items.reduce((sum, policy) => sum + num(policy.pastDueBalance), 0),
-    };
-  };
-  const metrics = metricsFor(policies);
-  const actualRevenue = selectedLedger
-    .filter((entry) => entry.type === "agency_revenue_received" && entry.status === "received")
-    .reduce((sum, entry) => sum + num(entry.amount), 0);
-  const brokerMap = new Map(brokers.map((broker) => [broker.id, broker]));
+  const metrics = metricsForPolicies(policies, asOf);
+  const actualRevenue = actualAgencyRevenue(selectedLedger);
   const wholesalePolicies = policies.filter((policy) => sideForPolicy(policy) === "wholesale");
-  const brokerCommissionExpected = wholesalePolicies.reduce((sum, policy) => {
-    const broker = policy.brokerId != null ? brokerMap.get(policy.brokerId) : undefined;
-    return sum + num(policy.annualPremium) * normalizePercent(broker?.commissionRate);
-  }, 0);
-  const brokerCommissionPaid = selectedLedger
-    .filter((entry) => entry.type === "broker_commission_paid" && entry.status === "paid")
-    .reduce((sum, entry) => sum + num(entry.amount), 0);
+  const brokerCommissionExpected = expectedBrokerCommission(
+    wholesalePolicies,
+    brokers,
+  );
+  const brokerCommissionPaid = paidBrokerCommission(selectedLedger);
 
   const series = Array.from({ length: 12 }, (_, index) => {
     const month = new Date(asOf);
@@ -339,8 +273,9 @@ router.get("/dashboard/revenue", requireManagement, async (req, res): Promise<vo
   });
 
   const comparison = (["wholesale", "retail"] as const).map((businessSide) => {
-    const itemMetrics = metricsFor(
+    const itemMetrics = metricsForPolicies(
       policyBase.filter((policy) => sideForPolicy(policy) === businessSide),
+      asOf,
     );
     const itemIds = new Set(
       policyBase
@@ -418,24 +353,11 @@ router.get("/dashboard/revenue", requireManagement, async (req, res): Promise<vo
     earnedRevenueSeries: series,
     businessSideComparison: comparison,
     recentLedgerEntries: selectedLedger.slice(0, 10).map(serializeLedger),
-    latePaymentPolicies: policies
-      .filter((policy) => {
-        const dueDate = dueDateByPolicy.get(policy.id);
-        return (
-          num(policy.pastDueBalance) > 0 ||
-          (num(policy.balance) > 0 && dueDate != null && dueDate < today())
-        );
-      })
-      .sort((a, b) => num(b.pastDueBalance) - num(a.pastDueBalance))
-      .slice(0, 25)
-      .map((policy) => ({
-        id: policy.id,
-        policyNumber: policy.policyNumber,
-        clientName: policy.clientName,
-        amountDue: num(policy.balance),
-        pastDueBalance: num(policy.pastDueBalance),
-        dueDate: dueDateByPolicy.get(policy.id) ?? null,
-      })),
+    latePaymentPolicies: latePaymentPolicies(
+      policies,
+      selectedLedger,
+      today(),
+    ).slice(0, 25),
     topWholesaleBrokers: brokerRows,
   };
   res.json(GetRevenueDashboardResponse.parse(response));
