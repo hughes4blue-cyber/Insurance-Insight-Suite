@@ -62,14 +62,30 @@ const pickCanonicalName = (counts: Map<string, number>): string =>
 
 router.get("/dashboard/executive", requireManagement, async (req, res): Promise<void> => {
   const scope = dataScope(req.identity);
-  const policies = await db
+  const side =
+    req.query.side === "wholesale" || req.query.side === "retail"
+      ? req.query.side
+      : req.query.side == null || req.query.side === "all"
+        ? "all"
+        : null;
+  if (!side) {
+    res.status(400).json({ error: "side must be all, wholesale, or retail" });
+    return;
+  }
+
+  const allPolicies = await db
     .select()
     .from(policiesTable)
     .where(eq(policiesTable.scope, scope));
-  const leads = await db
+  const allLeads = await db
     .select()
     .from(leadsTable)
     .where(eq(leadsTable.scope, scope));
+  const appliesToSide = (channel: string): boolean =>
+    side === "all" ||
+    (side === "wholesale" ? channel === "broker" : channel !== "broker");
+  const policies = allPolicies.filter((policy) => appliesToSide(policy.channel));
+  const leads = allLeads.filter((lead) => appliesToSide(lead.channel));
 
   const active = policies.filter((p) => p.status === "active");
   const totalActivePolicies = active.length;

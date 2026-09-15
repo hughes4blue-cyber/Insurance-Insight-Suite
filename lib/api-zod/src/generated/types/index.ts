@@ -44,6 +44,7 @@ export * from './finneasChatRequest';
 export * from './finneasMessage';
 export * from './finneasMessageRole';
 export * from './getEmployeeDashboardParams';
+export * from './getExecutiveDashboardParams';
 export * from './getPipelineSummaryParams';
 export * from './getRenewalReportParams';
 export * from './getRevenueDashboardParams';

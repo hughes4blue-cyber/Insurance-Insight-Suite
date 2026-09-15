@@ -445,6 +445,12 @@ paths:
       operationId: getExecutiveDashboard
       tags: [dashboard]
       summary: Executive dashboard rollups segmented by channel and client type
+      parameters:
+        - name: side
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/RevenueBusinessSideFilter"
       responses:
         "200":
           description: Executive dashboard

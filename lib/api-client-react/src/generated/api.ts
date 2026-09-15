@@ -45,6 +45,7 @@ import type {
   ExecutiveDashboard,
   FinneasChatRequest,
   GetEmployeeDashboardParams,
+  GetExecutiveDashboardParams,
   GetPipelineSummaryParams,
   GetRenewalReportParams,
   GetRevenueDashboardParams,
@@ -1510,20 +1511,27 @@ export const useCreateCarrier = <TError = ErrorType<unknown>,
       return useMutation(getCreateCarrierMutationOptions(options));
     }
 
-export const getGetExecutiveDashboardUrl = () => {
+export const getGetExecutiveDashboardUrl = (params?: GetExecutiveDashboardParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/dashboard/executive`
+  return stringifiedParams.length > 0 ? `/api/dashboard/executive?${stringifiedParams}` : `/api/dashboard/executive`
 }
 
 /**
  * @summary Executive dashboard rollups segmented by channel and client type
  */
-export const getExecutiveDashboard = async ( options?: RequestInit): Promise<ExecutiveDashboard> => {
+export const getExecutiveDashboard = async (params?: GetExecutiveDashboardParams, options?: RequestInit): Promise<ExecutiveDashboard> => {
 
-  return customFetch<ExecutiveDashboard>(getGetExecutiveDashboardUrl(),
+  return customFetch<ExecutiveDashboard>(getGetExecutiveDashboardUrl(params),
   {
     ...options,
     method: 'GET'
@@ -1536,23 +1544,23 @@ export const getExecutiveDashboard = async ( options?: RequestInit): Promise<Exe
 
 
 
-export const getGetExecutiveDashboardQueryKey = () => {
+export const getGetExecutiveDashboardQueryKey = (params?: GetExecutiveDashboardParams,) => {
     return [
-    `/api/dashboard/executive`
+    `/api/dashboard/executive`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetExecutiveDashboardQueryOptions = <TData = Awaited<ReturnType<typeof getExecutiveDashboard>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getExecutiveDashboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetExecutiveDashboardQueryOptions = <TData = Awaited<ReturnType<typeof getExecutiveDashboard>>, TError = ErrorType<unknown>>(params?: GetExecutiveDashboardParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getExecutiveDashboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetExecutiveDashboardQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetExecutiveDashboardQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getExecutiveDashboard>>> = ({ signal }) => getExecutiveDashboard({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getExecutiveDashboard>>> = ({ signal }) => getExecutiveDashboard(params, { signal, ...requestOptions });
 
 
 
@@ -1570,11 +1578,11 @@ export type GetExecutiveDashboardQueryError = ErrorType<unknown>
  */
 
 export function useGetExecutiveDashboard<TData = Awaited<ReturnType<typeof getExecutiveDashboard>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getExecutiveDashboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: GetExecutiveDashboardParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getExecutiveDashboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetExecutiveDashboardQueryOptions(options)
+  const queryOptions = getGetExecutiveDashboardQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

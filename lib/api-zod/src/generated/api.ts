@@ -747,6 +747,10 @@ export const CreateCarrierResponse = zod.object({
 /**
  * @summary Executive dashboard rollups segmented by channel and client type
  */
+export const GetExecutiveDashboardQueryParams = zod.object({
+  "side": zod.enum(['all', 'wholesale', 'retail']).optional()
+})
+
 export const GetExecutiveDashboardResponse = zod.object({
   "totalActivePolicies": zod.number(),
   "totalPremium": zod.number(),

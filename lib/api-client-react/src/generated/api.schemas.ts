@@ -1201,6 +1201,10 @@ renewalStatus?: RenewalStatus;
 search?: string;
 };
 
+export type GetExecutiveDashboardParams = {
+side?: RevenueBusinessSideFilter;
+};
+
 export type GetRevenueDashboardParams = {
 side?: RevenueBusinessSideFilter;
 };

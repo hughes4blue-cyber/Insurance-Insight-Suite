@@ -1,4 +1,8 @@
-import { useGetExecutiveDashboard } from "@workspace/api-client-react";
+import { useState } from "react";
+import {
+  useGetExecutiveDashboard,
+  type RevenueBusinessSideFilter,
+} from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { formatCurrency, formatPercent, formatNumber } from "@/lib/utils";
 import { Loader2, TrendingUp, ShieldAlert, DollarSign, Activity, Users } from "lucide-react";
@@ -7,7 +11,8 @@ import { CHANNEL_LABELS, CLIENT_TYPE_LABELS, coverageLineLabel } from "@/lib/con
 import { Link } from "wouter";
 
 export default function ExecutiveDashboard() {
-  const { data, isLoading, error } = useGetExecutiveDashboard();
+  const [side, setSide] = useState<RevenueBusinessSideFilter>("all");
+  const { data, isLoading, error } = useGetExecutiveDashboard({ side });
 
   if (isLoading) {
     return (
@@ -43,6 +48,29 @@ export default function ExecutiveDashboard() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Executive Dashboard</h1>
           <p className="text-muted-foreground mt-2">Agency-wide rollups and segment breakdown.</p>
+        </div>
+
+        <div className="flex flex-wrap gap-2 rounded-lg border bg-card p-2">
+          {(
+            [
+              ["all", "All — Corporate View"],
+              ["wholesale", "Broker — Affinity Wholesale"],
+              ["retail", "Retail — Apex"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setSide(value)}
+              className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+                side === value
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
