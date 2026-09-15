@@ -133,8 +133,8 @@ export function RecordTransactionDialog({ children }: { children: React.ReactNod
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="wholesale">Wholesale</SelectItem>
-                  <SelectItem value="retail">Retail</SelectItem>
+                  <SelectItem value="wholesale">Affinity Risk — Wholesale</SelectItem>
+                  <SelectItem value="retail">Apex Risk — Retail</SelectItem>
                 </SelectContent>
               </Select>
             </div>

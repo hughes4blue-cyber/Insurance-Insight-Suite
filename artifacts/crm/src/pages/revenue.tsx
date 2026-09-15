@@ -97,6 +97,12 @@ export default function RevenueDashboardPage() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   
   const [sideFilter, setSideFilter] = useState<RevenueBusinessSideFilter>("all");
+  const selectedViewLabel =
+    sideFilter === "all"
+      ? "Complete Corporate View — Affinity Risk + Apex Risk"
+      : sideFilter === "wholesale"
+        ? "Affinity Risk — Wholesale"
+        : "Apex Risk Insurance Solutions — Retail";
 
   const queryClient = useQueryClient();
 
@@ -272,9 +278,19 @@ export default function RevenueDashboardPage() {
                 sideFilter === f ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {f === "all" ? "Combined" : f === "wholesale" ? "Affinity Risk — Wholesale" : "Apex Risk — Retail"}
+              {f === "all"
+                ? "Complete Corporate View"
+                : f === "wholesale"
+                  ? "Affinity Risk — Wholesale"
+                  : "Apex Risk — Retail"}
             </button>
           ))}
+        </div>
+        <div className="rounded-md border bg-card px-4 py-3">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Currently viewing
+          </p>
+          <p className="mt-1 text-sm font-semibold">{selectedViewLabel}</p>
         </div>
 
         {/* KPIs */}
@@ -469,8 +485,10 @@ export default function RevenueDashboardPage() {
           <Card>
             <CardHeader className="px-4 pt-4 pb-2 flex-row items-center justify-between space-y-0">
               <div>
-                <CardTitle className="text-base">Business Side Comparison</CardTitle>
-                <CardDescription>Metrics by wholesale vs retail division</CardDescription>
+                <CardTitle className="text-base">Affinity vs Apex Revenue</CardTitle>
+                <CardDescription>
+                  Affinity Risk wholesale compared with Apex Risk retail
+                </CardDescription>
               </div>
               {!loading && dashboard?.businessSideComparison && dashboard.businessSideComparison.length > 0 && (
                 <CSVLink data={dashboard.businessSideComparison} filename="business-side-comparison.csv" className="print:hidden flex items-center justify-center w-[26px] h-[26px] rounded-[6px] transition-colors hover:opacity-80" style={{ backgroundColor: isDark ? "rgba(255,255,255,0.1)" : "#F0F1F2", color: isDark ? "#c8c9cc" : "#4b5563" }} aria-label="Export chart data as CSV">
@@ -483,7 +501,14 @@ export default function RevenueDashboardPage() {
                 <ResponsiveContainer width="100%" height={300} debounce={0}>
                   <BarChart data={dashboard.businessSideComparison}>
                     <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
-                    <XAxis dataKey="side" tick={{ fontSize: 12, fill: tickColor }} stroke={tickColor} style={{ textTransform: 'capitalize' }} />
+                    <XAxis
+                      dataKey="side"
+                      tickFormatter={(value) =>
+                        value === "wholesale" ? "Affinity Wholesale" : "Apex Retail"
+                      }
+                      tick={{ fontSize: 12, fill: tickColor }}
+                      stroke={tickColor}
+                    />
                     <YAxis tickFormatter={(value) => `$${(value / 1000).toFixed(0)}k`} tick={{ fontSize: 12, fill: tickColor }} stroke={tickColor} />
                     <Tooltip content={<CustomTooltip />} isAnimationActive={false} cursor={false} />
                     <Legend content={<CustomLegend />} />
@@ -501,7 +526,9 @@ export default function RevenueDashboardPage() {
           <Card>
             <CardHeader className="px-4 pt-4 pb-2">
               <CardTitle className="text-base">Broker Commissions</CardTitle>
-              <CardDescription>Wholesale payouts and outstanding balances</CardDescription>
+              <CardDescription>
+                Affinity Risk wholesale payouts and outstanding balances
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {loading ? (
