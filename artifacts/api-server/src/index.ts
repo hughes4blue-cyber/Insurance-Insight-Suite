@@ -3,6 +3,8 @@ import { logger } from "./lib/logger";
 import { seedIfEmpty } from "./lib/demo-seed";
 import { startCampaignScheduler } from "./lib/campaigns";
 import { importLiveHubSpotBrokers } from "./lib/broker-import";
+import { startRevenueSyncScheduler } from "./lib/revenue-sync";
+import { reconcileRevenueImport } from "./routes/revenue-imports";
 
 const rawPort = process.env["PORT"];
 
@@ -26,6 +28,7 @@ app.listen(port, (err) => {
 
   logger.info({ port }, "Server listening");
   startCampaignScheduler();
+  startRevenueSyncScheduler(reconcileRevenueImport);
 
   seedIfEmpty()
     .then((counts) => {

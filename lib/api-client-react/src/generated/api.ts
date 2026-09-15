@@ -73,6 +73,7 @@ import type {
   RevenueImportResult,
   RevenueSource,
   RevenueSourceInput,
+  RevenueSyncInput,
   RevenueTransaction,
   RevenueTransactionInput,
   SendEmailInput,
@@ -253,13 +254,6 @@ export function useGetDemoStatus<TData = Awaited<ReturnType<typeof getDemoStatus
 
   return withQueryKey(query, queryOptions.queryKey);
 }
-
-
-
-
-
-
-
 export const getResetDemoDataUrl = () => {
 
 
@@ -2201,6 +2195,146 @@ export const usePreviewRevenueImport = <TError = ErrorType<Error>,
         TContext
       > => {
       return useMutation(getPreviewRevenueImportMutationOptions(options));
+    }
+
+export const getUpdateRevenueSyncUrl = () => {
+
+
+
+
+  return `/api/revenue-sync`
+}
+
+/**
+ * @summary Connect and schedule the authoritative financial source
+ */
+export const updateRevenueSync = async (revenueSyncInput: RevenueSyncInput, options?: RequestInit): Promise<RevenueSource> => {
+
+  return customFetch<RevenueSource>(getUpdateRevenueSyncUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(revenueSyncInput)
+  }
+);}
+
+
+
+
+export const getUpdateRevenueSyncMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRevenueSync>>, TError,{data: BodyType<RevenueSyncInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateRevenueSync>>, TError,{data: BodyType<RevenueSyncInput>}, TContext> => {
+
+const mutationKey = ['updateRevenueSync'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateRevenueSync>>, {data: BodyType<RevenueSyncInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateRevenueSync(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateRevenueSyncMutationResult = NonNullable<Awaited<ReturnType<typeof updateRevenueSync>>>
+    export type UpdateRevenueSyncMutationBody = BodyType<RevenueSyncInput>
+    export type UpdateRevenueSyncMutationError = ErrorType<Error>
+
+    /**
+ * @summary Connect and schedule the authoritative financial source
+ */
+export const useUpdateRevenueSync = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateRevenueSync>>, TError,{data: BodyType<RevenueSyncInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateRevenueSync>>,
+        TError,
+        {data: BodyType<RevenueSyncInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateRevenueSyncMutationOptions(options));
+    }
+
+export const getRunRevenueSyncUrl = () => {
+
+
+
+
+  return `/api/revenue-sync`
+}
+
+/**
+ * @summary Run the connected financial source sync now
+ */
+export const runRevenueSync = async ( options?: RequestInit): Promise<RevenueImportResult> => {
+
+  return customFetch<RevenueImportResult>(getRunRevenueSyncUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getRunRevenueSyncMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runRevenueSync>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof runRevenueSync>>, TError,void, TContext> => {
+
+const mutationKey = ['runRevenueSync'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runRevenueSync>>, void> = () => {
+
+
+          return  runRevenueSync(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunRevenueSyncMutationResult = NonNullable<Awaited<ReturnType<typeof runRevenueSync>>>
+
+    export type RunRevenueSyncMutationError = ErrorType<Error>
+
+    /**
+ * @summary Run the connected financial source sync now
+ */
+export const useRunRevenueSync = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runRevenueSync>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof runRevenueSync>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRunRevenueSyncMutationOptions(options));
     }
 
 export const getGetEmployeeDashboardUrl = (params?: GetEmployeeDashboardParams,) => {

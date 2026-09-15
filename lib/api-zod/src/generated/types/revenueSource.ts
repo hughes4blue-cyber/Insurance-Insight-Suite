@@ -5,10 +5,28 @@
  * Insurance CRM API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { RevenueSourceSyncStatus } from './revenueSourceSyncStatus';
 
 export interface RevenueSource {
   /** @nullable */
   source: string | null;
   /** @nullable */
   lastImportedAt: string | null;
+  syncEnabled: boolean;
+  syncStatus: RevenueSourceSyncStatus;
+  /** @nullable */
+  syncUrl: string | null;
+  /** @nullable */
+  syncIntervalMinutes: number | null;
+  /** @nullable */
+  syncLastAttemptAt: string | null;
+  /** @nullable */
+  syncLastSuccessAt: string | null;
+  /** @nullable */
+  syncNextRunAt: string | null;
+  /** @nullable */
+  syncError: string | null;
+  /** @nullable */
+  syncLastRecordCount: number | null;
+  credentialConfigured: boolean;
 }

@@ -96,6 +96,8 @@ export * from './revenuePolicyImportRecordRecordKind';
 export * from './revenueSideComparison';
 export * from './revenueSource';
 export * from './revenueSourceInput';
+export * from './revenueSourceSyncStatus';
+export * from './revenueSyncInput';
 export * from './revenueTransaction';
 export * from './revenueTransactionInput';
 export * from './revenueTransactionStatus';

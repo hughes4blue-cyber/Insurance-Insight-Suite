@@ -670,6 +670,59 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /revenue-sync:
+    put:
+      operationId: updateRevenueSync
+      tags: [dashboard]
+      summary: Connect and schedule the authoritative financial source
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevenueSyncInput"
+      responses:
+        "200":
+          description: Financial sync configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueSource"
+        "400":
+          description: Invalid connector configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Management access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: runRevenueSync
+      tags: [dashboard]
+      summary: Run the connected financial source sync now
+      responses:
+        "200":
+          description: Completed sync result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueImportResult"
+        "400":
+          description: Connector is unavailable or the sync failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Management access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dashboard/employee:
     get:
       operationId: getEmployeeDashboard
@@ -2638,12 +2691,48 @@ components:
 
     RevenueSource:
       type: object
-      required: [source, lastImportedAt]
+      required: [source, lastImportedAt, syncEnabled, syncStatus, syncUrl, syncIntervalMinutes, syncLastAttemptAt, syncLastSuccessAt, syncNextRunAt, syncError, syncLastRecordCount, credentialConfigured]
       properties:
         source:
           type: ["string", "null"]
         lastImportedAt:
           type: ["string", "null"]
+        syncEnabled:
+          type: boolean
+        syncStatus:
+          type: string
+          enum: [disconnected, idle, running, succeeded, failed]
+        syncUrl:
+          type: ["string", "null"]
+        syncIntervalMinutes:
+          type: ["integer", "null"]
+        syncLastAttemptAt:
+          type: ["string", "null"]
+        syncLastSuccessAt:
+          type: ["string", "null"]
+        syncNextRunAt:
+          type: ["string", "null"]
+        syncError:
+          type: ["string", "null"]
+        syncLastRecordCount:
+          type: ["integer", "null"]
+        credentialConfigured:
+          type: boolean
+
+    RevenueSyncInput:
+      type: object
+      required: [url, intervalMinutes, enabled]
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+        intervalMinutes:
+          type: integer
+          minimum: 15
+          maximum: 10080
+        enabled:
+          type: boolean
 
     RevenueSourceInput:
       type: object
@@ -2657,7 +2746,7 @@ components:
 
     RevenuePolicyImportRecord:
       type: object
-      required: [csvRow, recordKind, sourceRecordId, policyNumber, clientName, policyType, channel, clientType]
+      required: [recordKind, sourceRecordId, policyNumber, clientName, policyType, channel, clientType]
       properties:
         csvRow:
           type: integer
@@ -2706,7 +2795,7 @@ components:
 
     RevenueFinancialImportRecord:
       type: object
-      required: [csvRow, recordKind, sourceRecordId, policySourceRecordId, amount, transactionDate]
+      required: [recordKind, sourceRecordId, policySourceRecordId, amount, transactionDate]
       properties:
         csvRow:
           type: integer

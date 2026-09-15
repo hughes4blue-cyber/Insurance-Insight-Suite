@@ -10,7 +10,7 @@ import type { RevenueTransactionStatus } from './revenueTransactionStatus';
 
 export interface RevenueFinancialImportRecord {
   /** @minimum 2 */
-  csvRow: number;
+  csvRow?: number;
   recordKind: RevenueFinancialImportRecordRecordKind;
   /**
      * @minLength 1

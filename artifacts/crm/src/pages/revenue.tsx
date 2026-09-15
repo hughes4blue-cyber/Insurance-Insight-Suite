@@ -4,8 +4,11 @@ import {
   useGetRevenueDashboard,
   useListBrokers,
   useGetRevenueSource,
+  useRunRevenueSync,
+  useUpdateRevenueSync,
   RevenueBusinessSideFilter,
   getGetRevenueDashboardQueryKey,
+  getGetRevenueSourceQueryKey,
   getListBrokersQueryKey
 } from "@workspace/api-client-react";
 import { CSVLink } from "react-csv";
@@ -16,7 +19,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  RefreshCw, ChevronDown, Check, Sun, Moon, Download, Printer
+  RefreshCw, ChevronDown, Check, Sun, Moon, Download, Printer, AlertCircle, Database
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { RecordTransactionDialog } from "@/components/revenue/record-transaction-dialog";
@@ -24,6 +27,9 @@ import { BrokerDirectory } from "@/components/revenue/broker-directory";
 import { LedgerEntries } from "@/components/revenue/ledger-entries";
 import { ImportRevenueDialog } from "@/components/revenue/import-revenue-dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
 
 const CHART_COLORS = {
   blue: "#0079F2",
@@ -93,6 +99,8 @@ export default function RevenueDashboardPage() {
   const [isSpinning, setIsSpinning] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selectedIntervalMs, setSelectedIntervalMs] = useState(5 * 60 * 1000);
+  const [syncUrl, setSyncUrl] = useState("");
+  const [syncIntervalMinutes, setSyncIntervalMinutes] = useState(1440);
   const dropdownRef = useRef<HTMLDivElement>(null);
   
   const [sideFilter, setSideFilter] = useState<RevenueBusinessSideFilter>("all");
@@ -104,6 +112,9 @@ export default function RevenueDashboardPage() {
         : "Apex Risk Insurance Solutions — Retail";
 
   const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const updateSync = useUpdateRevenueSync();
+  const runSync = useRunRevenueSync();
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDark);
@@ -125,6 +136,57 @@ export default function RevenueDashboardPage() {
 
   const { data: brokers, isLoading: isBrokersLoading, isFetching: isBrokersFetching } = useListBrokers();
   const { data: revenueSource } = useGetRevenueSource();
+
+  useEffect(() => {
+    if (revenueSource?.syncUrl) setSyncUrl(revenueSource.syncUrl);
+    if (revenueSource?.syncIntervalMinutes) {
+      setSyncIntervalMinutes(revenueSource.syncIntervalMinutes);
+    }
+  }, [revenueSource?.syncUrl, revenueSource?.syncIntervalMinutes]);
+
+  const invalidateFinancials = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: getGetRevenueSourceQueryKey() }),
+      queryClient.invalidateQueries({ queryKey: getGetRevenueDashboardQueryKey({ side: "all" }) }),
+      queryClient.invalidateQueries({ queryKey: getGetRevenueDashboardQueryKey({ side: "wholesale" }) }),
+      queryClient.invalidateQueries({ queryKey: getGetRevenueDashboardQueryKey({ side: "retail" }) }),
+      queryClient.invalidateQueries({ queryKey: getListBrokersQueryKey() }),
+    ]);
+  };
+
+  const saveSync = async (enabled: boolean) => {
+    try {
+      await updateSync.mutateAsync({
+        data: { url: syncUrl.trim(), intervalMinutes: syncIntervalMinutes, enabled },
+      });
+      await invalidateFinancials();
+      toast({ title: enabled ? "Scheduled financial sync connected" : "Scheduled sync disabled" });
+    } catch (error) {
+      toast({
+        title: "Could not update financial sync",
+        description: error instanceof Error ? error.message : "Check the connector settings.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const syncNow = async () => {
+    try {
+      const result = await runSync.mutateAsync();
+      await invalidateFinancials();
+      toast({
+        title: "Financial sync completed",
+        description: `${result.policiesCreated + result.policiesUpdated} policies and ${result.transactionsCreated + result.transactionsUpdated} transactions reconciled.`,
+      });
+    } catch (error) {
+      await queryClient.invalidateQueries({ queryKey: getGetRevenueSourceQueryKey() });
+      toast({
+        title: "Financial sync failed",
+        description: error instanceof Error ? error.message : "Review the sync status for details.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const loading = isDashboardLoading || isDashboardFetching;
   
@@ -295,6 +357,118 @@ export default function RevenueDashboardPage() {
           </p>
           <p className="mt-1 text-sm font-semibold">{selectedViewLabel}</p>
         </div>
+
+        <Card className="print:hidden">
+          <CardHeader className="pb-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Database className="h-4 w-4" />
+                  Scheduled source sync
+                </CardTitle>
+                <CardDescription>
+                  Pull the same structured records from the selected platform on a schedule.
+                </CardDescription>
+              </div>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                revenueSource?.syncStatus === "failed"
+                  ? "bg-destructive/10 text-destructive"
+                  : revenueSource?.syncEnabled
+                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                    : "bg-muted text-muted-foreground"
+              }`}>
+                {revenueSource?.syncStatus ?? "disconnected"}
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!revenueSource?.source ? (
+              <p className="text-sm text-muted-foreground">
+                Import a file once to confirm the authoritative source before connecting its API.
+              </p>
+            ) : (
+              <>
+                <div className="grid gap-4 md:grid-cols-[1fr_180px]">
+                  <div className="space-y-2">
+                    <Label htmlFor="financial-sync-url">Read-only JSON endpoint</Label>
+                    <Input
+                      id="financial-sync-url"
+                      type="url"
+                      value={syncUrl}
+                      onChange={(event) => setSyncUrl(event.target.value)}
+                      placeholder="https://accounting.example.com/api/financial-export"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Must return the import record array and use stable sourceRecordId values.
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="financial-sync-interval">Run every</Label>
+                    <select
+                      id="financial-sync-interval"
+                      value={syncIntervalMinutes}
+                      onChange={(event) => setSyncIntervalMinutes(Number(event.target.value))}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    >
+                      <option value={60}>Hour</option>
+                      <option value={360}>6 hours</option>
+                      <option value={1440}>Day</option>
+                      <option value={10080}>Week</option>
+                    </select>
+                  </div>
+                </div>
+                {!revenueSource.credentialConfigured && (
+                  <div className="flex gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    <span>
+                      Add the server secret FINANCIAL_SYNC_BEARER_TOKEN before enabling sync.
+                    </span>
+                  </div>
+                )}
+                {revenueSource.syncError && (
+                  <div className="flex gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{revenueSource.syncError}</span>
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-xs text-muted-foreground">
+                    {revenueSource.syncLastSuccessAt
+                      ? `Last success: ${new Date(revenueSource.syncLastSuccessAt).toLocaleString()}${revenueSource.syncLastRecordCount != null ? ` · ${revenueSource.syncLastRecordCount} records` : ""}`
+                      : revenueSource.syncLastAttemptAt
+                        ? `Last attempt: ${new Date(revenueSource.syncLastAttemptAt).toLocaleString()}`
+                        : "No sync has run yet"}
+                    {revenueSource.syncNextRunAt && (
+                      <span> · Next run: {new Date(revenueSource.syncNextRunAt).toLocaleString()}</span>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    {revenueSource.syncEnabled && (
+                      <Button
+                        variant="outline"
+                        onClick={() => void syncNow()}
+                        disabled={runSync.isPending || revenueSource.syncStatus === "running"}
+                      >
+                        {runSync.isPending || revenueSource.syncStatus === "running" ? "Syncing..." : "Sync now"}
+                      </Button>
+                    )}
+                    <Button
+                      variant={revenueSource.syncEnabled ? "destructive" : "default"}
+                      onClick={() => void saveSync(!revenueSource.syncEnabled)}
+                      disabled={
+                        updateSync.isPending ||
+                        !syncUrl.trim() ||
+                        (!revenueSource.syncEnabled && !revenueSource.credentialConfigured)
+                      }
+                    >
+                      {revenueSource.syncEnabled ? "Disable sync" : "Connect & enable"}
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
 
         {/* KPIs */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

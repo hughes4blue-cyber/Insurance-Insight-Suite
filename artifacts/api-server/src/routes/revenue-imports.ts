@@ -14,11 +14,15 @@ import {
   ImportRevenueDataResponse,
   PreviewRevenueImportBody,
   PreviewRevenueImportResponse,
+  RunRevenueSyncResponse,
   UpdateRevenueSourceBody,
   UpdateRevenueSourceResponse,
+  UpdateRevenueSyncBody,
+  UpdateRevenueSyncResponse,
 } from "@workspace/api-zod";
 import { dataScope, requireManagement } from "../lib/access";
 import { sideForPolicy } from "../lib/revenue-accounting";
+import { runRevenueSync, validateFinancialSyncUrl } from "../lib/revenue-sync";
 
 const router: IRouter = Router();
 type BrokerRow = typeof brokersTable.$inferSelect;
@@ -33,16 +37,13 @@ type PreviewConfirmation = {
 const PREVIEW_CONFIRMATION_TTL_MS = 10 * 60 * 1000;
 const PREVIEW_AGAIN_ERROR =
   "This import preview expired or the financial data changed. Preview the file again before applying it.";
-
 const digest = (value: unknown): string =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex");
-
 const confirmationKey = (): Buffer => {
   const secret = process.env.SESSION_SECRET;
   if (!secret) throw new Error("SESSION_SECRET is required for revenue import confirmations");
   return createHash("sha256").update(secret).digest();
 };
-
 const issueConfirmation = (confirmation: PreviewConfirmation): string => {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", confirmationKey(), iv);
@@ -54,7 +55,6 @@ const issueConfirmation = (confirmation: PreviewConfirmation): string => {
     .map((part) => part.toString("base64url"))
     .join(".");
 };
-
 const readConfirmation = (token: string): PreviewConfirmation | null => {
   try {
     const parts = token.split(".");
@@ -71,17 +71,13 @@ const readConfirmation = (token: string): PreviewConfirmation | null => {
       typeof value.stateHash !== "string" ||
       typeof value.expiresAt !== "number" ||
       typeof value.canApply !== "boolean"
-    ) {
-      return null;
-    }
+    ) return null;
     return value;
   } catch {
     return null;
   }
 };
-
 type RevenueStateReader = Pick<typeof db, "select">;
-
 const hashRevenueRows = (
   policies: Array<typeof policiesTable.$inferSelect>,
   transactions: Array<typeof revenueTransactionsTable.$inferSelect>,
@@ -97,20 +93,15 @@ const hashRevenueRows = (
     settings: byId(settings),
   });
 };
-
 const revenueStateHash = async (reader: RevenueStateReader, scope: string): Promise<string> => {
   const [policies, transactions, brokers, settings] = await Promise.all([
     reader.select().from(policiesTable).where(eq(policiesTable.scope, scope)),
-    reader
-      .select()
-      .from(revenueTransactionsTable)
-      .where(eq(revenueTransactionsTable.scope, scope)),
+    reader.select().from(revenueTransactionsTable).where(eq(revenueTransactionsTable.scope, scope)),
     reader.select().from(brokersTable).where(eq(brokersTable.scope, scope)),
     reader.select().from(settingsTable).where(eq(settingsTable.scope, scope)),
   ]);
   return hashRevenueRows(policies, transactions, brokers, settings);
 };
-
 const importPayloadHash = (source: string, records: unknown): string =>
   digest({ source, records });
 
@@ -132,13 +123,13 @@ router.post("/revenue-imports/preview", requireManagement, async (req, res): Pro
     return;
   }
   const scope = dataScope(req.identity);
-  const settings = await getSettings(scope);
+  const settings = await getOrCreateSettings(scope);
   const source = parsed.data.source.trim();
   if (!source) {
     res.status(400).json({ error: "Source is required" });
     return;
   }
-  if (settings?.financialSource && settings.financialSource !== source) {
+  if (settings.financialSource && settings.financialSource !== source) {
     res.status(400).json({
       error: "Import source must match the authoritative financial source confirmed for this scope",
     });
@@ -288,7 +279,11 @@ router.post("/revenue-imports/preview", requireManagement, async (req, res): Pro
   );
 });
 
-async function getSettings(scope: string) {
+async function getOrCreateSettings(scope: string) {
+  await db
+    .insert(settingsTable)
+    .values({ scope })
+    .onConflictDoNothing({ target: settingsTable.scope });
   return (
     await db
       .select()
@@ -298,12 +293,24 @@ async function getSettings(scope: string) {
   )[0];
 }
 
-async function getOrCreateSettings(scope: string) {
-  await db
-    .insert(settingsTable)
-    .values({ scope })
-    .onConflictDoNothing({ target: settingsTable.scope });
-  return getSettings(scope);
+function serializeRevenueSource(
+  settings: typeof settingsTable.$inferSelect,
+  lastImportedAt: Date | null,
+) {
+  return {
+    source: settings.financialSource,
+    lastImportedAt: lastImportedAt?.toISOString() ?? null,
+    syncEnabled: settings.financialSyncEnabled,
+    syncStatus: settings.financialSyncStatus,
+    syncUrl: settings.financialSyncUrl,
+    syncIntervalMinutes: settings.financialSyncIntervalMinutes,
+    syncLastAttemptAt: settings.financialSyncLastAttemptAt?.toISOString() ?? null,
+    syncLastSuccessAt: settings.financialSyncLastSuccessAt?.toISOString() ?? null,
+    syncNextRunAt: settings.financialSyncNextRunAt?.toISOString() ?? null,
+    syncError: settings.financialSyncError,
+    syncLastRecordCount: settings.financialSyncLastRecordCount,
+    credentialConfigured: Boolean(process.env.FINANCIAL_SYNC_BEARER_TOKEN),
+  };
 }
 
 router.get("/revenue-source", requireManagement, async (req, res): Promise<void> => {
@@ -332,10 +339,7 @@ router.get("/revenue-source", requireManagement, async (req, res): Promise<void>
     .filter((value): value is Date => value != null)
     .sort((a, b) => b.getTime() - a.getTime())[0];
   res.json(
-    GetRevenueSourceResponse.parse({
-      source: settings.financialSource,
-      lastImportedAt: latest?.toISOString() ?? null,
-    }),
+    GetRevenueSourceResponse.parse(serializeRevenueSource(settings, latest ?? null)),
   );
 });
 
@@ -381,64 +385,95 @@ router.put("/revenue-source", requireManagement, async (req, res): Promise<void>
   }
   res.json(
     UpdateRevenueSourceResponse.parse({
-      source: effective.financialSource,
-      lastImportedAt: null,
+      ...serializeRevenueSource(effective, null),
     }),
   );
 });
 
-router.post("/revenue-imports", requireManagement, async (req, res): Promise<void> => {
-  const parsed = ImportRevenueDataBody.safeParse(req.body);
+router.put("/revenue-sync", requireManagement, async (req, res): Promise<void> => {
+  const parsed = UpdateRevenueSyncBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
   const scope = dataScope(req.identity);
   const settings = await getOrCreateSettings(scope);
+  if (!settings.financialSource) {
+    res.status(400).json({ error: "Confirm the authoritative source before connecting sync" });
+    return;
+  }
+  try {
+    const url = await validateFinancialSyncUrl(parsed.data.url);
+    const nextRunAt = parsed.data.enabled ? new Date() : null;
+    const [updated] = await db
+      .update(settingsTable)
+      .set({
+        financialSyncUrl: url,
+        financialSyncIntervalMinutes: parsed.data.intervalMinutes,
+        financialSyncEnabled: parsed.data.enabled,
+        financialSyncStatus: parsed.data.enabled ? "idle" : "disconnected",
+        financialSyncNextRunAt: nextRunAt,
+        financialSyncError: null,
+      })
+      .where(and(eq(settingsTable.id, settings.id), eq(settingsTable.scope, scope)))
+      .returning();
+    res.json(UpdateRevenueSyncResponse.parse(serializeRevenueSource(updated, null)));
+  } catch (error) {
+    res.status(400).json({
+      error: error instanceof Error ? error.message : "Invalid financial connector",
+    });
+  }
+});
+
+router.post("/revenue-sync", requireManagement, async (req, res): Promise<void> => {
+  try {
+    const result = await runRevenueSync(dataScope(req.identity), reconcileRevenueImport);
+    res.json(RunRevenueSyncResponse.parse(result));
+  } catch (error) {
+    res.status(400).json({
+      error: error instanceof Error ? error.message : "Financial sync failed",
+    });
+  }
+});
+
+export async function reconcileRevenueImport(
+  input: unknown,
+  scope: string,
+  expectedStateHash?: string,
+) {
+  const parsed = ImportRevenueDataBody.safeParse(input);
+  if (!parsed.success) {
+    throw new Error(parsed.error.message);
+  }
+  const settings = await getOrCreateSettings(scope);
   const source = parsed.data.source.trim();
   if (!source) {
-    res.status(400).json({ error: "Source is required" });
-    return;
+    throw new Error("Source is required");
   }
   if (settings.financialSource && settings.financialSource !== source) {
-    res.status(400).json({
-      error: "Import source must match the authoritative financial source confirmed for this scope",
-    });
-    return;
-  }
-  const confirmation = readConfirmation(parsed.data.confirmationToken);
-  if (
-    !confirmation ||
-    !confirmation.canApply ||
-    confirmation.scope !== scope ||
-    confirmation.expiresAt <= Date.now() ||
-    confirmation.payloadHash !== importPayloadHash(source, parsed.data.records)
-  ) {
-    res.status(409).json({ error: PREVIEW_AGAIN_ERROR });
-    return;
+    throw new Error(
+      "Import source must match the authoritative financial source confirmed for this scope",
+    );
   }
   const policyIds = new Set<string>();
   const transactionIds = new Set<string>();
   for (const record of parsed.data.records) {
     const ids = record.recordKind === "policy" ? policyIds : transactionIds;
     if (ids.has(record.sourceRecordId)) {
-      res.status(400).json({
-        error: `Duplicate ${record.recordKind === "policy" ? "policy" : "transaction"} sourceRecordId in this import`,
-      });
-      return;
+      throw new Error(
+        `Duplicate ${record.recordKind === "policy" ? "policy" : "transaction"} sourceRecordId in this import`,
+      );
     }
     ids.add(record.sourceRecordId);
   }
 
   const importedAt = new Date();
-  try {
-    const result = await db.transaction(
-      async (tx) => {
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`revenue-import:${scope}`}))`);
-        if ((await revenueStateHash(tx, scope)) !== confirmation.stateHash) {
-          throw new StaleRevenuePreviewError();
-        }
-        let policiesCreated = 0;
+  return db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`revenue-import:${scope}`}))`);
+      if (expectedStateHash && (await revenueStateHash(tx, scope)) !== expectedStateHash) {
+        throw new StaleRevenuePreviewError();
+      }
+      let policiesCreated = 0;
       let policiesUpdated = 0;
       let transactionsCreated = 0;
       let transactionsUpdated = 0;
@@ -648,17 +683,38 @@ router.post("/revenue-imports", requireManagement, async (req, res): Promise<voi
           transactionsCreated += 1;
         }
       }
-        return {
-          source,
-          policiesCreated,
-          policiesUpdated,
-          transactionsCreated,
-          transactionsUpdated,
-          importedAt: importedAt.toISOString(),
-        };
-      },
-      { isolationLevel: "serializable" },
-    );
+      return {
+        source,
+        policiesCreated,
+        policiesUpdated,
+        transactionsCreated,
+        transactionsUpdated,
+        importedAt: importedAt.toISOString(),
+      };
+    }, { isolationLevel: "serializable" });
+}
+
+router.post("/revenue-imports", requireManagement, async (req, res): Promise<void> => {
+  const parsed = ImportRevenueDataBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const scope = dataScope(req.identity);
+  const source = parsed.data.source.trim();
+  const confirmation = readConfirmation(parsed.data.confirmationToken);
+  if (
+    !confirmation ||
+    !confirmation.canApply ||
+    confirmation.scope !== scope ||
+    confirmation.expiresAt <= Date.now() ||
+    confirmation.payloadHash !== importPayloadHash(source, parsed.data.records)
+  ) {
+    res.status(409).json({ error: PREVIEW_AGAIN_ERROR });
+    return;
+  }
+  try {
+    const result = await reconcileRevenueImport(req.body, scope, confirmation.stateHash);
     res.json(ImportRevenueDataResponse.parse(result));
   } catch (error) {
     req.log.warn({ err: error }, "Revenue import rejected");

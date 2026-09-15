@@ -12,7 +12,7 @@ import type { RevenuePolicyImportRecordRecordKind } from './revenuePolicyImportR
 
 export interface RevenuePolicyImportRecord {
   /** @minimum 2 */
-  csvRow: number;
+  csvRow?: number;
   recordKind: RevenuePolicyImportRecordRecordKind;
   /**
      * @minLength 1
