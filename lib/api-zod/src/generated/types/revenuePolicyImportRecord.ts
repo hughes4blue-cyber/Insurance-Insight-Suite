@@ -11,6 +11,8 @@ import type { PolicyStatus } from './policyStatus';
 import type { RevenuePolicyImportRecordRecordKind } from './revenuePolicyImportRecordRecordKind';
 
 export interface RevenuePolicyImportRecord {
+  /** @minimum 2 */
+  csvRow: number;
   recordKind: RevenuePolicyImportRecordRecordKind;
   /**
      * @minLength 1

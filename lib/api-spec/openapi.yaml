@@ -634,6 +634,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /revenue-imports/preview:
+    post:
+      operationId: previewRevenueImport
+      tags: [dashboard]
+      summary: Validate and summarize a financial import without changing data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevenueImportInput"
+      responses:
+        "200":
+          description: No-write import preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RevenueImportPreview"
+        "400":
+          description: Invalid import request or source
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Management access required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dashboard/employee:
     get:
       operationId: getEmployeeDashboard
@@ -2621,8 +2651,11 @@ components:
 
     RevenuePolicyImportRecord:
       type: object
-      required: [recordKind, sourceRecordId, policyNumber, clientName, policyType, channel, clientType]
+      required: [csvRow, recordKind, sourceRecordId, policyNumber, clientName, policyType, channel, clientType]
       properties:
+        csvRow:
+          type: integer
+          minimum: 2
         recordKind:
           type: string
           enum: [policy]
@@ -2667,8 +2700,11 @@ components:
 
     RevenueFinancialImportRecord:
       type: object
-      required: [recordKind, sourceRecordId, policySourceRecordId, amount, transactionDate]
+      required: [csvRow, recordKind, sourceRecordId, policySourceRecordId, amount, transactionDate]
       properties:
+        csvRow:
+          type: integer
+          minimum: 2
         recordKind:
           type: string
           enum: [premium_payment, agency_revenue_received, broker_commission_paid]
@@ -2732,6 +2768,42 @@ components:
           type: integer
         importedAt:
           type: string
+
+    RevenueImportIssue:
+      type: object
+      required: [csvRow, field, message]
+      properties:
+        csvRow:
+          type: integer
+        field:
+          type: string
+        message:
+          type: string
+
+    RevenueImportPreview:
+      type: object
+      required: [source, policiesCreated, policiesUpdated, transactionsCreated, transactionsUpdated, totalAnnualPremium, totalTransactionAmount, issues, canApply]
+      properties:
+        source:
+          type: string
+        policiesCreated:
+          type: integer
+        policiesUpdated:
+          type: integer
+        transactionsCreated:
+          type: integer
+        transactionsUpdated:
+          type: integer
+        totalAnnualPremium:
+          type: number
+        totalTransactionAmount:
+          type: number
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/RevenueImportIssue"
+        canApply:
+          type: boolean
 
     RevenueMonth:
       type: object

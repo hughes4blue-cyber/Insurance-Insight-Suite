@@ -1003,10 +1003,14 @@ export const importRevenueDataBodySourceMax = 80;
 
 
 export const importRevenueDataBodySourceRegExp = new RegExp('.*\\S.*');
+export const importRevenueDataBodyRecordsItemOneCsvRowMin = 2;
+
 export const importRevenueDataBodyRecordsItemOneSourceRecordIdMax = 200;
 
 export const importRevenueDataBodyRecordsItemOneEffectiveDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const importRevenueDataBodyRecordsItemOneExpirationDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const importRevenueDataBodyRecordsItemTwoCsvRowMin = 2;
+
 export const importRevenueDataBodyRecordsItemTwoSourceRecordIdMax = 200;
 
 export const importRevenueDataBodyRecordsItemTwoPolicySourceRecordIdMax = 200;
@@ -1020,6 +1024,7 @@ export const importRevenueDataBodyRecordsMax = 5000;
 export const ImportRevenueDataBody = zod.object({
   "source": zod.string().min(1).max(importRevenueDataBodySourceMax).regex(importRevenueDataBodySourceRegExp),
   "records": zod.array(zod.union([zod.object({
+  "csvRow": zod.number().min(importRevenueDataBodyRecordsItemOneCsvRowMin),
   "recordKind": zod.enum(['policy']),
   "sourceRecordId": zod.string().min(1).max(importRevenueDataBodyRecordsItemOneSourceRecordIdMax),
   "policyNumber": zod.string(),
@@ -1039,6 +1044,7 @@ export const ImportRevenueDataBody = zod.object({
   "balance": zod.number().optional(),
   "pastDueBalance": zod.number().optional()
 }),zod.object({
+  "csvRow": zod.number().min(importRevenueDataBodyRecordsItemTwoCsvRowMin),
   "recordKind": zod.enum(['premium_payment', 'agency_revenue_received', 'broker_commission_paid']),
   "sourceRecordId": zod.string().min(1).max(importRevenueDataBodyRecordsItemTwoSourceRecordIdMax),
   "policySourceRecordId": zod.string().min(1).max(importRevenueDataBodyRecordsItemTwoPolicySourceRecordIdMax),
@@ -1058,6 +1064,84 @@ export const ImportRevenueDataResponse = zod.object({
   "transactionsCreated": zod.number(),
   "transactionsUpdated": zod.number(),
   "importedAt": zod.string()
+})
+
+
+/**
+ * @summary Validate and summarize a financial import without changing data
+ */
+export const previewRevenueImportBodySourceMax = 80;
+
+
+export const previewRevenueImportBodySourceRegExp = new RegExp('.*\\S.*');
+export const previewRevenueImportBodyRecordsItemOneCsvRowMin = 2;
+
+export const previewRevenueImportBodyRecordsItemOneSourceRecordIdMax = 200;
+
+export const previewRevenueImportBodyRecordsItemOneEffectiveDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const previewRevenueImportBodyRecordsItemOneExpirationDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const previewRevenueImportBodyRecordsItemTwoCsvRowMin = 2;
+
+export const previewRevenueImportBodyRecordsItemTwoSourceRecordIdMax = 200;
+
+export const previewRevenueImportBodyRecordsItemTwoPolicySourceRecordIdMax = 200;
+
+export const previewRevenueImportBodyRecordsItemTwoTransactionDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const previewRevenueImportBodyRecordsItemTwoDueDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const previewRevenueImportBodyRecordsMax = 5000;
+
+
+
+export const PreviewRevenueImportBody = zod.object({
+  "source": zod.string().min(1).max(previewRevenueImportBodySourceMax).regex(previewRevenueImportBodySourceRegExp),
+  "records": zod.array(zod.union([zod.object({
+  "csvRow": zod.number().min(previewRevenueImportBodyRecordsItemOneCsvRowMin),
+  "recordKind": zod.enum(['policy']),
+  "sourceRecordId": zod.string().min(1).max(previewRevenueImportBodyRecordsItemOneSourceRecordIdMax),
+  "policyNumber": zod.string(),
+  "clientName": zod.string(),
+  "policyType": zod.string(),
+  "channel": zod.enum(['broker', 'retail', 'last_mile_embedded']),
+  "clientType": zod.enum(['transportation', 'traditional_commercial']),
+  "policyStatus": zod.enum(['active', 'cancelled', 'reinstated', 'expired', 'rewrite', 'renewed', 'non_renewal']).optional(),
+  "effectiveDate": zod.string().regex(previewRevenueImportBodyRecordsItemOneEffectiveDateRegExp).optional(),
+  "expirationDate": zod.string().regex(previewRevenueImportBodyRecordsItemOneExpirationDateRegExp).optional(),
+  "carrier": zod.string().optional(),
+  "agent": zod.string().optional(),
+  "annualPremium": zod.number().optional(),
+  "agencyCommissionAmount": zod.number().optional(),
+  "agencyCommissionPercent": zod.number().optional(),
+  "premiumCollected": zod.number().optional(),
+  "balance": zod.number().optional(),
+  "pastDueBalance": zod.number().optional()
+}),zod.object({
+  "csvRow": zod.number().min(previewRevenueImportBodyRecordsItemTwoCsvRowMin),
+  "recordKind": zod.enum(['premium_payment', 'agency_revenue_received', 'broker_commission_paid']),
+  "sourceRecordId": zod.string().min(1).max(previewRevenueImportBodyRecordsItemTwoSourceRecordIdMax),
+  "policySourceRecordId": zod.string().min(1).max(previewRevenueImportBodyRecordsItemTwoPolicySourceRecordIdMax),
+  "brokerCompanyName": zod.string().optional(),
+  "amount": zod.number(),
+  "transactionDate": zod.string().regex(previewRevenueImportBodyRecordsItemTwoTransactionDateRegExp),
+  "dueDate": zod.string().regex(previewRevenueImportBodyRecordsItemTwoDueDateRegExp).optional(),
+  "status": zod.enum(['scheduled', 'received', 'paid', 'overdue']).optional(),
+  "notes": zod.string().optional()
+})])).min(1).max(previewRevenueImportBodyRecordsMax)
+})
+
+export const PreviewRevenueImportResponse = zod.object({
+  "source": zod.string(),
+  "policiesCreated": zod.number(),
+  "policiesUpdated": zod.number(),
+  "transactionsCreated": zod.number(),
+  "transactionsUpdated": zod.number(),
+  "totalAnnualPremium": zod.number(),
+  "totalTransactionAmount": zod.number(),
+  "issues": zod.array(zod.object({
+  "csvRow": zod.number(),
+  "field": zod.string(),
+  "message": zod.string()
+})),
+  "canApply": zod.boolean()
 })
 
 

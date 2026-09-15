@@ -85,6 +85,8 @@ export * from './revenueDashboard';
 export * from './revenueFinancialImportRecord';
 export * from './revenueFinancialImportRecordRecordKind';
 export * from './revenueImportInput';
+export * from './revenueImportIssue';
+export * from './revenueImportPreview';
 export * from './revenueImportRecord';
 export * from './revenueImportResult';
 export * from './revenueMonth';

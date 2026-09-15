@@ -11,6 +11,8 @@ import {
   GetRevenueSourceResponse,
   ImportRevenueDataBody,
   ImportRevenueDataResponse,
+  PreviewRevenueImportBody,
+  PreviewRevenueImportResponse,
   UpdateRevenueSourceBody,
   UpdateRevenueSourceResponse,
 } from "@workspace/api-zod";
@@ -27,6 +29,164 @@ const parseCalendarDate = (value: string): Date | null => {
     ? parsed
     : null;
 };
+
+const round = (value: number): number =>
+  Math.round((value + Number.EPSILON) * 100) / 100;
+
+router.post("/revenue-imports/preview", requireManagement, async (req, res): Promise<void> => {
+  const parsed = PreviewRevenueImportBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const scope = dataScope(req.identity);
+  const settings = await getOrCreateSettings(scope);
+  const source = parsed.data.source.trim();
+  if (!source) {
+    res.status(400).json({ error: "Source is required" });
+    return;
+  }
+  if (settings.financialSource && settings.financialSource !== source) {
+    res.status(400).json({
+      error: "Import source must match the authoritative financial source confirmed for this scope",
+    });
+    return;
+  }
+
+  const [policies, transactions, brokers] = await Promise.all([
+    db.select().from(policiesTable).where(eq(policiesTable.scope, scope)),
+    db.select().from(revenueTransactionsTable).where(eq(revenueTransactionsTable.scope, scope)),
+    db.select().from(brokersTable).where(eq(brokersTable.scope, scope)),
+  ]);
+  const existingPolicyIds = new Set(
+    policies
+      .filter((policy) => policy.source === source && policy.sourceRecordId)
+      .map((policy) => policy.sourceRecordId!),
+  );
+  const existingTransactionIds = new Set(
+    transactions
+      .filter((transaction) => transaction.source === source && transaction.sourceRecordId)
+      .map((transaction) => transaction.sourceRecordId!),
+  );
+  const policyBySourceId = new Map(
+    policies
+      .filter((policy) => policy.source === source && policy.sourceRecordId)
+      .map((policy) => [
+        policy.sourceRecordId!,
+        { channel: policy.channel, brokerId: policy.brokerId },
+      ]),
+  );
+  const brokersByName = new Map<string, BrokerRow[]>();
+  for (const broker of brokers) {
+    const key = broker.companyName.trim().toLocaleLowerCase();
+    brokersByName.set(key, [...(brokersByName.get(key) ?? []), broker]);
+  }
+
+  const issues: Array<{ csvRow: number; field: string; message: string }> = [];
+  const issue = (csvRow: number | undefined, field: string, message: string) => {
+    issues.push({ csvRow: csvRow ?? 0, field, message });
+  };
+  const seenPolicyIds = new Set<string>();
+  const seenTransactionIds = new Set<string>();
+  let policiesCreated = 0;
+  let policiesUpdated = 0;
+  let transactionsCreated = 0;
+  let transactionsUpdated = 0;
+  let totalAnnualPremium = 0;
+  let totalTransactionAmount = 0;
+
+  for (const record of parsed.data.records) {
+    const row = record.csvRow;
+    if (record.recordKind === "policy") {
+      if (seenPolicyIds.has(record.sourceRecordId)) {
+        issue(row, "sourceRecordId", "Duplicate policy sourceRecordId in this CSV");
+      }
+      seenPolicyIds.add(record.sourceRecordId);
+      if (!record.policyNumber.trim()) issue(row, "policyNumber", "Policy number is required");
+      if (!record.clientName.trim()) issue(row, "clientName", "Client name is required");
+      if (!record.policyType.trim()) issue(row, "policyType", "Policy type is required");
+      if (record.effectiveDate != null && !parseCalendarDate(record.effectiveDate)) {
+        issue(row, "effectiveDate", "Use a valid date in YYYY-MM-DD format");
+      }
+      if (record.expirationDate != null && !parseCalendarDate(record.expirationDate)) {
+        issue(row, "expirationDate", "Use a valid date in YYYY-MM-DD format");
+      }
+      if (record.annualPremium != null && !Number.isFinite(record.annualPremium)) {
+        issue(row, "annualPremium", "Annual premium must be a number");
+      }
+      policyBySourceId.set(record.sourceRecordId, { channel: record.channel, brokerId: null });
+      totalAnnualPremium += record.annualPremium ?? 0;
+      if (existingPolicyIds.has(record.sourceRecordId)) policiesUpdated += 1;
+      else policiesCreated += 1;
+    }
+  }
+
+  for (const record of parsed.data.records) {
+    if (record.recordKind === "policy") continue;
+    const row = record.csvRow;
+    if (seenTransactionIds.has(record.sourceRecordId)) {
+      issue(row, "sourceRecordId", "Duplicate transaction sourceRecordId in this CSV");
+    }
+    seenTransactionIds.add(record.sourceRecordId);
+    if (!Number.isFinite(record.amount) || record.amount <= 0) {
+      issue(row, "amount", "Amount must be greater than zero");
+    }
+    const transactionDate = parseCalendarDate(record.transactionDate);
+    const dueDate = record.dueDate ? parseCalendarDate(record.dueDate) : null;
+    if (!transactionDate) issue(row, "transactionDate", "Use a valid date in YYYY-MM-DD format");
+    if (record.dueDate && !dueDate) issue(row, "dueDate", "Use a valid date in YYYY-MM-DD format");
+    if (transactionDate && dueDate && dueDate < transactionDate) {
+      issue(row, "dueDate", "Due date cannot be before the transaction date");
+    }
+    const policy = policyBySourceId.get(record.policySourceRecordId);
+    if (!policy) {
+      issue(row, "policySourceRecordId", "Referenced policy was not found in this source or CSV");
+    }
+    if (record.recordKind === "broker_commission_paid" && policy) {
+      const brokerMatches = record.brokerCompanyName
+        ? brokersByName.get(record.brokerCompanyName.trim().toLocaleLowerCase()) ?? []
+        : [];
+      const broker = policy.brokerId
+        ? brokers.find((item) => item.id === policy.brokerId)
+        : brokerMatches.length === 1
+          ? brokerMatches[0]
+          : undefined;
+      if (!broker || policy.channel !== "wholesale") {
+        issue(
+          row,
+          "brokerCompanyName",
+          "Broker commission requires a uniquely matched wholesale broker policy",
+        );
+      }
+    }
+    const status =
+      record.status ?? (record.recordKind === "broker_commission_paid" ? "paid" : "received");
+    const allowedStatuses =
+      record.recordKind === "broker_commission_paid"
+        ? ["scheduled", "paid", "overdue"]
+        : ["scheduled", "received", "overdue"];
+    if (!allowedStatuses.includes(status)) {
+      issue(row, "status", `Status ${status} is invalid for ${record.recordKind}`);
+    }
+    totalTransactionAmount += Number.isFinite(record.amount) ? record.amount : 0;
+    if (existingTransactionIds.has(record.sourceRecordId)) transactionsUpdated += 1;
+    else transactionsCreated += 1;
+  }
+
+  res.json(
+    PreviewRevenueImportResponse.parse({
+      source,
+      policiesCreated,
+      policiesUpdated,
+      transactionsCreated,
+      transactionsUpdated,
+      totalAnnualPremium: round(totalAnnualPremium),
+      totalTransactionAmount: round(totalTransactionAmount),
+      issues,
+      canApply: issues.length === 0,
+    }),
+  );
+});
 
 async function getOrCreateSettings(scope: string) {
   await db

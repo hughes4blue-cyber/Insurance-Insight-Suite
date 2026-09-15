@@ -68,6 +68,7 @@ import type {
   RenewalsSummary,
   RevenueDashboard,
   RevenueImportInput,
+  RevenueImportPreview,
   RevenueImportResult,
   RevenueSource,
   RevenueSourceInput,
@@ -251,6 +252,13 @@ export function useGetDemoStatus<TData = Awaited<ReturnType<typeof getDemoStatus
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
+
+
+
+
 export const getResetDemoDataUrl = () => {
 
 
@@ -392,6 +400,13 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
+
+
+
+
 export const getListLeadsUrl = (params?: ListLeadsParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -2115,6 +2130,76 @@ export const useImportRevenueData = <TError = ErrorType<Error>,
         TContext
       > => {
       return useMutation(getImportRevenueDataMutationOptions(options));
+    }
+
+export const getPreviewRevenueImportUrl = () => {
+
+
+
+
+  return `/api/revenue-imports/preview`
+}
+
+/**
+ * @summary Validate and summarize a financial import without changing data
+ */
+export const previewRevenueImport = async (revenueImportInput: RevenueImportInput, options?: RequestInit): Promise<RevenueImportPreview> => {
+
+  return customFetch<RevenueImportPreview>(getPreviewRevenueImportUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(revenueImportInput)
+  }
+);}
+
+
+
+
+export const getPreviewRevenueImportMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewRevenueImport>>, TError,{data: BodyType<RevenueImportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewRevenueImport>>, TError,{data: BodyType<RevenueImportInput>}, TContext> => {
+
+const mutationKey = ['previewRevenueImport'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewRevenueImport>>, {data: BodyType<RevenueImportInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  previewRevenueImport(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewRevenueImportMutationResult = NonNullable<Awaited<ReturnType<typeof previewRevenueImport>>>
+    export type PreviewRevenueImportMutationBody = BodyType<RevenueImportInput>
+    export type PreviewRevenueImportMutationError = ErrorType<Error>
+
+    /**
+ * @summary Validate and summarize a financial import without changing data
+ */
+export const usePreviewRevenueImport = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewRevenueImport>>, TError,{data: BodyType<RevenueImportInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof previewRevenueImport>>,
+        TError,
+        {data: BodyType<RevenueImportInput>},
+        TContext
+      > => {
+      return useMutation(getPreviewRevenueImportMutationOptions(options));
     }
 
 export const getGetEmployeeDashboardUrl = (params?: GetEmployeeDashboardParams,) => {

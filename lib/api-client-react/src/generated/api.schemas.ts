@@ -958,6 +958,8 @@ export const RevenuePolicyImportRecordRecordKind = {
 } as const;
 
 export interface RevenuePolicyImportRecord {
+  /** @minimum 2 */
+  csvRow: number;
   recordKind: RevenuePolicyImportRecordRecordKind;
   /**
      * @minLength 1
@@ -994,6 +996,8 @@ export const RevenueFinancialImportRecordRecordKind = {
 } as const;
 
 export interface RevenueFinancialImportRecord {
+  /** @minimum 2 */
+  csvRow: number;
   recordKind: RevenueFinancialImportRecordRecordKind;
   /**
      * @minLength 1
@@ -1038,6 +1042,24 @@ export interface RevenueImportResult {
   transactionsCreated: number;
   transactionsUpdated: number;
   importedAt: string;
+}
+
+export interface RevenueImportIssue {
+  csvRow: number;
+  field: string;
+  message: string;
+}
+
+export interface RevenueImportPreview {
+  source: string;
+  policiesCreated: number;
+  policiesUpdated: number;
+  transactionsCreated: number;
+  transactionsUpdated: number;
+  totalAnnualPremium: number;
+  totalTransactionAmount: number;
+  issues: RevenueImportIssue[];
+  canApply: boolean;
 }
 
 export interface RevenueMonth {
